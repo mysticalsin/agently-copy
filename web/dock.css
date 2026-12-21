@@ -61,3 +61,13 @@
 .notch-row {padding:5px 0}
 .notch-row strong {overflow-wrap:anywhere}
 @keyframes card-show {from{transform:translateY(-5px);opacity:.3}to{transform:translateY(0);opacity:1}}
+
+.notch-trigger>.face,.notch-row>.face,.notch-row>button {flex:none}
+.notch-line {font-size:.86rem;max-width:calc(100% - 32px)}
+.notch-content .quiet {padding:5px 6px}
+.notch-content .quiet:hover {background:#222;color:white}
+.notch-content .notch-row {gap:6px}
+.notch-removed {padding:5px 0 10px;border-bottom:1px solid #ffffff20}
+.notch-removed p {font-size:.93rem;padding:6px}
+.notch-trigger:focus-visible {outline:2px solid white;outline-offset:-3px}
+.notch-content button:focus-visible {outline-color:white}

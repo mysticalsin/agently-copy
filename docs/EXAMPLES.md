@@ -315,3 +315,7 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-todo-clear | [Clear only the listed to-dos while preserving the draft and promise](examples/U-todo-clear.png) | Local only | [NeedsClear](PARITY.md#needsclear) |
 | U-todo-protected | [The promise and draft remain on Canvas after clearing to-dos](examples/U-todo-protected.png) | Local only | [NeedsClear](PARITY.md#needsclear) |
 | U-followup-stale | [Source withdrawal removes the option to save the old draft](examples/U-followup-stale.png) | Local only | [FollowUp](PARITY.md#followup) |
+| U-notch-request | [The same decision on Canvas and in the activity strip](examples/U-notch-request.png) | Local only | [NotchDismiss](PARITY.md#notchdismiss) |
+| U-notch-dismiss | [Dismissed here, still waiting on Canvas](examples/U-notch-dismiss.png) | Local only | [NotchDismiss](PARITY.md#notchdismiss) |
+| U-notch-restore | [Private restoration for this version of the request](examples/U-notch-restore.png) | Local only | [NotchDismiss](PARITY.md#notchdismiss) |
+| U-notch-review | [Review opens the original request before a decision](examples/U-notch-review.png) | Local only | [NotchDismiss](PARITY.md#notchdismiss) |

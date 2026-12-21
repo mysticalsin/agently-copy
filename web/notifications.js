@@ -1,4 +1,4 @@
-import {s,agents,get,needsAction,waiting,mine,afterDraw,draw} from './state.js'
+import {s,agents,get,needsAction,waiting,mine,afterDraw,draw,action} from './state.js'
 import {minutes,tomorrowAtNine,dayKey} from './time.js'
 import {icon} from './icons.js'
 import {on,h,ib,button,menu,row,guard,toast,choices,clock,date,fire} from './ui.js'
@@ -122,8 +122,12 @@ function clearAlerts(){
 window.addEventListener('workspace-changing',clearAlerts)
 window.addEventListener('pagehide',clearAlerts)
 
+function canShowBanner(){
+  const p=s.ws?.personal
+  return p?.banners && !p.discreet && !paused() && !quietNow(p) && window.Notification?.permission==='granted'
+}
 function banner(job,message){
-  if(!s.ws.personal.banners||window.Notification?.permission!=='granted')return
+  if(!canShowBanner())return
   const wid=s.ws.id
   try{
     const notice=new Notification('Agently Local',{body:message,tag:wid+'-'+job.id,silent:true})
@@ -141,19 +145,28 @@ function banner(job,message){
     toast('Desktop notifications are unavailable here.',true)
   }
 }
+export function dropInWindow(job){
+  const p=s.ws.personal
+  return p.notch&&p.dropCards&&!p.discreet&&!document.hidden&&
+    (get(job.agent)?.lead||job.kind==='todo'||job.kind==='noteCheck')
+}
+function notificationText(job){
+  const decision=needsAction(job)
+  const plan=get(job.schedule)
+  const subject=job.kind==='todo'?job.title:job.kind==='noteCheck'?'Out-of-date note':job.kind==='workflowProposal'?job.spec.name:plan?plan.name+' · '+(job.result||job.question):job.prompt
+  const title=job.kind==='todo'?'A reminder is due':decision?'A decision needs your attention':job.status==='failed'?'An agent needs help':'An agent finished'
+  return s.ws.personal.detailed&&!s.ws.personal.discreet?title+' · '+subject.slice(0,64):title
+}
 document.addEventListener('job-state',e=>{
   if(window.agentlyCompanion)return
   const job=e.detail,p=s.ws.personal
   closeNotice(job.id)
   if(!shouldNotify(job)||quietNow(p))return
   const decision=needsAction(job)
-  const plan=get(job.schedule)
-  const subject=job.kind==='todo'?job.title:job.kind==='noteCheck'?'Out-of-date note':job.kind==='workflowProposal'?job.spec.name:plan?plan.name+' · '+(job.result||job.question):job.prompt
-  const title=job.kind==='todo'?'A reminder is due':decision?'A decision needs your attention':job.status==='failed'?'An agent needs help':'An agent finished'
-  const text=p.detailed?title+' · '+subject.slice(0,64):title
+  const text=notificationText(job)
   if(!document.hasFocus()){
     if(job.ended)chime(p.finishSound)
-    if(!p.notch||!p.dropCards||document.hidden)banner(job,text)
+    if(!dropInWindow(job))banner(job,text)
   }
   const item=document.createElement('div')
   item.className='toast flex agent-notice'
@@ -171,7 +184,8 @@ afterDraw(()=>{
   if(!s.ws||window.agentlyCompanion)return
   const n=waiting().length,p=s.ws.personal
   document.title=(p.count&&n?'('+n+') ':'')+s.ws.name+' · Agently Local'
-  for(const id of notices.keys())if(!get(id)||!shouldNotify(get(id))||!p.banners)closeNotice(id)
+  for(const id of notices.keys())if(!get(id)||!shouldNotify(get(id))||!canShowBanner())closeNotice(id)
+  scheduleQuestion()
   // An action may advance to queued, completed, or revoked before 4.2s.
   // A stale Review link must not obscure the current outcome.
   for(const el of document.querySelectorAll('.agent-notice')){
@@ -180,3 +194,45 @@ afterDraw(()=>{
   }
   if(paused() && p.pause!==forever)expiry=setTimeout(()=>draw(),Math.min(2147483647,p.pause-Date.now()+1))
 })
+
+let questionTimer,claiming=false
+function candidate(item){
+  return item?.kind==='job'&&item.wait==='question'&&needsAction(item)&&
+    !s.ws.notch.reminded.includes(item.id)&&shouldNotify(item)
+}
+// This only schedules a delivery attempt on a host where desktop banners are
+// already allowed. Claiming the job revision first prevents a second tab, or a
+// restart, from repeating an alert. There are no retries after a browser error.
+function scheduleQuestion(){
+  clearTimeout(questionTimer)
+  if(claiming||window.agentlyCompanion||s.offline||!s.ws?.personal.notch||!canShowBanner())return
+  const question=waiting().filter(candidate).sort((a,b)=>a.updated-b.updated)[0]
+  if(!question)return
+  const {id,version,updated}=question,wid=s.ws.id
+  const attempt=async()=>{
+    const current=()=>s.ws?.id===wid&&s.ws.personal.notch&&!s.offline&&get(id)?.version===version&&
+      candidate(get(id))&&canShowBanner()
+    if(!current())return
+    claiming=true
+    let wait=0
+    try{
+      const result=await action('notch.remind',{id,version})
+      if(result.claimed&&s.ws?.id===wid&&get(id)?.version===version&&
+         needsAction(get(id))&&shouldNotify(get(id))&&s.ws.personal.notch){
+        banner(get(id),notificationText(get(id)))
+      }else if(current())wait=Math.max(1000,result.remaining)
+    }catch(error){
+      // A question can be answered or access withdrawn in any window.
+      if(![403,404,409,422].includes(error.status))wait=30000
+      else wait=1000
+    }finally{
+      claiming=false
+      if(wait&&current())questionTimer=setTimeout(attempt,wait)
+      else scheduleQuestion()
+    }
+  }
+  questionTimer=setTimeout(attempt,Math.max(0,updated+120000-Date.now()))
+}
+window.addEventListener('workspace-changing',()=>clearTimeout(questionTimer))
+window.addEventListener('pagehide',()=>clearTimeout(questionTimer))
+document.addEventListener('visibilitychange',scheduleQuestion)

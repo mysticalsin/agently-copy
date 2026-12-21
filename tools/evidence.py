@@ -156,6 +156,7 @@ FEATURES = {
     "DockUnread": "U-dock-unread U-dock-keep U-dock-reviewed",
     "DockDrag": "U-dock-left U-dock-strip",
     "Notch": "U-notch-run U-notch-hidden",
+    "NotchDismiss": "U-notch-request U-notch-dismiss U-notch-restore U-notch-review",
     "Queue": "V-queued U-queue-chat U-queue-stop",
     "QueueCapacity": "U-queue-local U-queue-finished",
     "Transitions": "V-open V-closed V-reopened V-computer V-files",

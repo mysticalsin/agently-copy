@@ -1,9 +1,9 @@
-import {s,lead,get,runs,waiting,draw,preference,needsAction} from './state.js'
+import {s,lead,get,runs,waiting,draw,preference,needsAction,action} from './state.js'
 import {icon,face,mark} from './icons.js'
-import {$,on,fire,guard,h,ib,button,disabled} from './ui.js'
+import {$,on,fire,guard,h,ib,button,disabled,announce} from './ui.js'
 import {block,setting,open,toggle,range,choicesPref,change,muted} from './settings-ui.js'
 import {describeKey,matchesNotch} from './shortcuts.js'
-import {paused,shouldNotify} from './notifications.js'
+import {paused,shouldNotify,dropInWindow} from './notifications.js'
 
 function illustration(p){
   const screens=['A Mac with a notch','A Mac without one'].map((text,i)=>`<div>
@@ -37,12 +37,18 @@ document.addEventListener('input',event=>{
     $('.notch-previews')?.style.setProperty(key.endsWith('Width')?'--width':'--height',event.target.value/100)
 })
 
-let hover, temporary=null, hideAt, returnFocus
+let hover, temporary=null, hideAt, returnFocus, showDismissed=false, expiry
 function clearCard(){
   clearTimeout(hideAt)
   temporary=null
 }
-window.addEventListener('workspace-changing',clearCard)
+window.addEventListener('workspace-changing',()=>{
+  clearCard()
+  clearTimeout(expiry)
+  clearTimeout(hover)
+  showDismissed=false
+  returnFocus=null
+})
 function showCard(job){
   clearCard()
   temporary=job
@@ -64,34 +70,109 @@ on('notch-review',async id=>{
   if(item?.kind==='noteCheck')return fire('note-check',id)
   if(item)return fire(item.kind==='workflowProposal'?'flow-plan':'job',id)
 })
-function card(job,automatic=false){
+function dismissible(job){
+  return job.kind==='job'&&needsAction(job)&&['approval','room','draft'].includes(job.wait)
+}
+function describeActivity(j){
+  if(j.status==='failed')return j.result.slice(0,100)
+  if(j.wait==='approval'||j.wait==='draft'){
+    const body=j.proposal?.text?.trim()
+    return [j.question||'Review request',body?.slice(0,64)].filter(Boolean).join(' · ')
+  }
+  const state=j.wait==='room'?'Run once?':j.wait==='question'?'Question':j.wait||j.status
+  return state+' · '+j.prompt.slice(0,56)
+}
+function card(job,automatic=false,restore=false){
   const preview=job==='preview',plan=job?.kind==='workflowProposal'
   const a=preview?lead():get(plan?job.lead:job.agent)
   const title=job?.kind==='todo'?'Needs you':job?.kind==='noteCheck'?'Out-of-date note':preview?'Test notification':plan?'Review workflow':job.agentName
-  const body=job?.kind==='todo'?job.title:job?.kind==='noteCheck'?job.field:preview?'Review opens Canvas. No task has been created.':plan?job.spec.name:(job.wait||job.status)+' · '+job.prompt.slice(0,56)
+  const body=job?.kind==='todo'?job.title:job?.kind==='noteCheck'?job.field:preview?'Review opens Canvas. No task has been created.':plan?job.spec.name:describeActivity(job)
   const label=preview||needsAction(job)?'Review':'Open'
+  const option=dismissible(job)?
+    button(restore?'Restore':'Dismiss',restore?'notch-restore':'notch-dismiss',job.id+'|'+job.version,'quiet',
+      'title="'+(restore?'Show on the notch again':'Hide from the notch and leave in Needs you')+'"'):
+    automatic?ib('X','Dismiss card','notch-hide'):job.ended?ib('X','Dismiss update','dismiss-update',job.id):''
   return `<div class="notch-row">${face(a,24)}<div class="fill"><strong>${h(title)}</strong><small>${h(body)}</small></div>
     ${button(label,'notch-review',preview?'preview':job.id,'btn')}
-    ${automatic?ib('X','Dismiss card','notch-hide'):job.ended?ib('X','Dismiss update','dismiss-update',job.id):''}</div>`
+    ${option}</div>`
+}
+on('notch-dismissed',()=>{
+  showDismissed=!showDismissed
+  draw()
+})
+for(const op of ['dismiss','restore'])on('notch-'+op,async key=>{
+  const [id,v]=key.split('|'), wid=s.ws.id, opened=s.notch
+  await action('notch.'+op,{id,version:Number(v)})
+  if(wid!==s.ws?.id)return
+  announce(op==='dismiss'?'Hidden from the notch. Still waiting in Needs you.':'Restored to the notch.')
+  if(opened&&s.notch){
+    const next=op==='restore'?$('.notch-row [data-cmd=notch-review][data-key="'+id+'"]'):$('[data-cmd=notch-dismissed]')
+    ;(next||$('.notch-trigger'))?.focus()
+  }
+})
+
+function dismissedList(removed){
+  if(!removed.length)return ''
+  const items=showDismissed?`<div class="notch-removed">
+    <p>These still need you on Canvas.</p>${removed.map(j=>card(j,false,true)).join('')}</div>`:''
+  return button(icon(showDismissed?'ChevronDown':'ChevronRight',14)+'Dismissed · '+removed.length,
+    'notch-dismissed','','quiet',`aria-expanded="${showDismissed}"`)+items
+}
+
+// The short, collapsed completion and the longer, expanded review list have
+// separate lifetimes. Compute both on load so restarting never replays a result.
+const duration=(job,line=false)=>job.status==='failed'?(line?10000:60000):(line?3000:12000)
+function restingLabel(pending,work,recent){
+  if(pending.length)return String(pending.length)
+  if(work.length){
+    const j=work[0],steps=j.steps.filter(step=>step.tool)
+    if(steps.length){
+      const n=steps.length
+      return `<span class="clip notch-line">${h(steps.at(-1).tool)} · ${n} ${n===1?'step':'steps'}</span>`
+    }
+  }else if(recent){
+    const message=recent.status==='failed'?recent.result:recent.status
+    return `<span class="clip notch-line">${h(recent.agentName)} · ${h(message.slice(0,100))}</span>`
+  }
+  return icon('Ellipsis',18)
 }
 export function notch(){
+  clearTimeout(expiry)
   const p=s.ws.personal
   if(!p.notch||window.agentlyCompanion){clearCard();return ''}
-  const pending=waiting()
-  const recent=runs().filter(j=>j.decision!=='deferred'&&j.ended>Date.now()-(j.status==='failed'?60000:12000)&&!s.ws.member.dismissed.includes(j.id)).reverse()
-  const work=runs().filter(j=>['queued','running'].includes(j.status))
-  const visible=[...pending,...(p.live?work:[]),...(p.cards?recent:[])]
-  if(temporary && temporary!=='preview' && (!p.dropCards||!get(temporary.id)||!shouldNotify(get(temporary.id))))clearCard()
-  if(temporary && temporary!=='preview')temporary=get(temporary.id)
+  const removed=[], pending=[]
+  const hiddenIDs=new Set(s.ws.notch.dismissed)
+  for(const item of waiting())(hiddenIDs.has(item.id)?removed:pending).push(item)
+  if(!removed.length||!s.notch)showDismissed=false
+  const stamp=Date.now(), jobs=runs()
+  const recent=p.cards?jobs.filter(j=>j.decision!=='deferred' && j.ended>stamp-duration(j)
+    && !s.ws.member.dismissed.includes(j.id)).sort((a,b)=>b.ended-a.ended):[]
+  const summary=recent.find(j=>j.ended+duration(j,true)>stamp)
+  if(recent.length){
+    // Schedule just the next visible boundary, including expiry after reload.
+    const until=recent.reduce((due,j)=>Math.min(due,j.ended+duration(j)),
+      summary?summary.ended+duration(summary,true):Infinity)
+    expiry=setTimeout(()=>{if(s.ws?.personal.notch)draw()},Math.max(1,until-stamp+1))
+  }
+  const work=jobs.filter(j=>['queued','running'].includes(j.status))
+  const live=p.live?work:[]
+  const visible=[...pending,...live,...recent]
+  if(temporary && temporary!=='preview'){
+    const latest=get(temporary.id)
+    if(!p.dropCards||!latest||temporary.version!==latest.version||hiddenIDs.has(latest.id)||!shouldNotify(latest))clearCard()
+    else temporary=latest
+  }
   if(!s.notch&&!temporary&&!p.showIdle&&(!visible.length||paused()))return ''
   const compact=p.discreet||paused()
   const resting=p.rest==='Linus'?face(lead(),17):mark(16)
-  const first=visible[0]
+  const first=pending[0]||live[0]||summary
   const hidden=p.discreet?'Details are hidden':paused()?'Notifications paused':''
-  const content=hidden?`<p>${hidden}</p>`:visible.length?visible.map(j=>card(j)).join(''):'<p>No current activity</p>'
+  const content=hidden?`<p>${hidden}</p>`:
+    (visible.length?visible.map(j=>card(j)).join(''):removed.length?'':'<p>No current activity</p>')+dismissedList(removed)
   const drop=!s.notch && temporary && (temporary==='preview'||!compact)
+  const label=compact?(work.length?'Working':icon('Ellipsis',18)):restingLabel(pending,live,summary)
   return `<div class="notch ${s.notch||drop?'open':''}" style="--nw:${284*p.notchWidth/100}px;--nh:${33*p.notchHeight/100}px">
-    ${button(`${first&&!compact?face(get(first.agent||first.lead),18):resting}<span class="fill"></span>${compact?(work.length?'Working':icon('Ellipsis',18)):pending.length||icon('Ellipsis',18)}`,'notch','','notch-trigger',`aria-label="Agent activity" aria-expanded="${s.notch}" ${p.notchShortcut?'aria-keyshortcuts="'+h(p.notchKey)+'"':''}`)}
+    ${button(`${first&&!compact?face(get(first.agent||first.lead),18):resting}<span class="fill"></span>${label}`,'notch','','notch-trigger',`aria-label="Agent activity" aria-expanded="${s.notch}" ${p.notchShortcut?'aria-keyshortcuts="'+h(p.notchKey)+'"':''} ${!compact&&pending.length?'aria-description="'+pending.length+' waiting"':''}`)}
     ${s.notch?`<div class="notch-content" data-scroll="notch">${content}<div class="line">${button('Canvas','go','canvas','quiet')}${button('Notch settings','go','settings/notch','quiet')}</div></div>`:
       drop?`<div class="notch-content" role="status">${card(temporary,true)}</div>`:''}</div>`
 }
@@ -133,6 +214,5 @@ document.addEventListener('pointerdown',e=>{
 document.addEventListener('job-state',e=>{
   const j=e.detail,p=s.ws.personal
   if(window.agentlyCompanion||!p.notch)return
-  if(!document.hasFocus()&&!document.hidden&&p.dropCards&&!p.discreet&&shouldNotify(j))showCard(j)
-  if(j.ended)setTimeout(()=>{if(s.ws?.personal.notch)draw()},j.status==='failed'?60100:12100)
+  if(!document.hasFocus()&&dropInWindow(j)&&shouldNotify(j))showCard(j)
 })

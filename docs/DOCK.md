@@ -24,3 +24,13 @@ An ended run or a wait for input can make the agent appear temporarily on the do
 See a [running task](examples/U-notch-run.png), its [new reply](examples/U-dock-unread.png), the [decision after viewing](examples/U-dock-reviewed.png), and the [left dock](examples/U-dock-left.png). The gallery declines that request and verifies no artifact exists.
 
 Run `python3 -m unittest tests.test_read_markers tests.test_dock_ui tests.test_panels_ui tests.test_companion tests.test_chat_ui -v` to exercise these paths against temporary SQLite files.
+
+## Notch requests
+
+The [Mac guide](https://agently.dev/guides/needs-you) describes **Dismiss** for an approval on the notch. In this build, open the in-window strip and find a [pending decision](examples/U-notch-request.png). Dismiss takes just this version off your strip. The [Canvas ticket](examples/U-notch-dismiss.png), chat card and window title still reflect the request. Expand Dismissed for a local [Restore](examples/U-notch-restore.png) control, or choose [Review](examples/U-notch-review.png) to open the original request. A changed request reappears. Each room member sees their own decisions. A member who requests work and the person hosting it may have separate decisions on the same run.
+
+The [activity guide](https://agently.dev/guides/set-up-the-notch) describes short completion lines and longer failures. The local strip shows a tool and its recorded step count while active. It shows a completion for three seconds and an error for ten. The expanded list keeps those results for twelve and sixty seconds. Hide details conceals the counts and descriptions manually. This build has no system-wide screen sharing detector, haptics or native menu bar.
+
+Desktop banners start off. With existing browser permission and an explicit banner opt-in, the running tab can attempt a [two-minute reminder](https://agently.dev/help/app/notifications) for an unanswered question. Quiet hours, pausing, agent levels and manual hiding apply. Only one tab can claim the delayed attempt for a particular version. A crash or browser failure after a claim can lose the alert. The question remains in Needs you. No background process sends alerts when all tabs are closed. No browser grant was requested or delivery confirmed by the local tests.
+
+Run `python3 -m unittest tests.test_notch tests.test_notch_ui -v` to check revision handling, dismissal, elapsed display time, restart, role boundaries and claim deduplication.

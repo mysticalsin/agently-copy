@@ -1012,6 +1012,33 @@ class Studio:
         expect(p.locator(".thinking")).to_have_count(0)
         self.shot("U-queue-finished", "All four briefings finish while the page decision stays open")
 
+    def notch_activity(self):
+        p = self.p
+        self.prior_day_agents()
+        self.bar(True)
+        self.chat("Linus")
+        request = self.run("/page Visitor notes | Meet the guide at the station.")
+        assert request["wait"] == "approval"
+        self.navigate("canvas", ".ticket")
+        p.keyboard.press("Alt+Space")
+        expect(p.locator(".notch-row")).to_contain_text("Visitor notes")
+        self.shot("U-notch-request", "The same decision on Canvas and in the activity strip")
+        self.click("Dismiss", ".notch-row")
+        expect(p.locator(".notch-content")).to_contain_text("Dismissed · 1")
+        self.shot("U-notch-dismiss", "Dismissed here, still waiting on Canvas")
+        self.click("Dismissed · 1", ".notch")
+        self.shot("U-notch-restore", "Private restoration for this version of the request")
+        self.click("Restore", ".notch")
+        expect(p.locator(".notch-removed")).to_have_count(0)
+        self.click("Review", ".notch")
+        expect(p.locator(".conversation .request")).to_contain_text("Meet the guide")
+        assert not self.items("artifact") and self.items("job")[-1] == request
+        self.shot("U-notch-review", "Review opens the original request before a decision")
+        self.click("No", ".conversation .request")
+        expect(p.locator(".conversation .response").last).to_contain_text("Declined")
+        assert not self.items("artifact")
+        self.bar(False)
+
     def dock_activity(self):
         p = self.p
         self.prefs(dock=True, dots=True, transient=True, notch=True)
@@ -1610,7 +1637,7 @@ class Studio:
 
 
 SCENES = ("reference", "catalogs", "creation", "panels", "loading", "agent_settings", "settings", "profile", "sessions",
-          "floating", "dock_activity", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "account_removal", "queue", "attention", "todos", "schedules", "review", "corrections", "note_chat", "page_chat", "web_sources", "agent_browser", "onboarding", "find_agents", "documents", "text_reader", "folders", "folder_output")
+          "floating", "dock_activity", "notch_activity", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "account_removal", "queue", "attention", "todos", "schedules", "review", "corrections", "note_chat", "page_chat", "web_sources", "agent_browser", "onboarding", "find_agents", "documents", "text_reader", "folders", "folder_output")
 
 
 def index(captures):

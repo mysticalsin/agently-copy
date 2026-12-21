@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import Field, ValidationError
 
 from . import (account_removal, agent_imports, agents, attention, brain, discovery, exports, first_run, folder_io, folder_sync, folders,
-               library, local_sessions, local_tools, mail, model_status, note_checks, org, outside, previews, queueing, read_markers, rooms,
+               library, local_sessions, local_tools, mail, model_status, notch, note_checks, org, outside, previews, queueing, read_markers, rooms,
                schedule_log, schedules, settings, shared_brain, storage, todos, tool_protocol, transcription, updates, web, workspaces)
 from .actions import Edit, Input, execute
 from .catalog import CATALOG
@@ -93,6 +93,7 @@ def snapshot(ctx):
     entries.extend(note_checks.notices(ctx, entries))
     return dict(id=ctx.wid, name=ctx.name, revision=ctx.revision, userRevision=user["revision"],
                 role=ctx.role, admin=ctx.admin, inbox=attention.summary(ctx, entries),
+                notch=notch.visible(ctx, entries),
                 actor=ctx.actor, entries=entries, members=members, invitations=invitations,
                 member=settings.MemberPrefs(**ctx.prefs).model_dump(), personal=settings.personal(ctx),
                 workspace=settings.WorkspaceOptions(**ctx.options).model_dump())

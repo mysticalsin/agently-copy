@@ -45,6 +45,7 @@ The [store](../app/store.py) locks a sibling `.migrate` file before it checks `P
 | 011 | Per-lifetime local account IDs and indexes for scoped deletion |
 | 012 | Personal Needs you positions, source preferences, expiry and membership cleanup |
 | 013 | Current local servers and the last explicit sign-out per loopback port |
+| 014 | Per-member dismissed approvals and one-time question reminder claims, removed on revision or membership deletion |
 
 SQLite uses WAL and foreign keys. The sibling `.worker` lock elects one dispatcher even when multiple local windows have different identities. Keep all app processes on the same version and configuration. Do not delete active locks, WAL or shared memory files. A lock file left after a crash does not hold an operating-system lock.
 
