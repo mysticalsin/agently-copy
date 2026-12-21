@@ -1,94 +1,164 @@
 import {signalDraft} from './companion.js'
-import {observeRequests,requestCard} from './decisions.js'
-import {s,action,get,lead,mine,all,agents,draft,draw} from './state.js'
-import {icon,face} from './icons.js'
+import {s,action,get,lead,mine,all,agents,draft,draw,afterDraw} from './state.js'
 import {focusComposer,targetAgent} from './conversation.js'
-import {$,$$,on,fire,h,ib,button,row,dialog,field,area,footer,date,clock,disabled,rev,toast,checkbox,select,confirmAction} from './ui.js'
+import {showThread} from './panes.js'
+import {$,$$,on,h,dialog,field,area,footer,rev,toast,checkbox,select,choices,fields} from './ui.js'
+import {changeRequest,parseSchedule,days} from './schedule-language.js'
+import {cadence} from './schedule-details.js'
+export {scheduleState,when} from './schedule-details.js'
 
-export const when=stamp=>stamp?date(stamp,{month:'short',day:'numeric'})+' · '+clock(stamp):'—'
-const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']
-export const scheduleState=item=>!item.enabled?'Off':item.reason?'Skipped':({queued:'Queued',running:'Working',failed:'Stuck',waiting:'Needs you'})[get(item.last)?.status]||'Scheduled'
-export function scheduleEditor({existing,thread,prompt,name,finish}={}) {
-  const t=thread&&get(thread)
-  const target=t && get(t.target)
-  const agent=existing?get(existing.agent):target?targetAgent(target):lead()
-  const schedule=existing || {
-    prompt:prompt||'',name:name||'',agent:agent.id,room:t?.room||'',
-    frequency:'Daily',at:'07:00',zone:s.ws.personal.zone==='Automatic'?Intl.DateTimeFormat().resolvedOptions().timeZone:s.ws.personal.zone,
-    interval:1,endHour:20,monthDay:1,days:[0,1,2,3,4],enabled:true
-  }
-  const room=get(schedule.room)
-  const list=(room?room.agents.map(get):agents()).filter(a=>a&&!a.archived)
-  const fixed=!!existing||!!thread&&!room
-  const options=['Once','Hourly','Daily','Weekdays','Monthly']
-  const form=dialog(existing?'Edit schedule':'New schedule',`
-    ${field('name','Name',schedule.name,'required maxlength="120" placeholder="Daily briefing" autofocus')}
-    ${area('prompt','What should happen?',schedule.prompt,'required maxlength="12000" rows="4" placeholder="/today"')}
-    <div class="field-row">${select('agent','Agent',list.map(a=>[a.id,a.name]),agent.id,disabled(fixed))}
-    ${select('frequency','Repeat',options,schedule.frequency)}</div>
-    <div class="field-row">${field('at','Time',schedule.at,'type="time" required')}${field('zone','Time zone',schedule.zone,'required list="zone-names"')}</div>
+const options=['Once','Hourly','Daily','Weekdays','Monthly']
+function defaults(){
+  const zone=s.ws.personal.zone
+  return {frequency:'Daily',at:'07:00',zone:zone==='Automatic'?Intl.DateTimeFormat().resolvedOptions().timeZone:zone,
+    interval:1,endHour:20,monthDay:1,days:[0,1,2,3,4],enabled:true,notify:true,away:'Wait',skipWeekends:false,ask:false}
+}
+function frequencyFields(item){
+  return `<div class="field-row">${field('at','Time',item.at,'type="time" required')}${field('zone','Time zone',item.zone,'required list="zone-names"')}</div>
     <datalist id="zone-names">${(Intl.supportedValuesOf?.('timeZone')||[]).map(z=>`<option value="${h(z)}"></option>`).join('')}</datalist>
-    <section data-for="Once">${field('onDate','Date',schedule.onDate,'type="date"')}</section>
-    <section class="field-row" data-for="Hourly">${select('interval','Every (hours)',[1,2,3,4,6,12],schedule.interval)}${field('endHour','Last hour',schedule.endHour,'type="number" min="0" max="23"')}</section>
-    <section class="field-row" data-for="Weekdays">${days.map((label,i)=>checkbox('days',label,schedule.days.includes(i),i)).join('')}</section>
-    <section data-for="Monthly">${field('monthDay','Day of the month',schedule.monthDay,'type="number" min="1" max="31"')}</section>
-    ${checkbox('enabled','Enabled',schedule.enabled)}
-    <p class="dialog-hint">${room?'Everyone in '+h(room.name)+' sees this schedule.':'Private to you.'} Runs while the local server is available. Missed occurrences resume once on restart. The same chat permissions apply.</p>
+    <section data-for="Once">${field('onDate','Date',item.onDate,'type="date"')}</section>
+    <section class="field-row" data-for="Hourly">${select('interval','Every (hours)',[1,2,3,4,6,12],item.interval)}${field('endHour','Last hour',item.endHour,'type="number" min="0" max="23"')}</section>
+    <section class="flex wrap" data-for="Weekdays">${days.map((label,i)=>checkbox('days',label,item.days.includes(i),i)).join('')}</section>
+    <section data-for="Monthly">${field('monthDay','Day of the month',item.monthDay,'type="number" min="1" max="31"')}</section>`
+}
+function differences(before,after){
+  const rows=[
+    ['Name',before.name,after.name],['Instructions',before.prompt,after.prompt],['When',cadence(before),cadence(after)],
+    ['While away',before.away||'Wait',after.away],['Status',before.enabled,after.enabled],
+    ['Ask me first',!!before.ask,after.ask],['Job for the lead',!!before.leadJob,after.leadJob],
+    ['Notify me',before.notify!==false,after.notify]
+  ]
+  const value=v=>h(typeof v==='boolean'?(v?'On':'Off'):v)
+  const changes=rows.filter(([,a,b])=>a!==b)
+  return !changes.length?'':`<small>Before and after</small>${changes.map(([name,a,b])=>`<p class="prewrap"><strong>${name}</strong> · <del>${value(a)}</del> → ${value(b)}</p>`).join('')}`
+}
+function planValues(box,rooms){
+  const data=fields(box)
+  const room=rooms.find(r=>r.id===box.elements.room.value)
+  const agent=box.elements.agent.value
+  return {...data,agent,room:room?.id||'',roomVersion:room?.version,enabled:!!data.enabled,notify:!room&&!!data.notify,
+    leadJob:!!room&&!!data.leadJob,ask:!!data.ask,skipWeekends:!!data.skipWeekends,
+    interval:+data.interval,days:new FormData(box).getAll('days').map(Number)}
+}
+export function scheduleEditor({existing,thread,prompt,name,finish,parsed}={}) {
+  const t=thread&&get(thread), target=t&&get(t.target)
+  const agent=existing?get(existing.agent):target?targetAgent(target):lead()
+  if(!agent||agent.archived)return toast('Restore this agent before setting a schedule.',true)
+  const sourceDraft=thread?draft(thread).text:''
+  const item={...defaults(),prompt:prompt||'',name:name||'',agent:agent.id,room:t?.room||'',...existing,...parsed}
+  const roomOptions=all('room').filter(room=>existing?room.id===item.room:
+    item.room?room.id===item.room:!thread||agent.lead||room.agents.includes(agent.id))
+  const roomFixed=!!existing||!!item.room||!roomOptions.length
+  const initialRoom=roomOptions.find(room=>room.id===item.room)
+  const labels=roomOptions.map(room=>[room.id,room.name])
+  const available=agents()
+  const originalAudience=existing?.scope==='workspace'?'Shared with this workspace':'Only you'
+  const form=dialog(existing?'Edit schedule':'New schedule',`
+    ${field('name','Name',item.name,'required maxlength="120" placeholder="Daily briefing" autofocus')}
+    ${area('prompt','What should happen?',item.prompt,'required maxlength="12000" rows="3" placeholder="/today"')}
+    ${roomFixed?`<input type="hidden" name="room" value="${h(item.room)}">`:select('room','Where should the answer appear?',[['','Only you'],...labels],item.room)}
+    <div class="field-row">${select('agent','Agent',[],agent.id,'required')}
+      ${select('frequency','Repeat',options,item.frequency)}</div>
+    ${frequencyFields(item)}
+    ${select('away','While the server is away',[['Wait','Wait until the next time is due'],['Skip','Skip missed runs']],item.away)}
+    <div class="flex wrap">${checkbox('enabled','Enabled',item.enabled)}${checkbox('skipWeekends','Skip weekends',item.skipWeekends)}
+      ${checkbox('notify','Notify me',item.notify!==false)}${checkbox('leadJob','Start a job for the room lead',item.leadJob)}</div>
+    ${checkbox('ask','Always ask before saving, even with Just do it',item.ask)}
+    <small class="schedule-scope"></small>
+    ${existing?'<div class="schedule-delta" aria-live="polite"></div>':''}
     ${footer(existing?'Save':'Create schedule')}`,{
-    width:490,
-    submit:async (data,box)=>{
-      const values={...data,agent:fixed?agent.id:data.agent,room:schedule.room,enabled:!!data.enabled,
-        interval:+data.interval,days:new FormData(box).getAll('days').map(Number)}
+    width:510,cls:'schedule-editor',
+    submit:async (_,box)=>{
+      const values=planValues(box,roomOptions)
+      const wid=s.ws.id
       await action('schedule.save',{...values,...(existing?rev(existing):{})})
-      if (thread && !finish) {s.drafts.delete(thread);signalDraft(thread);draw()}
-      if(finish) await finish()
+      if(wid!==s.ws?.id)return
+      if(thread&&!finish&&draft(thread).text===sourceDraft){s.drafts.delete(thread);signalDraft(thread);draw()}
+      if(finish)await finish()
       toast(existing?'Schedule updated':'Schedule created')
     }
   })
-  function update(){
-    $$('[data-for]',form).forEach(el=>el.hidden=form.elements.frequency.value!==el.dataset.for)
-    form.elements.onDate.required=form.elements.frequency.value==='Once'
+  const e=form.elements
+  function updateAudience(room){
+    const list=room?available.filter(a=>room.agents.includes(a.id)):available
+    e.agent.innerHTML=choices(list.map(a=>[a.id,a.name]),room&&!existing?room.lead:agent.id)
+    e.notify.closest('label').hidden=!!room
+    e.leadJob.closest('label').hidden=!room
+    e.leadJob.disabled=!room||!!existing&&agent.id!==room.lead
+    if(e.leadJob.disabled)e.leadJob.checked=false
+    $('.schedule-scope',form).textContent=(room?'Everyone in '+room.name+' can see this schedule, instructions and answers.':originalAudience+'.')+
+      ' Runs on this local server under the agent’s permissions.'
+    $('[type="submit"]',form).textContent=existing?'Save':room?.members.length?'Share and create':'Create schedule'
   }
-  form.elements.frequency.onchange=update
+  function update(event){
+    const room=roomOptions.find(r=>r.id===e.room.value)
+    if(event?.target===e.room)updateAudience(room)
+    if(room&&e.leadJob.checked)e.agent.value=room.lead
+    e.agent.disabled=!!existing||(!room&&!!thread)||!!(room&&e.leadJob.checked)
+    $$('[data-for]',form).forEach(el=>el.hidden=e.frequency.value!==el.dataset.for)
+    e.onDate.required=e.frequency.value==='Once'
+    if(existing){
+      const body=changes()
+      const delta=$('.schedule-delta',form)
+      delta.hidden=!body
+      delta.innerHTML=body
+    }
+  }
+  function changes(){return differences(itemForComparison(existing),planValues(form,roomOptions))}
+  updateAudience(initialRoom)
+  form.oninput=update
+  form.onchange=event=>{if(event.target!==e.room)update(event)}
   update()
 }
-on('schedule-prefill',id=>{
-  const text='Set up a schedule to '
-  if (draft(id).text.trim()) return scheduleEditor({thread:id,prompt:draft(id).text})
-  focusComposer(id,'main',text)
+function itemForComparison(existing){
+  return {...existing,notify:existing.room?false:existing.notify!==false}
+}
+
+function ask(thread){
+  const t=get(thread), text=draft(thread).text
+  const change=changeRequest(text)
+  if(change){
+    const matches=all('schedule').filter(i=>i.thread===t.id&&i.name===change.name&&mine(i))
+    if(matches.length!==1)return toast('Open the exact schedule and choose Edit. Its name is missing or ambiguous here.',true)
+    const existing=matches[0]
+    const parsed=parseSchedule(change.change)
+    const mode=change.change.toLowerCase()
+    const settings=parsed?{...parsed.settings,prompt:parsed.prompt||existing.prompt}:
+      ['pause','resume'].includes(mode)?{enabled:mode==='resume'}:null
+    if(!settings&&change.change)return toast('Specify a cadence, Pause or Resume. You can also use Edit.',true)
+    return scheduleEditor({thread,existing,parsed:settings})
+  }
+  const prompt=text.replace(/^Set up a schedule to /i,'')
+  const parsed=parseSchedule(prompt)
+  const task=parsed?parsed.prompt:prompt
+  return scheduleEditor({thread,prompt:task,parsed:parsed?.settings,name:parsed?task.slice(0,80):''})
+}
+let changing=''
+on('schedule-change',id=>{
+  const item=get(id)
+  if(!item||!mine(item))return
+  if(draft(item.thread).text.trim())return scheduleEditor({existing:item})
+  changing=item.id
+  showThread(get(item.thread))
 })
-on('schedule-prompt',key=>scheduleEditor({thread:key,prompt:draft(key).text.replace(/^Set up a schedule to /i,'')}))
+afterDraw(()=>{
+  if(!changing)return
+  const item=get(changing)
+  if(!item){changing='';return}
+  const chat=$('.conversation .composer[data-thread="'+item.thread+'"]')
+  if(!chat)return
+  changing=''
+  queueMicrotask(()=>{
+    if(chat.isConnected&&!draft(item.thread).text.trim())focusComposer(item.thread,'main','Change the schedule “'+item.name+'” to ')
+  })
+})
+on('schedule-prefill',id=>{
+  const value=draft(id)
+  if(value.delegate||value.attachments.length||value.skill||value.handoff)return toast('Keep this draft or clear the attachments and selections before starting a schedule.',true)
+  if(value.text.trim())return ask(id)
+  focusComposer(id,'main','Set up a schedule to ')
+})
+on('schedule-prompt',ask)
 on('daily-brief',()=>scheduleEditor({name:'Brief me every morning at 7 AM',prompt:'/today'}))
 on('schedule-new',()=>scheduleEditor())
 on('schedule-edit',id=>scheduleEditor({existing:get(id)}))
-on('schedule',id=>{
-  const item=get(id), agent=get(item.agent)
-  const runs=all('job').filter(j=>j.schedule===id).reverse()
-  const pending=runs.filter(j=>j.status==='waiting')
-  const panel=dialog(item.name,`<div class="line"><span class="flex">${face(agent,24)}${h(agent?.name||'Unavailable agent')}</span><span class="pill">${scheduleState(item)}</span></div>
-    <p class="prewrap">${h(item.prompt)}</p>
-    <div class="stack">
-      <div class="line">When <span>${h(item.frequency)} · ${item.at} · ${h(item.zone)}</span></div>
-      <div class="line">Next run <span>${item.enabled?when(item.next):'Paused'}</span></div>
-      <div class="line">Owner <span>${h(item.owner)}</span></div>
-      <div class="line">Who sees it <span>${item.room?'Room participants':'Only you'}</span></div>
-      ${item.reason?`<p class="dialog-hint">${h(item.reason)}</p>`:''}
-    </div>
-    ${pending.map(j=>requestCard(j)).join('')}
-    ${mine(item)?`<div class="flex wrap">${button(icon('Play')+' Run now','schedule-run',id,'primary',disabled(['queued','running','waiting'].includes(get(item.last)?.status)))}
-      ${button(item.enabled?'Pause':'Resume','schedule-toggle',id,'btn')}
-      ${button('Edit','schedule-edit',id,'btn')}<span class="fill"></span>${ib('Trash2','Delete schedule','schedule-delete',id,'danger')}</div>`:''}
-    <hr><h3>Recent runs</h3>
-    <div>${runs.slice(0,30).map(j=>row('ReceiptText',when(j.created),j.status==='waiting'?'review-scheduled':'receipt',j.id,`<small>${j.status}</small>`)).join('')||'<small>No runs yet</small>'}</div>`,{width:490,form:false})
-  observeRequests(panel)
-})
-on('schedule-run',async id=>{
-  const record=await action('schedule.run',rev(get(id)))
-  await fire('job',record.last)
-})
-on('schedule-toggle',async id=>{
-  const item=get(id)
-  await action('schedule.enable',{...rev(item),enabled:!item.enabled})
-  await fire('schedule',id)
-})
-on('schedule-delete',id=>confirmAction('Delete schedule?','This stops future occurrences. Previous receipts stay in chat.','Delete',()=>action('schedule.delete',rev(get(id))),true))

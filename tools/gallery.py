@@ -710,6 +710,49 @@ class Studio:
         p.locator('[data-widget="Schedules"] .ticket').click()
         self.shot("U-schedule-card", "Same question answered and write pending on the schedule")
 
+    def schedules(self):
+        p = self.p
+        self.chat()
+        box = p.locator(".conversation .composer textarea")
+        box.fill("Every Monday at 8, /search trail")
+        box.press("Enter")
+        p.locator("#dialog [name=name]").fill("Trail bulletin")
+        self.shot("U-when", "A weekly request parsed in chat and waiting for confirmation")
+        self.click("Create schedule")
+        expect(box).to_have_value("")
+        self.click("Schedules", ".tool-rail")
+        rail = p.locator(".schedule-row")
+        expect(rail).to_contain_text("Mon · 08:00")
+        self.shot("U-schedule-row", "Personal schedule switch and weekday in the rail")
+        rail.locator('[data-cmd="schedule"]').click()
+        self.click("Change", "#dialog")
+        expect(box).to_have_value("Change the schedule “Trail bulletin” to ")
+        box.press("End")
+        p.keyboard.insert_text("every weekday at 9, /today")
+        box.press("Enter")
+        expect(p.locator(".schedule-delta")).to_contain_text("Before and after")
+        self.shot("U-before-after", "Changes from chat shown before saving")
+        self.click("Save", "#dialog")
+        expect(box).to_have_value("")
+        schedule = self.items("schedule")[0]
+        # Advance the dispatcher through four missed weekday occurrences.
+        from app.schedules import upcoming
+        due = schedule["next"]
+        for _ in range(4):
+            due = upcoming(schedule, due)
+        self.worker.tick(due)
+        self.worker.tick(due + 100)
+        self.navigate("canvas", ".dash-grid")
+        p.locator('[data-widget="Schedules"] .ticket').click()
+        expect(p.locator("#dialog .skip-group")).to_contain_text("4 times")
+        self.shot("U-skipped", "Latest eligible run and grouped gaps after an absence")
+        p.locator("#dialog .skip-group").click()
+        expect(p.locator("#dialog .gap-list .line")).to_have_count(4)
+        self.shot("U-gaps", "Actual skipped times and the reason for the gap")
+        self.click("Back to schedule")
+        p.get_by_role("switch", name="Share with workspace members").click()
+        self.shot("U-share-schedule", "Sharing preview before expanding the audience")
+
     def companion(self):
         """Capture a real auxiliary window rather than compositing two screenshots."""
         parent = self.p
@@ -797,7 +840,7 @@ class Studio:
 
 
 SCENES = ("reference", "catalogs", "creation", "panels", "loading", "agent_settings", "settings",
-          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "attention")
+          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "attention", "schedules")
 
 
 def index(captures):

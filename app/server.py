@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import Field, ValidationError
 
 from . import (agent_imports, agents, brain, exports, library, local_tools, mail, model_status, org, outside, rooms,
-               schedules, settings, shared_brain, tool_protocol, updates, web, workspaces)
+               schedule_log, schedules, settings, shared_brain, tool_protocol, updates, web, workspaces)
 from .actions import Edit, Input, execute
 from .catalog import CATALOG
 from .extract import inspect
@@ -62,13 +62,13 @@ def configuration(models=(), sites=(), agent_origins=(), tool_urls=()):
 
 def snapshot(ctx):
     entries = ctx.all()
-    for item in entries:
+    for index, item in enumerate(entries):
         if item["kind"] == "artifact":
             item.pop("text")
         if item["kind"] == "source":
             item.pop("original")
         if item["kind"] == "schedule":
-            item["occurrences"] = schedules.timeline(item)
+            entries[index] = schedules.present(ctx, item)
         if item["kind"] == "toolServer":
             item["available"] = (ctx.actor == ctx.config.get("tool_user")
                                  and item["url"] in ctx.config.get("tool_urls", ()))
@@ -255,7 +255,10 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
     @app.get("/api/w/{wid}/item/{key}")
     def item(wid: str, key: str):
         with store.connect(False) as db:
-            obj = context(db, wid).get(key)
+            ctx = context(db, wid)
+            obj = ctx.get(key)
+            if obj["kind"] == "schedule":
+                return schedules.present(ctx, obj)
             obj.pop("claim", None)
             return obj
 
@@ -372,6 +375,12 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
         result = web.fetch(config, url)
         with store.connect(True) as db:
             return web.save_audit(context(db, wid), result)
+
+    @app.get("/api/w/{wid}/schedules/{key}/gaps/{gap}")
+    def missed_times(wid: str, key: str, gap: int, before: int = 0):
+        valid(0 < gap < 2**63 and 0 <= before < 2**63, "Choose a valid group and time.")
+        with store.connect(False) as db:
+            return schedule_log.page(context(db, wid), key, gap, before)
 
     @app.get("/api/w/{wid}/schedules.ics")
     def calendar(wid: str):

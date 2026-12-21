@@ -2,7 +2,7 @@
 
 An independent, local implementation of the Agently desktop workflows. The public example gallery uses a temporary database, synthetic people and original UI artwork. This is a work in progress.
 
-[168 example screenshots](docs/EXAMPLES.md) · [Parity matrix](docs/PARITY.md) · [Reference ledger](docs/REFERENCE.md) · [Visual comparisons](docs/COMPARISONS.md)
+[174 example screenshots](docs/EXAMPLES.md) · [Parity matrix](docs/PARITY.md) · [Reference ledger](docs/REFERENCE.md) · [Visual comparisons](docs/COMPARISONS.md)
 
 [![Graphite workspace with the Browser panel open](docs/examples/B.png)](docs/EXAMPLES.md)
 
@@ -18,7 +18,7 @@ Open [127.0.0.1:4173](http://127.0.0.1:4173), create a workspace, and try `/toda
 
 This development server trusts the operator's local identity and stores SQLite data under the home directory. It provides no remote sign-in. Keep it on loopback, avoid real secrets and do not publish the data or original reference captures.
 
-See [storage, upgrades and recovery](docs/DATABASE.md) before opening an existing database.
+See [storage, upgrades and recovery](docs/DATABASE.md) before opening an existing database. The [scheduling guide](docs/SCHEDULES.md) covers recurrence, missed times, access and notifications.
 
 [Local Brain client](docs/BRAIN-CLIENT.md) describes optional, read-only access for a trusted process. [Local tool calls](docs/LOCAL-TOOLS.md) use a separate, explicitly allowed service and require a decision per request. Both are off by default.
 

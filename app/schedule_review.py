@@ -19,6 +19,7 @@ def eligible(previous, item):
     return bool(previous and previous.get("wait") == "approval"
                 and previous["status"] == "waiting" and previous["schedule"] == item["id"]
                 and previous["owner"] == item["owner"] and not previous.get("edited")
+                and previous.get("trigger", "Scheduled") == "Scheduled"
                 and not previous["answer"] and not previous["retryOf"]
                 and previous["prompt"] == item["prompt"] and previous["agent"] == item["agent"])
 

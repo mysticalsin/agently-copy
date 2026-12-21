@@ -102,7 +102,12 @@ export function shouldNotify(job){
   if(job.parentJob||paused()||level==='Nothing')return false
   if(needsAction(job))return true
   if(!mine(job))return false
-  return job.status==='failed'||(job.status==='completed' && (!!job.schedule||level==='Everything'))
+  if(job.schedule){
+    const schedule=get(job.schedule)
+    if(job.status==='failed')return true
+    return !!schedule&&!job.room&&schedule.notify!==false&&job.status==='completed'&&!!job.result?.trim()
+  }
+  return job.status==='failed'||(job.status==='completed' && level==='Everything')
 }
 const notices=new Map()
 function closeNotice(id){
@@ -141,7 +146,8 @@ document.addEventListener('job-state',e=>{
   closeNotice(job.id)
   if(!shouldNotify(job)||quietNow(p))return
   const decision=needsAction(job)
-  const subject=job.kind==='workflowProposal'?job.spec.name:job.prompt
+  const plan=get(job.schedule)
+  const subject=job.kind==='workflowProposal'?job.spec.name:plan?plan.name+' · '+(job.result||job.question):job.prompt
   const title=decision?'A decision needs your attention':job.status==='failed'?'An agent needs help':'An agent finished'
   const text=p.detailed?title+' · '+subject.slice(0,64):title
   if(!document.hasFocus()){

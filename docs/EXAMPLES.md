@@ -180,3 +180,9 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-inbox | [Live decisions grouped by agent](examples/U-inbox.png) | Local only | [NeedsAgent](PARITY.md#needsagent) |
 | U-ranking | [How local decisions rank and where deferred drafts go](examples/U-ranking.png) | Local only | [NeedsMenu](PARITY.md#needsmenu) |
 | U-agenda | [Chronological events and schedule links in the local profile time zone](examples/U-agenda.png) | Local only | [DayAgenda](PARITY.md#dayagenda) |
+| U-when | [A weekly request parsed in chat and waiting for confirmation](examples/U-when.png) | Local only | [ScheduleLanguage](PARITY.md#schedulelanguage) |
+| U-schedule-row | [Personal schedule switch and weekday in the rail](examples/U-schedule-row.png) | Local only | [ScheduleRow](PARITY.md#schedulerow) |
+| U-before-after | [Changes from chat shown before saving](examples/U-before-after.png) | Local only | [ScheduleChange](PARITY.md#schedulechange) |
+| U-skipped | [Latest eligible run and grouped gaps after an absence](examples/U-skipped.png) | Local only | [ScheduleAway](PARITY.md#scheduleaway) |
+| U-gaps | [Actual skipped times and the reason for the gap](examples/U-gaps.png) | Local only | [ScheduleGaps](PARITY.md#schedulegaps) |
+| U-share-schedule | [Sharing preview before expanding the audience](examples/U-share-schedule.png) | Local only | [ScheduleShare](PARITY.md#scheduleshare) |

@@ -1,3 +1,4 @@
+import {isScheduledAsk} from './schedule-language.js'
 import {showThread} from './panes.js'
 import {requestCard} from './decisions.js'
 import {dayKey} from './time.js'
@@ -251,7 +252,9 @@ document.addEventListener('submit',guard(async e=>{
     if(j) await fire('stop',j.id)
     return
   }
-  if(/^Set up a schedule to /i.test(d.text)){
+  if(isScheduledAsk(d.text)){
+    if(d.attachments?.length||d.delegate||d.skill||d.handoff)
+      return toast('Remove the attachments, skill or delegation before preparing a schedule.',true)
     return fire('schedule-prompt',id)
   }
   const text=d.text
@@ -295,6 +298,9 @@ on('receipt',id=>{
     ${j.replacedBy && get(j.replacedBy)?button('Replacement request','job',j.replacedBy,'btn'):''}
     ${(j.revises||j.supersedes) && get(j.revises||j.supersedes)?button('Previous request','receipt',j.revises||j.supersedes,'btn'):''}
     ${j.retryOf && get(j.retryOf)?button('Original attempt','receipt',j.retryOf,'btn'):''}
+    ${j.schedule?`<details><summary>Details for support</summary>
+      <small class="prewrap">Run ${h(j.id)}<br>Schedule ${h(j.schedule)}<br>${h(j.trigger||'Scheduled')} · ${new Date(j.scheduledFor||j.created).toISOString()}<br>Agent version ${j.configVersion}</small></details>
+      ${get(j.schedule)?button('Open schedule','schedule',j.schedule,'btn'):''}`:''}
     ${button('Open conversation','job',id,'btn')}</div>`,{form:false,width:520})
 })
 on('job-thread',async id=>{

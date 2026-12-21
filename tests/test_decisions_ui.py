@@ -104,7 +104,7 @@ class Decisions(BrowserCase):
         p.locator('[data-widget="Schedules"] .ticket').click()
         expect(self.dialog).to_contain_text("Only you")
         expect(self.dialog).to_contain_text("Expires")
-        expect(self.dialog.get_by_role("button", name="Run now")).to_be_disabled()
+        expect(self.dialog.get_by_role("button", name="Run now", exact=True)).to_be_enabled()
         expect(self.dialog.get_by_role("region", name="Approval required")).to_contain_text("Clear skies today")
         self.click("Save page", self.dialog)
         expect(self.dialog).to_have_count(0)

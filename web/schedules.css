@@ -1,0 +1,24 @@
+.schedule-row {display:flex;align-items:center;gap:8px}
+.schedule-row>.fill {display:flex;gap:10px;align-items:center;justify-content:flex-start;padding:10px 8px;text-align:left;margin-left:-8px}
+.schedule-row span>strong,.schedule-row small,.skip-group small {display:block}
+.schedule-row small,.skip-group small {margin-top:3px;line-height:1.4}
+.schedule-row .symbol {width:32px;height:32px}
+.schedule-row+.schedule-row {border-top:1px solid var(--line)}
+.schedule-editor .dialog-body {gap:14px}
+.schedule-editor .form-end {margin:0 -21px -21px;padding:12px 21px 16px;position:sticky;bottom:-1px;background:var(--card);border-top:1px solid var(--line)}
+.schedule-editor .check {padding-right:8px}
+.schedule-editor [data-for="Weekdays"] {gap:10px 2px}
+.schedule-scope {line-height:1.5}
+.schedule-delta {background:var(--base);padding:14px;border-radius:10px;line-height:1.5}
+.schedule-delta p {margin-top:5px;font-size:.93rem}
+.schedule-delta del {color:var(--muted)}
+.schedule-facts .line,.gap-list .line {padding:9px 0;border-bottom:1px solid var(--line);font-size:.93rem;align-items:flex-start}
+.schedule-facts .line:last-child {border-bottom:0}
+.schedule-facts .line>span:first-child {flex:none;color:var(--muted)}
+.schedule-facts .line>span:last-child {text-align:right;overflow-wrap:anywhere}
+.skip-group {padding-block:10px;white-space:normal;text-align:left}
+.gap-list {max-height:50vh;overflow:auto}
+@media(max-width:540px){
+  .schedule-editor .form-end {margin:0 -15px -15px;padding:10px 15px}
+  .schedule-detail .menu-item {flex-wrap:wrap;height:auto}
+}

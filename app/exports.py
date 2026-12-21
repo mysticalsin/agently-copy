@@ -6,7 +6,7 @@ import tempfile
 import zipfile
 from concurrent.futures import CancelledError
 
-from . import library
+from . import library, schedule_log
 from .store import Context, now, require, stale, uid, unpack
 
 LIFETIME = 7 * 86_400_000
@@ -107,6 +107,8 @@ def write_workspace(ctx, archive, check):
             continue
         check()
         item.pop("claim", None)
+        if item["kind"] == "schedule":
+            item["gaps"] = schedule_log.exported(ctx, item)
         key = item["id"]
         info = dict(id=key, kind=item["kind"], record=f"records/{key}.json")
         archive.writestr(path + info["record"], dump(item))

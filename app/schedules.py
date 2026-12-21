@@ -8,12 +8,12 @@ from zoneinfo import ZoneInfo
 from fastapi import HTTPException
 from pydantic import Field
 
-from . import schedule_review
+from . import schedule_log, schedule_review
 from .actions import Edit, Input, action
 from .agents import available, main
-from .jobs import ACTIVE, Send, submit
+from .jobs import Send, submit
 from .settings import check_zone
-from .store import Context, now, valid
+from .store import Context, now, unpack, valid, versioned
 
 UTC = timezone.utc
 
@@ -34,6 +34,12 @@ class Schedule(Input):
     days: list[int] = [0, 1, 2, 3, 4]
     monthDay: int = Field(1, ge=1, le=31)
     enabled: bool = True
+    away: Literal["Wait", "Skip"] = "Wait"
+    notify: bool = True
+    skipWeekends: bool = False
+    roomVersion: int | None = None
+    leadJob: bool = False
+    ask: bool = False
 
 
 def upcoming(spec, after):
@@ -50,8 +56,10 @@ def upcoming(spec, after):
         return int(ts) if ts > after else 0
     hours = (range(start.hour, spec["endHour"] + 1, spec["interval"])
              if freq == "Hourly" else [start.hour])
-    for offset in range(63):
+    for offset in range(740 if freq == "Monthly" else 8):
         local = day + timedelta(days=offset)
+        if spec.get("skipWeekends") and local.weekday() >= 5:
+            continue
         if freq == "Weekdays" and local.weekday() not in spec["days"]:
             continue
         if freq == "Monthly" and local.day != min(spec["monthDay"], calendar.monthrange(local.year, local.month)[1]):
@@ -84,19 +92,27 @@ def timeline(item):
 def save(ctx, p):
     agent = available(ctx, p.agent)
     room = ctx.get(p.room, "room") if p.room else None
-    valid(not room or p.agent in room["agents"], "Choose a room agent.")
+    if room and p.roomVersion is not None:
+        versioned(room, p.roomVersion)
+    valid(not room or agent["id"] in room["agents"], "Choose a room agent.")
+    valid(not p.leadJob or (room and room["lead"] == p.agent),
+          "The room lead changed. Review the current lead before setting up this job.")
     valid(p.zone != "Automatic", "Choose a time zone.")
     check_zone(p.zone)
     if p.frequency == "Once":
         try:
-            date.fromisoformat(p.onDate)
+            day = date.fromisoformat(p.onDate)
+            valid(not p.skipWeekends or day.weekday() < 5, "Choose a weekday or allow weekends.")
         except ValueError:
             valid(False, "Choose a date.")
     if p.frequency == "Hourly":
         valid(p.endHour >= int(p.at[:2]), "End the interval after the start hour.")
     if p.frequency == "Weekdays":
         valid(p.days and all(0 <= day <= 6 for day in p.days), "Choose weekdays.")
-    data = p.model_dump(exclude={"id", "version"})
+        valid(not p.skipWeekends or any(day < 5 for day in p.days), "Choose at least one weekday.")
+    data = p.model_dump(exclude={"id", "version", "roomVersion"})
+    if room:
+        data["notify"] = False
     data["next"] = upcoming(data, now())
     valid(data["next"] or not p.enabled, "Choose a future date.")
     data["thread"] = main(ctx, room or agent)["id"]
@@ -104,36 +120,93 @@ def save(ctx, p):
         schedule = ctx.get(p.id, "schedule", own=True, version=p.version)
         valid((schedule["agent"], schedule["room"]) == (p.agent, p.room),
               "Create a new schedule to change its audience.")
+        # Editing the text or notification preference must not silently
+        # discard a pending occurrence during recovery.
+        if schedule["enabled"] and p.enabled and all(
+            schedule.get(key, False) == data[key] for key in (
+                "at", "onDate", "zone", "frequency", "days", "interval", "endHour", "monthDay", "skipWeekends")
+        ):
+            data["next"] = schedule["next"]
         schedule.update(data, reason="")
         return ctx.save(schedule, history=True)
     return ctx.create("schedule", dict(**data, last="", reason="", skipped=0), "room" if room else "private")
 
 
-def fire(ctx, item, when, automatic=False):
+def active(ctx, item):
+    rows = ctx.db.execute(
+        "SELECT * FROM entries WHERE workspace=? AND kind='job' AND json_extract(data,'$.schedule')=? "
+        "AND json_extract(data,'$.status') IN ('queued','running','waiting')",
+        (ctx.wid, item["id"]))
+    return [job for job in map(unpack, rows) if ctx.visible(job) and not job.get("parentJob")]
+
+
+def check_target(ctx, item):
     from .workflows import paused
-    paused_room = paused(ctx, item["room"])
-    previous = ctx.get(item["last"], "job") if item["last"] else None
-    fresh_review = automatic and schedule_review.eligible(previous, item)
-    blocked = previous and previous["status"] in ACTIVE and not fresh_review
-    if paused_room:
-        valid(automatic, "The room owner has paused standing work.")
-        item.update(reason="Skipped while standing work was paused.", skipped=item["skipped"] + 1)
-    elif blocked:
-        valid(automatic, "This schedule still has an active run.")
-        item.update(reason="Skipped while the previous run is active.", skipped=item["skipped"] + 1)
+    available(ctx, item["agent"])
+    if item["room"]:
+        room = ctx.get(item["room"], "room")
+        valid(item["agent"] in room["agents"], "This agent is no longer in the room.")
+        valid(not item.get("leadJob") or room["lead"] == item["agent"],
+              "The room lead changed. Review the lead before starting another job.")
+    return not paused(ctx, item["room"])
+
+
+def check_manual(ctx, item):
+    valid(check_target(ctx, item), "The room owner has paused standing work.")
+    valid(not any(job["status"] != "waiting" for job in active(ctx, item)),
+          "This schedule already has a run in progress.")
+
+
+def mark_job(ctx, item, job, stamp, source, replace=None):
+    job.update(scheduledFor=stamp, trigger=source)
+    if replace:
+        job["previousAsk"] = replace["id"]
+    if (replace or item.get("ask")) and job["permission"] == "Just do it":
+        job["permission"] = "Ask me first"
+    ctx.save(job)
+    item.update(last=job["id"], reason="")
+
+
+def automatic(ctx, item, when):
+    # While the service is away a slot stays eligible only until another
+    # falls due. Persist earlier times rather than replaying a burst of work.
+    slots = [item["next"]]
+    following = upcoming(item, slots[-1])
+    while following and following <= when:
+        slots.append(following)
+        following = upcoming(item, following)
+    current = slots[-1]
+    missed = item.get("away") == "Skip" and when - current >= 60_000
+    schedule_log.skipped(ctx, item, "The local server was away.", slots if missed else slots[:-1])
+    item.update(next=following, enabled=bool(following))
+    if missed:
+        return
+    if not check_target(ctx, item):
+        schedule_log.skipped(ctx, item, "Standing work in this room was paused.", [current])
+        return
+    pending = active(ctx, item)
+    replace = None
+    if pending:
+        if len(pending) == 1 and schedule_review.eligible(pending[0], item):
+            replace = pending[0]
+        else:
+            waiting = any(j["status"] == "waiting" for j in pending)
+            reason = "A run is waiting for an answer." if waiting else "A run is still in progress."
+            schedule_log.skipped(ctx, item, reason, [current])
+            return
+    job = submit(ctx, Send(thread=item["thread"], prompt=item["prompt"], delegate=item["agent"]),
+                 schedule=item["id"])
+    mark_job(ctx, item, job, current, "Scheduled", replace)
+
+
+def fire(ctx, item, when, automatic_run=False):
+    if automatic_run:
+        automatic(ctx, item, when)
     else:
+        check_manual(ctx, item)
         job = submit(ctx, Send(thread=item["thread"], prompt=item["prompt"], delegate=item["agent"]),
                      schedule=item["id"])
-        if fresh_review:
-            job["previousAsk"] = previous["id"]
-            # A pending decision must never turn into an automatic save.
-            if job["permission"] == "Just do it":
-                job["permission"] = "Ask me first"
-            ctx.save(job)
-        item.update(last=job["id"], reason="")
-    if automatic:
-        item.update(next=upcoming(item, when))
-        item["enabled"] = bool(item["next"])
+        mark_job(ctx, item, job, when, "Run now")
     return ctx.save(item)
 
 
@@ -150,11 +223,42 @@ class Pause(Edit):
 def enable(ctx, p):
     item = ctx.get(p.id, "schedule", own=True, version=p.version)
     if p.enabled:
-        available(ctx, item["agent"])
+        check_target(ctx, item)
         item.update(next=upcoming(item, now()), reason="")
         valid(item["next"], "Choose a future date before resuming.")
     item.update(enabled=p.enabled)
     return ctx.save(item)
+
+
+class Options(Edit):
+    notify: bool | None = None
+    shared: bool | None = None
+
+
+@action("schedule.options", Options)
+def options(ctx, p):
+    item = ctx.get(p.id, "schedule", own=True, version=p.version)
+    valid(not item["room"], "A room schedule always answers in its room.")
+    valid(p.notify is not None or p.shared is not None, "Choose an option to change.")
+    if p.notify is not None:
+        item["notify"] = p.notify
+    if p.shared is not None:
+        item["scope"] = "workspace" if p.shared else "private"
+    return ctx.save(item, history=True)
+
+
+def present(ctx, item):
+    """Sharing a personal schedule never shares its agent, chat, runs or skipped history."""
+    if item["owner"] != ctx.actor and item["scope"] == "workspace":
+        item = {field: item[field] for field in (
+            "id", "workspace", "kind", "version", "created", "updated", "owner", "scope", "name", "prompt",
+            "zone", "at", "frequency", "days", "monthDay", "onDate", "interval", "endHour", "enabled",
+            "skipWeekends", "away", "next") if field in item}
+        item.update(summary=True, agent="", room="", last="")
+    else:
+        item["gaps"] = schedule_log.recent(ctx, item)
+    item["occurrences"] = timeline(item)
+    return item
 
 
 @action("schedule.delete", Edit)
@@ -168,15 +272,19 @@ def due(db, config, when):
                       "AND json_extract(data,'$.enabled')=1 AND json_extract(data,'$.next')<=? "
                       "ORDER BY json_extract(data,'$.next') LIMIT 50", (when,)).fetchall()
     for row in rows:
-        ctx = Context(db, row["workspace"], row["owner"], config)
-        item = ctx.get(row["id"], "schedule")
         db.execute("SAVEPOINT trigger_run")
         try:
-            fire(ctx, item, when, automatic=True)
+            ctx = Context(db, row["workspace"], row["owner"], config)
+            item = ctx.get(row["id"], "schedule", own=True)
+            fire(ctx, item, when, automatic_run=True)
         except HTTPException as exc:
             db.execute("ROLLBACK TO trigger_run")
-            item.update(enabled=False, reason=exc.detail)
-            ctx.save(item)
+            # A deleted membership or inaccessible room must not block every
+            # other workspace. The dispatcher can only disable this one row.
+            db.execute("UPDATE entries SET data=json_set(data,'$.enabled',json('false'),'$.reason',?), "
+                       "updated=?, version=version+1 WHERE workspace=? AND id=? AND kind='schedule'",
+                       (exc.detail, now(), row["workspace"], row["id"]))
+            db.execute("UPDATE workspaces SET revision=revision+1 WHERE id=?", (row["workspace"],))
         finally:
             db.execute("RELEASE trigger_run")
     return len(rows)

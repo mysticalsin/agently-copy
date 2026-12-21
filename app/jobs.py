@@ -166,9 +166,17 @@ def retry(ctx, p):
     if job.get("toolCall"):
         from .local_tools import propose, ToolCall
         return propose(ctx, ToolCall.model_validate(job["toolCall"]), retry=p.id)
+    schedule = None
+    if job["schedule"]:
+        from . import schedules
+        schedule = ctx.get(job["schedule"], "schedule", own=True)
+        schedules.check_manual(ctx, schedule)
     attempt = submit(ctx, Send(thread=job["thread"], delegate=job["agent"], prompt=job["prompt"],
                                skill=job["skill"], attachments=job["attachments"], handoff=job["handoff"]),
                      retry=p.id, schedule=job["schedule"])
+    if schedule:
+        schedules.mark_job(ctx, schedule, attempt, now(), "Retry")
+        ctx.save(schedule)
     if job.get("plan"):
         attempt["plan"] = job["plan"]
         if attempt["permission"] == "Just do it":

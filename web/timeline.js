@@ -37,10 +37,12 @@ function day(items){
   const hour=new Date(),pct=position(hour)
   const ids=new Set([lead()?.id,...items.map(entry=>entry.item.agent)])
   const people=[...agents().filter(a=>ids.has(a.id)),...[...ids].map(get).filter(a=>a?.archived)]
+  if(items.some(i=>i.item.summary))people.push({id:'',name:'Shared plans'})
   const lanes=people.map(agent=>({agent,...arrange(items.filter(e=>e.item.agent===agent.id))}))
   const left=`<div class="axis-names"><small>Team and calendar</small>
     <div>${icon('CalendarDays',17)}Meetings</div>${lanes.map(({agent,height})=>
-      button(face(agent,18)+h(agent.name),'agent',agent.id,'clip',`style="height:${height}px"`)).join('')}</div>`
+      agent.id?button(face(agent,18)+h(agent.name),'agent',agent.id,'clip',`style="height:${height}px"`):
+      `<div style="height:${height}px">${icon('UsersRound',16)}${agent.name}</div>`).join('')}</div>`
   const ticks=Array.from({length:12},(_,i)=>`<span>${(i+7)%12+1} ${i<4?'am':'pm'}</span>`).join('')
   const right=`<div class="timeline-scale" style="--pos:${pct}%">
     <div class="times">${ticks}</div>

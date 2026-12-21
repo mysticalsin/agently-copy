@@ -40,6 +40,7 @@ The [store](../app/store.py) locks a sibling `.migrate` file before it checks `P
 | 006 | Refresh deadlines and a single audit plan per workspace |
 | 007 | Seven-day deadline on outstanding scheduled approvals and an expiry index |
 | 008 | Per-account export queue, ZIP bytes and triggers that remove cached archives on data or access removal |
+| 009 | Grouped reasons for missed schedules, individual wall-clock instants and an index for active scheduled jobs |
 
 SQLite uses WAL and foreign keys. The sibling `.worker` lock elects one dispatcher even when multiple local windows have different identities. Keep all app processes on the same version and configuration. Do not delete active locks, WAL or shared memory files. A lock file left after a crash does not hold an operating-system lock.
 

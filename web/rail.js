@@ -3,6 +3,7 @@ import {showThread} from './panes.js'
 import {panelLoading} from './panel-loading.js'
 import './resize.js'
 import {browser} from './reader.js'
+import {scheduleRow} from './schedule-details.js'
 import {draftRail} from './mail.js'
 import {toolRail} from './local-tools.js'
 import {skillRail} from './skills.js'
@@ -132,7 +133,7 @@ function panelBody(target,t,a){
       add('Connect an app','go','marketplace/apps')+'<p class="small-copy muted">No connected apps or permissions. Review availability in Marketplace.</p>'
     case 'Schedules': {
       const schedules=items('schedule')
-      return (schedules.length?schedules.map(i=>row('Repeat',i.name,'schedule',i.id,`<small>${!i.enabled?'Off':get(i.last)?.status||'Scheduled'}</small>`)).join(''):
+      return (schedules.length?schedules.map(scheduleRow).join(''):
         empty('Repeat','No schedules yet','Ask in the chat, and it runs on its own.'))+
         add('New schedule','schedule-prefill',t.id)
     }

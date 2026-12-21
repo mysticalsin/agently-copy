@@ -44,7 +44,7 @@ function schedules(){
     <div class="fill"><p>Brief me every morning at 7 AM</p><small>local activity · decisions · schedules</small></div>
     ${button('Add','daily-brief','','btn')}</div>`
   return title('Schedules',list.length?ib('Plus','New schedule','schedule-new'):'')+
-    `<div class="tickets">${list.length?list.map(i=>button(`${face(get(i.agent),24)}<span class="fill"><strong>${h(i.name)}</strong><small>${h(scheduleState(i))} · ${when(i.next)}</small></span>${icon('ChevronRight')}`,'schedule',i.id,'ticket')).join(''):suggestion}</div>`
+    `<div class="tickets">${list.length?list.map(i=>button(`${i.summary?icon('UsersRound',20):face(get(i.agent),24)}<span class="fill"><strong>${h(i.name)}</strong><small>${h(scheduleState(i))} · ${when(i.next)}</small></span>${icon('ChevronRight')}`,'schedule',i.id,'ticket')).join(''):suggestion}</div>`
 }
 function brain(){
   const known=all('knowledge').filter(k=>k.state==='approved'&&get(k.source)?.enabled)
