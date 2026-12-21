@@ -44,7 +44,10 @@ def stop(ctx, p):
     # A stop seen during a phase change must still apply to the same job.
     # Terminal jobs are immutable. Retry always has another identity.
     require(p.version <= job["version"])
-    return interrupt(ctx, job, "Stopped by you.")
+    text = "Stopped by you."
+    if job.get("toolCall") and job.get("claim"):
+        text += " A request already sent to the local server may still finish."
+    return interrupt(ctx, job, text)
 
 
 class Send(Input):
@@ -157,6 +160,9 @@ def retry(ctx, p):
     job = ctx.get(p.id, "job", own=True)
     valid(not job.get("parentJob"), "Retry the whole workflow from the lead’s receipt.")
     valid(job["status"] in ("denied", "cancelled", "failed"), "Only unsuccessful runs can be retried.")
+    if job.get("toolCall"):
+        from .local_tools import propose, ToolCall
+        return propose(ctx, ToolCall.model_validate(job["toolCall"]), retry=p.id)
     attempt = submit(ctx, Send(thread=job["thread"], delegate=job["agent"], prompt=job["prompt"],
                                skill=job["skill"], attachments=job["attachments"], handoff=job["handoff"]),
                      retry=p.id, schedule=job["schedule"])
@@ -200,6 +206,11 @@ def respond(ctx, p):
     else:
         valid(job["wait"] == "approval" and p.choice in ("approve", "edit"),
               "Use the approval controls to decide.")
+        if job.get("toolCall"):
+            valid(p.choice == "approve", "Decline first and review a new tool request to change the arguments.")
+            from .local_tools import check_call, ToolCall
+            validate_job(ctx, job)
+            check_call(ctx, ToolCall.model_validate(job["toolCall"]))
         if p.choice == "edit":
             valid(p.text and p.name, "Review the title and contents.")
             job["proposal"].update(name=filename(p.name), text=p.text)
@@ -225,6 +236,7 @@ def redirect(ctx, p):
     job = ctx.get(p.id, "job", own=True, version=p.version)
     valid(job["status"] == "waiting" and job["wait"] == "approval",
           "Choose a pending proposal.")
+    valid(not job.get("toolCall"), "Decline this request before starting over.")
     schedule_review.check_deadline(job)
     validate_job(ctx, job)
     # Sending can fail, for instance when the room changed. The entire

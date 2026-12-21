@@ -69,7 +69,7 @@ python3 -m tools.frames --renders "$OUTPUT" --private-output "$OVERLAYS" \
 | <a name="t-how-agents-run"></a>[T-how-agents-run](examples/T-how-agents-run.png) | 10.60 | (668, 96, 1348, 1054) | 4.693 | 7.931 | 6.76% | 3.64% |
 | <a name="t-connected-agents"></a>[T-connected-agents](examples/T-connected-agents.png) | 12.18 | (668, 96, 1348, 1054) | 4.280 | 6.736 | 4.47% | 2.88% |
 | <a name="t-agent-dock"></a>[T-agent-dock](examples/T-agent-dock.png) | 13.00 | (668, 96, 1348, 1054) | 4.825 | 8.114 | 5.77% | 3.12% |
-| <a name="t-connections"></a>[T-connections](examples/T-connections.png) | 14.00 | (668, 96, 1348, 1054) | 5.123 | 9.166 | 7.26% | 4.31% |
+| <a name="t-connections"></a>[T-connections](examples/T-connections.png) | 14.00 | (668, 96, 1348, 1054) | 4.953 | 8.678 | 7.23% | 4.19% |
 | <a name="p-opencode"></a>[P-opencode](examples/P-opencode.png) | 2.78 | (1268, 45, 1718, 1105) | 5.770 | 12.474 | 10.39% | 6.87% |
 | <a name="p-key"></a>[P-key](examples/P-key.png) | 5.07 | (1268, 45, 1718, 1105) | 5.120 | 9.901 | 8.10% | 5.02% |
 | <a name="p-chatgpt"></a>[P-chatgpt](examples/P-chatgpt.png) | 10.18 | (1268, 45, 1718, 1105) | 5.066 | 9.618 | 6.96% | 3.98% |

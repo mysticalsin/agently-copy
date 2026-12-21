@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 import httpx
 from fastapi import HTTPException
 
-from . import imports, jobs, runner, schedules, updates, workflows
+from . import imports, jobs, local_tools, runner, schedules, tool_protocol, updates, workflows
 from .store import Context, now, uid, valid
 
 LOG = logging.getLogger("agently.worker")
@@ -106,7 +106,14 @@ class Worker:
                 if job["status"] == "queued":
                     self.start_if_free(ctx, job)
                 elif job.get("claim"):
-                    self.complete_model(ctx, job)
+                    self.complete_request(ctx, job)
+                elif job.get("toolCall"):
+                    payload = local_tools.checked_request(ctx, job)
+                    token = uid()
+                    job["claim"] = token
+                    jobs.step(job, "Checking tool details before one local read", "MCP")
+                    ctx.save(job)
+                    request = (job["id"], token, self.read_tool, (row, token, payload))
                 elif job["phase"] == "coordinate":
                     workflows.coordinate(ctx, job)
                 elif job["phase"] == "apply":
@@ -117,7 +124,7 @@ class Worker:
                         token = uid()
                         job["claim"] = token
                         ctx.save(job)
-                        request = (job["id"], token, result)
+                        request = (job["id"], token, self.model, (result,))
             except Exception as exc:
                 db.execute("ROLLBACK TO phase")
                 job = ctx.get(row["id"], "job")
@@ -130,8 +137,20 @@ class Worker:
             finally:
                 db.execute("RELEASE phase")
         if request:
-            key, token, payload = request
-            self._pending[key] = token, self.executor.submit(self.model, payload)
+            key, token, fn, args = request
+            self._pending[key] = token, self.executor.submit(fn, *args)
+
+    def read_tool(self, row, token, payload):
+        def still_approved():
+            if self.stop.is_set():
+                return False
+            with self.store.connect(False) as db:
+                ctx = Context(db, row["workspace"], row["owner"], self.config)
+                current = ctx.get(row["id"], "job", own=True)
+                if current.get("claim") != token:
+                    return False
+                return local_tools.checked_request(ctx, current) == payload
+        return tool_protocol.call(self.config, payload, still_approved)
 
     @staticmethod
     def start_if_free(ctx, job):
@@ -150,17 +169,25 @@ class Worker:
                and not (parent and parent in (j["id"], j["parent"])) for j in running):
             return
         job.update(status="running", started=job["started"] or now())
-        jobs.step(job, "Thinking" if job["phase"] == "plan" else "Checking before saving")
+        jobs.step(job, "Preparing local read" if job.get("toolCall") else
+                  "Thinking" if job["phase"] == "plan" else "Checking before saving")
         ctx.save(job)
 
-    def complete_model(self, ctx, job):
+    def complete_request(self, ctx, job):
         pending = self._pending.get(job["id"])
         valid(pending and pending[0] == job["claim"],
+              "The local read was interrupted. Review and retry." if job.get("toolCall") else
               "The model connection was interrupted by restart. Review and retry.")
         future = pending[1]
         if not future.done():
             return
         self._pending.pop(job["id"])
+        if job.get("toolCall"):
+            local_tools.checked_request(ctx, job)
+            text = future.result()
+            valid(text, "The local read was interrupted. Review and retry.")
+            jobs.step(job, "Received a text result", "MCP")
+            return jobs.finish(ctx, job, "completed", text)
         jobs.validate_job(ctx, job)
         try:
             reply, usage = future.result()

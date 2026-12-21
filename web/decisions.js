@@ -7,6 +7,7 @@ import {$,$$,on,fire,h,ib,button,menu,row,dialog,dismiss,field,area,footer,date,
 function verdict(j) {
   if(j.wait==='room')return 'Run once'
   const tool=j.proposal?.tool
+  if(j.toolCall)return 'Allow once'
   if(tool==='remember')return 'Submit for review'
   return tool==='brief'?'Save brief':'Save '+tool
 }
@@ -21,13 +22,13 @@ export function requestCard(j,full=false) {
   const room=j.wait==='room', c=j.proposal, can=needsAction(j)
   const key=identity(j)
   const label=room?'Room approval required':c?'Approval required':'Question'
-  const more=can&&c?ib('Ellipsis','More options for this request','request-menu',key,'',17,'aria-haspopup="menu"'):''
-  const extra=room?`<p>${h(j.owner)} · ${h(j.agentName)} · ${h(j.model)}. This allows one run. Any proposed write still requires its own decision.</p>`:''
+  const more=can&&c&&!j.toolCall?ib('Ellipsis','More options for this request','request-menu',key,'',17,'aria-haspopup="menu"'):''
+  const extra=j.toolCall?'<p>Only these arguments go to the local tool. The result stays in this chat. Check that the service and inputs are safe.</p>':room?`<p>${h(j.owner)} · ${h(j.agentName)} · ${h(j.model)}. This allows one run. Any proposed write still requires its own decision.</p>`:''
   const text=c?.text || (room?j.prompt:'')
   const prompt=c?`<p class="muted">${h(j.agentName)} · ${j.room?'Room':'Private'} · Local ${h(c.tool)}</p>`:''
   const until=j.askUntil?`<small>Expires ${date(j.askUntil)} · ${clock(j.askUntil)}</small>`:''
   const buttons=button('No','deny',key,'quiet','aria-keyshortcuts="Escape"')+
-    (c?button('Edit','edit-request',key,'btn'):'')+
+    (c&&!j.toolCall?button('Edit','edit-request',key,'btn'):'')+
     (text?button('Show all','show-request',key,'primary','hidden')+
           button(h(verdict(j)),'approve',key,'primary','disabled aria-keyshortcuts="Meta+Enter Control+Enter"')
       :button('Answer','answer',key,'primary'))

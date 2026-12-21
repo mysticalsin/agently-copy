@@ -15,10 +15,12 @@ def main():
     parser.add_argument("--site-origin", action="append", default=[], help="Enable public, read-only URL import from this origin")
     parser.add_argument("--agent-origin", action="append", default=[],
                         help="Allow public Agent Cards and explicitly reviewed A2A text messages on this origin")
+    parser.add_argument("--tool-url", action="append", default=[],
+                        help="Allow one exact stateless, local, no-auth read-only MCP endpoint")
     args = parser.parse_args()
     models = [s.strip() for s in os.environ.get("AGENTLY_OLLAMA_MODELS", "").split(",")]
     os.umask(0o077)
-    app = app_for(args.db, args.user, config=configuration(models, args.site_origin, args.agent_origin))
+    app = app_for(args.db, args.user, config=configuration(models, args.site_origin, args.agent_origin, args.tool_url))
     uvicorn.run(app, host="127.0.0.1", port=args.port, proxy_headers=False, access_log=False)
 
 

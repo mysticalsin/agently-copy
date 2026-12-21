@@ -2,6 +2,7 @@ import {s,all,get,action,navigate,refresh,path} from './state.js'
 import {api} from './api.js'
 import {icon} from './icons.js'
 import {$,h,button,on,fire,field,area,footer,disabled,dialog,confirmAction,menu,row,guard,rev} from './ui.js'
+import {localTools} from './local-tools.js'
 import {block,setting,open,muted} from './settings-ui.js'
 
 const methods=['None','An API key','A bearer token','OAuth client credentials']
@@ -23,9 +24,8 @@ export function connected(){
 export function connections(){
   return block('Apps',setting('No app yet','Check which tools are available in Marketplace.')+
     setting('Import from ChatGPT or Claude','Review memories you paste into the Brain.',open('Import','import-memories'),'','Download'),'each asks before it changes anything')+
-    block('Custom MCP servers',setting('This computer only','Connecting a Model Context Protocol server gives a client access to its tools. A private server may only be reachable from this computer or network. Check its address and the data each tool needs before allowing a call. No connected server can see your other conversations.','','','Laptop')+
-      setting('Connect a custom MCP','Review a server and the tools it offers. No credentials are stored on this server.',muted('Disconnected'),'','Plus'),'extra tools your agents can use')+
-    block('Tools that read your Brain',setting('Connect a tool','This host issues no keys. A trusted local client can read shared knowledge over standard input and output.',s.ws.admin?open('Local setup','brain-client'):muted('Admin only'),'','Plus'),'no hosted grants')
+    localTools()+
+    block('Tools that read your Brain',setting('Connect a tool','Trusted local clients can read shared items without a hosted key.',s.ws.admin?open('Local setup','brain-client'):muted('Admin only'),'','Plus'),'no hosted grants')
 }
 on('brain-client',async(_,el)=>{
   const wid=s.ws.id

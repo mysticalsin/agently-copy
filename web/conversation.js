@@ -114,6 +114,7 @@ function links(j) {
     button(`[${index+1}] ${h(c.title)}${get(c.id).version===c.version?'':' · updated'}`,'knowledge',c.id,'link source-link')
     :`<small>[${index+1}] Source unavailable</small>`).join('')
 }
+const responseText=j=>j.toolCall?`<span class="prewrap">${h(j.result)}</span>`:prose(j.result)
 export function runCard(j,compact=false) {
   const running=['queued','running'].includes(j.status)
   const failed=j.status==='failed'
@@ -121,7 +122,7 @@ export function runCard(j,compact=false) {
   const showSteps=j.steps.length>0 && (expanded.has(j.id) || s.ws.personal.steps || !plan && (!running || j.steps.length>2))
   const thread=get(j.thread)
   const canReply=thread?.type==='main' && !get(thread.target)?.archived
-  const response=j.result?`<div class="bubble response ${failed?'danger':''}">${prose(j.result)}${plan?planLink(j,compact):''}</div>`:''
+  const response=j.result?`<div class="bubble response ${failed?'danger':''}">${responseText(j)}${plan?planLink(j,compact):''}</div>`:''
   return `<article class="turn${plan?' file-plan':''}" data-job="${j.id}" tabindex="-1" aria-label="${h(j.agentName)} · ${j.status}">
     ${j.schedule?`<small>${icon('Repeat',13)} ${h(get(j.schedule)?.name||'Scheduled run')}</small>`:''}
     ${j.room?`<small class="sender">${h(mine(j)?'You':j.owner)}</small>`:''}
@@ -141,9 +142,11 @@ export function runCard(j,compact=false) {
     ${!running && !compact ?`<div class="run-actions flex">
       ${button(icon('ReceiptText',13)+' Receipt','receipt',j.id,'quiet')}
       ${canReply?button('Thread','job-thread',j.id,'quiet'):''}
-      ${j.status==='completed' && canReply && j.proposal?.tool!=='remember'?button('Hand off','handoff',j.id,'quiet'):''}
+      ${j.status==='completed' && canReply && !j.toolCall && j.proposal?.tool!=='remember'?button('Hand off','handoff',j.id,'quiet'):''}
       ${j.status==='waiting' && mine(j)?button('Stop','stop',j.id,'quiet'):''}
-      ${!j.replacedBy && ['failed','denied','cancelled'].includes(j.status) && mine(j)?button(icon('RefreshCw',13)+' Retry','retry-job',j.id,'btn'):''}
+      ${!j.replacedBy && ['failed','denied','cancelled'].includes(j.status) && mine(j)?
+        (j.toolCall&&get(j.toolCall.id)?.version!==j.toolCall.version?button('Review connections','go','settings/connections','quiet'):
+          button(icon('RefreshCw',13)+' Retry','retry-job',j.id,'btn')):''}
       ${j.replacedBy && get(j.replacedBy)?button('Replacement request','job',j.replacedBy,'btn'):''}
       ${j.room && mine(j) && j.decision==='denied' && !j.lesson?button('Tell the room why','room-lesson',j.id,'quiet'):''}
       ${get(j.lesson)?button('Room feedback','knowledge',j.lesson,'quiet'):''}
@@ -277,7 +280,7 @@ on('receipt',id=>{
     ${j.steps.map(st=>`<div class="flex"><small>${clock(st.at)}</small> ${h(st.tool)} ${h(st.text)}</div>`).join('')}
     ${j.proposal?`<details><summary>${h(j.proposal.name)} · ${h(j.decision||'pending')}</summary><pre>${h(j.proposal.text)}</pre></details>`:''}
     ${j.usage?`<small>Prompt tokens ${h(j.usage.prompt_eval_count)} · Reply tokens ${h(j.usage.eval_count)}</small>`:''}
-    ${workCards(j)}<div>${prose(j.result)}</div>${outputLink(j)}${links(j)}
+    ${workCards(j)}<div>${responseText(j)}</div>${outputLink(j)}${links(j)}
     ${j.handoff && get(j.handoff)?button('Handed-off result','receipt',j.handoff,'btn'):''}
     ${j.historyIds?.length?`<details><summary>Earlier messages · ${j.historyIds.length}</summary>${j.historyIds.filter(get).map(key=>row('MessageCircle',get(key).prompt.slice(0,90),'receipt',key)).join('')}</details>`:''}
     ${j.replacedBy && get(j.replacedBy)?button('Replacement request','job',j.replacedBy,'btn'):''}

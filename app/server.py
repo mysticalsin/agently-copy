@@ -10,8 +10,8 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import Field, ValidationError
 
-from . import (agent_imports, agents, brain, library, model_status, org, outside, rooms,
-               schedules, settings, shared_brain, updates, web, workspaces)
+from . import (agent_imports, agents, brain, library, local_tools, model_status, org, outside, rooms,
+               schedules, settings, shared_brain, tool_protocol, updates, web, workspaces)
 from .actions import Edit, Input, execute
 from .catalog import CATALOG
 from .extract import inspect
@@ -49,8 +49,9 @@ class Upload(library.Audience):
     description: str = Field("", max_length=1200)
 
 
-def configuration(models=(), sites=(), agent_origins=()):
+def configuration(models=(), sites=(), agent_origins=(), tool_urls=()):
     return dict(models=["Local tools"] + [f"Ollama · {m}" for m in dict.fromkeys(models) if m],
+                tool_urls=[tool_protocol.endpoint(url) for url in tool_urls],
                 sites=[web.validate_address(url) for url in sites],
                 agents=[web.validate_address(url) for url in agent_origins])
 
@@ -62,6 +63,9 @@ def snapshot(ctx):
             item.pop("text")
         if item["kind"] == "source":
             item.pop("original")
+        if item["kind"] == "toolServer":
+            item["available"] = (ctx.actor == ctx.config.get("tool_user")
+                                 and item["url"] in ctx.config.get("tool_urls", ()))
         if item["kind"] == "job":
             item.pop("claim", None)
     members = ctx.many("SELECT m.address,m.role,m.manager,a.name,json_extract(a.prefs,'$.title') AS title "
@@ -103,7 +107,7 @@ def binary_response(request, item, name, mime, raw, inline):
 def app_for(path, actor="local@example.invalid", *, config=None, background=True):
     store = Database(path)
     actor = workspaces.address(actor)
-    config = config or configuration()
+    config = {**(config or configuration()), "tool_user": actor}
     with store.connect(True) as db:
         workspaces.introduce(db, actor)
     worker = Worker(store, config)
@@ -159,6 +163,7 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
         with store.connect(False) as db:
             result = workspaces.session(db, actor)
             result["capabilities"] = {k: config[k] for k in ("models", "sites")}
+            result["capabilities"]["localTools"] = bool(config.get("tool_urls"))
             return result
 
     @app.get("/api/models")
@@ -226,7 +231,7 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
         with store.connect(True) as db:
             ctx = context(db, wid)
             nonce = request.headers.get("x-request-id")
-            replay = {"job.send": "job", "agent.import": "agentImport"}.get(op)
+            replay = {"job.send": "job", "tool.review": "job", "agent.import": "agentImport"}.get(op)
             if replay and nonce:
                 valid(re.fullmatch("[a-zA-Z0-9-]{10,80}", nonce), "Invalid request ID.")
                 if replay != "job":
@@ -287,6 +292,14 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
             record = ctx.get(key, "artifact")
             name, mime, raw = library.export(ctx, record, fmt)
             return binary_response(request, record, name, mime, raw, inline)
+
+    @app.post("/api/w/{wid}/local-tools")
+    def connect_tools(wid: str, p: local_tools.Connect):
+        return local_tools.catalog(store, wid, actor, config, p)
+
+    @app.post("/api/w/{wid}/local-tools/refresh")
+    def refresh_tools(wid: str, p: Edit):
+        return local_tools.catalog(store, wid, actor, config, p)
 
     @app.post("/api/w/{wid}/outside")
     def add_outside(wid: str, p: outside.Card):

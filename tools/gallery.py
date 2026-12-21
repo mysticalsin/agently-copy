@@ -19,6 +19,7 @@ from app.server import configuration
 from tools.evidence import row
 from app.store import Database
 from app.worker import Worker
+from tests.local_tools import service
 from tests.ui_base import CHROMIUM, Loopback, ROOT, block_outbound
 
 EXAMPLES = ROOT / "docs" / "examples"
@@ -27,7 +28,7 @@ MAC_BAR = dict(WIDE, height=1117)
 
 
 class Studio:
-    def __init__(self, stack, native, public, *, models=()):
+    def __init__(self, stack, native, public, *, models=(), directory=None):
         self.native, self.public = native, public
         self.captures = []
         self.errors = []
@@ -37,10 +38,12 @@ class Studio:
         # real worker a phase at a time lets us capture otherwise short states.
         lock = stack.enter_context(open(str(db) + ".worker", "a"))
         fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
-        self.server = Loopback(db, models=models)
+        self.directory = directory
+        self.server = Loopback(db, models=models, extra=("--tool-url", directory.url) if directory else ())
         stack.callback(self.server.close)
         self.server.start()
-        self.worker = Worker(Database(db), configuration(models))
+        config = configuration(models, tool_urls=[directory.url] if directory else [])
+        self.worker = Worker(Database(db), dict(config, tool_user=self.server.actor))
         stack.callback(self.worker.close)
         self.wid = self.server.post("workspaces", name="My Workspace")["id"]
         self.prefs(name="Test", setup=True, dock=False)
@@ -171,6 +174,55 @@ class Studio:
         for name in ("List", "Grid"):
             self.click(name)
             self.shot("M-" + name.lower(), "Artifacts · empty " + name.lower() + " view")
+
+    def local_tools(self):
+        p = self.p
+        self.navigate("settings/connections", ".setting-block")
+        self.click("Connect", ".settings-page")
+        p.locator("dialog [name=name]").fill("Local index")
+        p.locator("dialog [name=url]").fill(self.directory.url)
+        self.shot("U-connect-tool", "No-auth setup for a disposable local MCP service")
+        auth = p.locator("dialog [name=auth]")
+        auth.select_option("API key header")
+        expect(p.locator("dialog [type=submit]")).to_be_disabled()
+        self.shot("U-tool-blocked", "Blocked credential mode without a secret input")
+        auth.select_option("No sign-in")
+        p.locator("dialog [type=submit]").click()
+        switch = p.get_by_role("switch", name="directory")
+        switch.click()
+        expect(switch).to_be_checked()
+        self.shot("U-tools", "Enabled local read with two unsupported tools")
+        self.click("Done", "dialog")
+        self.chat()
+        self.click("Apps", ".tool-rail")
+        action = p.locator(".panel").get_by_role("button", name="directory Asks first")
+        expect(action).to_be_visible()
+        self.shot("U-tool-rail", "Private Apps panel with a local directory")
+        action.click()
+        p.locator("dialog [name=param0]").fill("Service hours")
+        self.shot("U-tool-input", "Explicit arguments for a private read")
+        self.click("Review in chat")
+        expect(p.locator(".request")).to_contain_text("Service hours")
+        assert not self.directory.calls
+        self.shot("U-tool-review", "One-time tool approval before dispatch")
+        self.click("Allow once")
+        expect(p.locator(".thinking")).to_be_visible()
+        self.worker.tick()
+        self.worker.tick()
+        key = self.items("job")[-1]["id"]
+        self.worker._pending[key][1].result(timeout=5)
+        self.worker.tick()
+        expect(p.locator(".turn").last).to_contain_text("Directory result")
+        self.click("Receipt", ".turn")
+        p.locator("dialog summary").first.click()
+        self.shot("U-tool-receipt", "Receipt for the approved read with reviewed arguments")
+        self.esc()
+        self.navigate("settings/connections", ".setting-block")
+        self.click("Connected", ".settings-page")
+        self.directory.failure = 502
+        self.click("Refresh tools", "dialog")
+        expect(p.locator("dialog")).to_contain_text("HTTP 502")
+        self.shot("U-tool-error", "A failed refresh disables the listed tools")
 
     def shared_brain(self):
         self.act("brain.add", scope="workspace", title="Service hours", text="Monday through Thursday.")
@@ -649,7 +701,7 @@ class Studio:
 
 
 SCENES = ("reference", "catalogs", "creation", "panels", "loading", "agent_settings", "settings",
-          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain")
+          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools")
 
 
 def index(captures):
@@ -717,7 +769,8 @@ def main():
             names = ("sample-brief", "cedar-a", "cedar-b", "cedar-c", "cedar-d",
                      *(f"sample-local-{i}" for i in range(1, 9)))
             studio = Studio(stack, args.native, not args.private_only,
-                            models=names if method == "agent_settings" else ())
+                            models=names if method == "agent_settings" else (),
+                            directory=stack.enter_context(service()) if method == "local_tools" else None)
             getattr(studio, method)()
             if studio.errors:
                 raise RuntimeError(studio.errors)

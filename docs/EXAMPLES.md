@@ -156,3 +156,11 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-split | [Independent conversations with unsent drafts](examples/U-split.png) | Local only | [Split](PARITY.md#split) |
 | U-eight | [Eight open chats with keyboard and pointer controls](examples/U-eight.png) | Local only | [Split](PARITY.md#split) |
 | U-shared-brain | [Preview the scope of the local read-only Brain client](examples/U-shared-brain.png) | Local only | [MCPShared](PARITY.md#mcpshared) |
+| U-connect-tool | [No-auth setup for a disposable local MCP service](examples/U-connect-tool.png) | Local only | [CustomName](PARITY.md#customname) |
+| U-tool-blocked | [Blocked credential mode without a secret input](examples/U-tool-blocked.png) | Local only | [CustomAuth](PARITY.md#customauth) |
+| U-tools | [Enabled local read with two unsupported tools](examples/U-tools.png) | Local only | [CustomTools](PARITY.md#customtools) |
+| U-tool-rail | [Private Apps panel with a local directory](examples/U-tool-rail.png) | Local only | [CustomTools](PARITY.md#customtools) |
+| U-tool-input | [Explicit arguments for a private read](examples/U-tool-input.png) | Local only | [CustomReview](PARITY.md#customreview) |
+| U-tool-review | [One-time tool approval before dispatch](examples/U-tool-review.png) | Local only | [CustomReview](PARITY.md#customreview) |
+| U-tool-receipt | [Receipt for the approved read with reviewed arguments](examples/U-tool-receipt.png) | Local only | [CustomReview](PARITY.md#customreview) |
+| U-tool-error | [A failed refresh disables the listed tools](examples/U-tool-error.png) | Local only | [CustomFailure](PARITY.md#customfailure) |

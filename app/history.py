@@ -62,7 +62,7 @@ def allowed(ctx, refs, agent, room):
 def inherit(ctx, job, prior, agent, room):
     # Suggestions may contain unreviewed or superseded text even if the
     # ultimate memory was accepted. Retrieve the approved entry via Brain.
-    if (prior.get("proposal") or {}).get("tool") == "remember" or prior.get("parentJob"):
+    if (prior.get("proposal") or {}).get("tool") in ("remember", "MCP") or prior.get("parentJob"):
         return False
     refs = references(prior)
     combined = {**job.get("evidence", {}), **refs}

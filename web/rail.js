@@ -3,6 +3,7 @@ import {showThread} from './panes.js'
 import {panelLoading} from './panel-loading.js'
 import './resize.js'
 import {browser} from './reader.js'
+import {toolRail} from './local-tools.js'
 import {skillRail} from './skills.js'
 import {s,all,get,mine,needsAction,agents,current,action,refresh,mainThread,draft,draw,navigate,path} from './state.js'
 import {api} from './api.js'
@@ -127,7 +128,7 @@ function panelBody(target,t,a){
       return (skillRail(a)||
         empty('WandSparkles','No skills on yet','Turn one on in the Marketplace, or write one, and '+a.name+' can use it.'))+
         add('Add from Marketplace','skill-market',a.id)
-    case 'Apps': return empty('LayoutGrid','No apps yet','Connect an app and '+a.name+' can work in it.')+
+    case 'Apps': return toolRail(t,a)||empty('LayoutGrid','No apps yet','Connect an app and '+a.name+' can work in it.')+
       add('Connect an app','go','marketplace/apps')+'<p class="small-copy muted">No connected apps or permissions. Review availability in Marketplace.</p>'
     case 'Schedules': {
       const schedules=items('schedule')
