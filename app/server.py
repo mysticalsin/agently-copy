@@ -31,6 +31,11 @@ class Answer(Input):
     accept: bool
 
 
+class Browse(Input):
+    url: str = Field(min_length=1, max_length=2048)
+    agent: str
+
+
 class Upload(library.Audience):
     purpose: str = "library"
     area: str = "Business"
@@ -229,6 +234,12 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
             record = ctx.get(key, "artifact")
             name, mime, raw = library.export(ctx, record, fmt)
             return binary_response(request, record, name, mime, raw, inline)
+
+    @app.post("/api/w/{wid}/read-page")
+    def read(wid: str, p: Browse):
+        with store.connect(False) as db:
+            agents.available(context(db, wid), p.agent)
+        return web.fetch(config, p.url)
 
     @app.post("/api/w/{wid}/webpage")
     def website(wid: str, p: brain.Add):

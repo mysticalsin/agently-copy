@@ -1,0 +1,319 @@
+import {icon,face} from './icons.js'
+import {s,all,agents,action,get,mine,jobs,active,mainThread,draft,draw,afterDraw,navigate,path,refresh,preference} from './state.js'
+import {api,upload} from './api.js'
+import {$,$$,on,fire,h,ib,button,menu,row,dialog,dismiss,field,area,footer,date,clock,checked,disabled,rev,guard,toast} from './ui.js'
+
+export function targetAgent(target) {
+  return target?.kind==='room'?get(target.lead):target
+}
+export const actorFor=thread=>targetAgent(get(thread?.target))
+const expanded=new Map()
+function dayLabel(stamp) {
+  const yesterday=new Date()
+  yesterday.setDate(yesterday.getDate()-1)
+  return date(stamp)===date(Date.now())?'Today':date(stamp)===date(yesterday)?'Yesterday':date(stamp,{month:'long',day:'numeric',year:'numeric'})
+}
+function inline(text) {
+  return h(text).replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>').replace(/\x60([^\x60\n]+)\x60/g,'<code>$1</code>')
+}
+export function prose(text) {
+  const groups=[]
+  let list='',code=false,lines=[]
+  function close(){
+    if(!lines.length) return
+    const tag=code?'pre':list||'p'
+    groups.push(`<${tag}>${lines.join(list?'':'\n')}</${tag}>`)
+    lines=[]
+  }
+  for(const line of String(text).split('\n')) {
+    if (line.startsWith('\x60\x60\x60')) {close();code=!code;list='';continue}
+    if (code) {lines.push(h(line));continue}
+    if(!line.trim()){close();list='';continue}
+    const marker=line.match(/^\s*(\d+\.|[-*•])\s+(.+)/)
+    const type=marker?(/^\d/.test(marker[1])?'ol':'ul'):''
+    if(list!==type){close();list=type}
+    if (marker) lines.push('<li>'+inline(marker[2])+'</li>')
+    else if(/^#{1,4} /.test(line)){close();groups.push('<strong>'+inline(line.replace(/^#+ /,''))+'</strong>')}
+    else lines.push(inline(line))
+  }
+  close()
+  return groups.join('')
+}
+function greeting(a) {
+  if (a.lead) return 'I’m Linus, your chief of staff. I can brief you on today, search your Brain or delegate work to your agents. What would you like to start with?'
+  if(a.template==='Research partner') return 'Hi, I’m Research partner. Ask me an open question and I’ll look through your approved knowledge and the files you share. I can prepare a sourced brief for your review. What should I look into first?'
+  if(a.template==='Company writer') return 'Hi, I’m Company writer. I can prepare drafts from your notes, examples and approved company knowledge. What are we writing first, and who is it for?'
+  return `Hi, I’m ${a.name}. What would you like to work on first?`
+}
+function intro(target,thread) {
+  if (thread.type!=='main') {
+    const prior=get(thread.job)
+    return `<div class="intro branch-intro">${icon('MessagesSquare',32)}<h2>${h(thread.name)}</h2>
+      <p>${prior?h(prior.prompt):'With context from the main chat as of '+h(clock(thread.cutoff))}</p>
+      ${button('Back to main chat','agent',target.id,'link')}</div>`
+  }
+  const isRoom=target.kind==='room'
+  return `<div class="intro">${isRoom?icon('UsersRound',44):face(target,48)}
+    <h2>${h(target.name)}</h2><p>${h((isRoom?target.goal:target.purpose)||'A room for your agents and team.')}</p>
+    <small>Made by ${mine(target)?'You':h(target.owner)}, ${date(target.created)}</small></div>
+    <div class="day">${dayLabel(target.created)}</div>
+    ${isRoom?`<div class="bubble">${h(target.name)} was created with ${target.agents.map(id=>h(get(id)?.name||'a former agent')).join(', ')}.</div>`:
+      `<div class="bubble">${h(greeting(target))}</div>`}`
+}
+function steps(j) {
+  const open=expanded.get(j.id)??s.ws.personal.steps
+  return `<div class="steps">${button(`${j.steps.length} ${j.steps.length===1?'step':'steps'} ${icon('ChevronRight',14)}`,'steps',j.id,'quiet',`aria-expanded="${open}"`)}
+    ${open?`<ol>${j.steps.map(st=>`<li><small>${clock(st.at)}</small> ${st.tool?'· '+h(st.tool)+' · ':''}${h(st.text)}</li>`).join('')}</ol>`:''}</div>`
+}
+function requestCard(j){
+  const c=j.proposal
+  const can=mine(j)
+  return `<section class="request" aria-label="${c?'Approval required':'Question'}">
+    <div class="flex">${icon(c?'Shield':'MessageCircle',18)}<strong>${h(j.question)}</strong></div>
+    ${c?`<p class="muted">${h(j.agentName)} · ${j.room?'Room':'Private'} · Local ${h(c.tool)}</p>
+    <pre>${h(c.text)}</pre>`:''}
+    ${can?`<div class="flex end">${button('No','deny',j.id,'quiet')}
+      ${c?button('Edit','edit-request',j.id,'btn')+button(c.tool==='remember'?'Submit for review':'Save '+h(c.tool),'approve',j.id,'primary')
+      :button('Answer','answer',j.id,'primary')}</div>`:`<small>Waiting for ${h(j.owner)}</small>`}
+  </section>`
+}
+function outputLink(j) {
+  const item=get(j.output)
+  if(!j.output) return ''
+  if(!item) return '<small>Output removed or unavailable</small>'
+  return button(icon(item.kind==='knowledge'?'Brain':'FileText',16)+h(item.name||item.title),item.kind==='knowledge'?'knowledge':'preview',item.id,'btn document-chip')
+}
+function links(j) {
+  return j.citations.map((c,index)=>get(c.id)?
+    button(`[${index+1}] ${h(c.title)}${get(c.id).version===c.version?'':' · updated'}`,'knowledge',c.id,'link source-link')
+    :`<small>[${index+1}] Source unavailable</small>`).join('')
+}
+export function runCard(j,compact=false) {
+  const running=['queued','running'].includes(j.status)
+  const failed=j.status==='failed'
+  const showSteps=j.steps.length>0 && !running
+  const thread=get(j.thread)
+  const canReply=thread?.type==='main' && !get(thread.target)?.archived
+  return `<article class="turn" data-job="${j.id}" tabindex="-1" aria-label="${h(j.agentName)} · ${j.status}">
+    ${j.schedule?`<small>${icon('Repeat',13)} ${h(get(j.schedule)?.name||'Scheduled run')}</small>`:''}
+    ${j.room?`<small class="sender">${h(mine(j)?'You':j.owner)}</small>`:''}
+    <div class="bubble sent" title="${h(clock(j.created))}">${h(j.prompt)}</div>
+    ${j.attachments.length?`<div class="flex wrap end">${j.attachments.map(key=>get(key)?button(icon('Paperclip')+h(get(key).name),'preview',key,'btn document-chip'):'<small>File unavailable</small>').join('')}</div>`:''}
+    ${j.delegatedBy || j.room?`<div class="handoff flex">${face(get(j.agent),18)}${j.delegatedBy?'Delegated to ':''}${h(j.agentName)}</div>`:''}
+    ${j.answer?`<div class="bubble">${h(j.proposal?'What text should I use?':j.question)}</div><div class="bubble sent">${h(j.answer)}</div>`:''}
+    ${showSteps?steps(j):''}
+    ${running?`<div class="thinking flex" role="status">${face(get(j.agent),18)}<span>${j.status==='queued'?'Queued…':'Thinking…'}</span>
+      ${mine(j)?ib('Square','Stop','stop',j.id,'',13):''}</div>`:''}
+    ${j.status==='waiting'?requestCard(j):''}
+    ${j.result?`<div class="bubble response ${failed?'danger':''}">${prose(j.result)}</div>`:''}
+    ${j.output||j.citations.length?`<div class="flex wrap result-links">${outputLink(j)}${links(j)}</div>`:''}
+    ${!running && !compact ?`<div class="run-actions flex">
+      ${button(icon('ReceiptText',13)+' Receipt','receipt',j.id,'quiet')}
+      ${canReply?button('Thread','job-thread',j.id,'quiet'):''}
+      ${j.status==='completed' && canReply?button('Hand off','handoff',j.id,'quiet'):''}
+      ${j.status==='waiting' && mine(j)?button('Stop','stop',j.id,'quiet'):''}
+      ${['failed','denied','cancelled'].includes(j.status) && mine(j)?button(icon('RefreshCw',13)+' Retry','retry-job',j.id,'btn'):''}
+      ${j.result?ib('Copy','Copy response','copy-reply',j.id,'',13):''}
+    </div>`:''}
+  </article>`
+}
+export function messages(thread,kind='main') {
+  const target=get(thread.target)
+  let last=dayLabel(target.created)
+  const history=jobs(thread.id).map(j=>{
+    const now=dayLabel(j.created)
+    const separator=last!==now?`<div class="day">${now}</div>`:''
+    last=now
+    return separator+runCard(j,kind!=='main')
+  }).join('')
+  const partial=kind!=='main'
+  return `<div class="transcript" role="log" aria-label="${h(target.name)} conversation" data-scroll="${kind}-${thread.id}" data-bottom>
+    <div class="history">${partial?(history?'':`<div class="bubble">${h(kind==='side'?'What would you like to explore?':greeting(target))}</div>`):intro(target,thread)}${history}</div>
+  </div>`
+}
+function commands(thread) {
+  const agent=actorFor(thread)
+  const owner=mine(agent)
+  return `${ib('Plus','Add to message','compose-plus',thread.id,'',16)}
+    ${button(icon('Shield',14)+h(agent.permission)+icon('ChevronDown',11),'permission',agent.id,'permission-chip',disabled(!owner))}
+    <div class="fill"></div>${button(icon('SquareTerminal',14)+`<span class="clip">${h(thread.model||agent.model)}</span>`+icon('ChevronDown',11),'model','thread|'+thread.id,'model-chip')}
+    ${ib('Mic','Voice input requires a connected dictation service','voice',thread.id,'voice',16)}`
+}
+export function composer(thread,kind='main'){
+  const d=draft(thread.id)
+  const target=get(thread.target)
+  const running=jobs(thread.id).find(j=>mine(j) && ['running','queued'].includes(j.status))
+  const hint=running?`Queue a message for when ${running.agentName} finishes`:`Message ${target.name}`
+  const chips=[...d.attachments.map(id=>['file',id,get(id)?.name||'Unavailable']),['delegate',d.delegate,get(d.delegate)?.name],
+    ['handoff',d.handoff,'Previous result'],['skill',d.skill,get(d.skill)?.name||d.skill]].filter(([,id])=>id)
+  return `<div class="compose-wrap">
+    <form class="composer ${kind==='main'?'':'mini'}" data-thread="${thread.id}" data-context="${kind}">
+      ${chips.length?`<div class="chips flex wrap">${chips.map(([type,key,name])=>button(h(name)+icon('X',12),'remove-chip',thread.id+'|'+type+'|'+key,'btn')).join('')}</div>`:''}
+      <textarea rows="1" maxlength="32000" data-focus="msg-${kind}-${thread.id}" placeholder="${h(hint)}" aria-label="${h(hint)}">${h(d.text)}</textarea>
+      <div class="composer-bar">${kind==='main'?commands(thread):''}
+        <button type="submit" aria-label="${running&&!d.text?'Stop':'Send'}" class="send" ${disabled(d.sending||(!running && !d.text.trim()))}>${icon(running&&!d.text?'Square':'ArrowUp',16,2)}</button>
+      </div>
+    </form>
+  </div>`
+}
+function resize(box) {
+  box.style.height='auto'
+  box.style.height=Math.min(box.scrollHeight,172)+'px'
+}
+function syncComposer(el) {
+  const container=el.closest('.composer'), id=container.dataset.thread
+  const d=draft(id)
+  const running=jobs(id).some(j=>mine(j)&&['queued','running'].includes(j.status))
+  if(d.text!==el.value) d.nonce=null
+  d.text=el.value
+  for (const form of $$('.composer[data-thread="'+id+'"]')) {
+    const other=$('textarea',form)
+    if(other!==el) other.value=el.value
+    resize(other)
+    const send=$('.send',form)
+    send.disabled=d.sending||(!d.text.trim() && !running)
+    send.innerHTML=icon(running&&!d.text?'Square':'ArrowUp',16,2)
+    send.setAttribute('aria-label',running&&!d.text?'Stop':'Send')
+  }
+}
+export function focusComposer(id,kind='main',text=null) {
+  const el=$('.composer[data-thread="'+id+'"][data-context="'+kind+'"] textarea')
+  if(!el) return
+  if(text!==null){el.value=text;syncComposer(el)}
+  el.focus()
+  el.setSelectionRange(el.value.length,el.value.length)
+}
+afterDraw(()=>{ for(const el of $$('.composer textarea')) if(el.value.includes('\n') || el.value.length>30) resize(el) })
+document.addEventListener('input',e=>{ if(e.target.matches('.composer textarea')) syncComposer(e.target) })
+document.addEventListener('keydown',e=>{
+  if(!e.target.matches('.composer textarea') || e.isComposing || e.key!=='Enter' || e.shiftKey) return
+  if(s.ws.personal.send==='Mod+Enter' && !(e.ctrlKey || e.metaKey)) return
+  e.preventDefault()
+  e.target.form.requestSubmit()
+})
+document.addEventListener('submit',guard(async e=>{
+  const form=e.target
+  if(!form.matches('.composer')) return
+  const {thread:id,context}=form.dataset, d=draft(id)
+  if(d.sending) return
+  if(!d.text.trim()){
+    const j=jobs(id).find(j=>mine(j)&&['running','queued'].includes(j.status))
+    if(j) await fire('stop',j.id)
+    return
+  }
+  if(/^Set up a schedule to /i.test(d.text)){
+    return fire('schedule-prompt',id)
+  }
+  const text=d.text
+  d.sending=true
+  const nonce=d.nonce ||= crypto.randomUUID()
+  $('.send',form).disabled=true
+  try {
+    await action('job.send',{thread:id,prompt:text,delegate:d.delegate,attachments:d.attachments,skill:d.skill,handoff:d.handoff},{nonce})
+    if(d.text===text) s.drafts.delete(id)
+    document.dispatchEvent(new CustomEvent('sent'))
+    draw()
+    focusComposer(id,context)
+    for(const log of $$('.transcript[data-scroll$="'+id+'"]')) log.scrollTop=log.scrollHeight
+  } finally { d.sending=false; if(form.isConnected) syncComposer($('textarea',form)) }
+}))
+
+on('steps',id=>{expanded.set(id,!(expanded.get(id)??s.ws.personal.steps));draw()})
+on('receipt',id=>{
+  const j=get(id)
+  dialog('Run receipt',`<div class="stack receipt"><div class="line"><span class="flex">${face(get(j.agent),28)}${h(j.agentName)}</span><span class="pill">${j.status}</span></div>
+    <p>${h(j.prompt)}</p><small>${date(j.created)} · ${clock(j.created)} · ${h(j.model)} · ${h(j.location)} · ${h(j.permission)}</small>
+    ${j.answer?`<p>Answer · ${h(j.answer)}</p>`:''}
+    ${j.steps.map(st=>`<div class="flex"><small>${clock(st.at)}</small> ${h(st.tool)} ${h(st.text)}</div>`).join('')}
+    ${j.proposal?`<details><summary>${h(j.proposal.name)} · ${h(j.decision||'pending')}</summary><pre>${h(j.proposal.text)}</pre></details>`:''}
+    ${j.usage?`<small>Prompt tokens ${h(j.usage.prompt_eval_count)} · Reply tokens ${h(j.usage.eval_count)}</small>`:''}
+    <div>${prose(j.result)}</div>${outputLink(j)}${links(j)}
+    ${j.retryOf && get(j.retryOf)?button('Original attempt','receipt',j.retryOf,'btn'):''}
+    ${button('Open conversation','job',id,'btn')}</div>`,{form:false,width:520})
+})
+on('job-thread',async id=>{
+  const j=get(id)
+  const t=await action('thread.new',{parent:j.thread,type:'job',job:id})
+  navigate('agents/'+t.target+'/'+t.id)
+})
+on('copy-reply',async id=>{await navigator.clipboard.writeText(get(id).result);toast('Response copied')})
+on('voice',()=>toast('Voice input is disconnected. You can use system dictation in the message field.'))
+on('stop',id=>action('job.stop',rev(get(id))))
+on('retry-job',id=>action('job.retry',{id}))
+on('approve',(id,el)=>{
+  const j=get(id)
+  el.disabled=true
+  return action('job.respond',{...rev(j),choice:'approve'}).catch(err=>{el.disabled=false;throw err})
+})
+on('deny',id=>action('job.respond',{...rev(get(id)),choice:'deny'}))
+on('edit-request',id=>{
+  const j=get(id)
+  dialog('Edit proposal',field('name','Title',j.proposal.name,'required maxlength="180"')+area('text','Contents',j.proposal.text,'rows="8" required')+footer('Save edits'),{submit:values=>action('job.respond',{...rev(j),choice:'edit',...values})})
+})
+on('answer',id=>{
+  const j=get(id)
+  dialog('Answer '+j.agentName,area('text',j.question,'','autofocus required rows="5"')+footer('Continue'),{submit:values=>action('job.respond',{...rev(j),choice:'answer',...values})})
+})
+on('compose-plus',(id,el)=>{
+  const a=actorFor(get(id))
+  menu(el,`${row('Paperclip','Attach files','attach',id)}${row('Folder','From Artifacts','from-library',id)}
+  ${row('UsersRound','Delegate','delegate',id)}
+  ${a.skills.length?row('WandSparkles','Use a skill','use-skill',id):''}
+  <hr><small>Local tools</small>${[['Search','Search Brain','search'],['FileText','Prepare a page','page'],['Mail','Write a draft','draft'],['File','Create text file','file'],['Brain','Suggest a memory','remember'],['BookOpen','Sourced brief','brief'],['List','Summarize','summary'],['ListChecks','Extract action items','actions'],['CalendarDays','Brief me on today','today'],['CircleHelp','List commands','help']].map(([glyph,name,tool])=>row(glyph,name,'prefill',id+'|'+tool)).join('')}`,{above:true,width:240})
+})
+on('prefill',key=>{const [id,tool]=key.split('|');focusComposer(id,'main','/'+tool+' ')})
+on('handoff',id=>{
+  const j=get(id)
+  draft(j.thread).handoff=j.id
+  return fire('delegate',j.thread)
+})
+on('delegate',id=>{
+  const thread=get(id), room=get(thread.room)
+  const list=agents().filter(a=>!room||room.agents.includes(a.id))
+  dialog('Delegate',`<p class="dialog-hint">Give one agent this message and the files you select. The result returns to this conversation.</p>${list.map(a=>button(`${face(a,26)}<span>${h(a.name)}</span>${icon('ChevronRight')}`,'pick-chip',id+'|delegate|'+a.id,'menu-item')).join('')}`,{form:false})
+})
+on('use-skill',id=>{
+  const a=actorFor(get(id))
+  dialog('Use a skill',a.skills.map(key=>row('WandSparkles',get(key)?.name||key,'pick-chip',id+'|skill|'+key)).join(''),{form:false})
+})
+on('from-library',id=>{
+  const t=get(id)
+  const files=all('artifact').filter(x=>(!x.room||x.room===t.room)&&(!t.room||x.scope!=='private')&&
+    (!x.agent||x.agent===(draft(id).delegate||actorFor(t).id)))
+  dialog('From Artifacts',files.map(x=>row('Paperclip',x.name,'pick-chip',id+'|file|'+x.id)).join('') || '<p class="muted">No available files in this conversation.</p>',{form:false})
+})
+function chip(encoded,remove=false) {
+  const [id,kind,value]=encoded.split('|'), d=draft(id)
+  if(kind==='file') d.attachments=remove?d.attachments.filter(x=>x!==value):[...new Set([...d.attachments,value])]
+  else d[kind]=remove?'':value
+  d.nonce=null
+  dismiss()
+  draw()
+  focusComposer(id)
+}
+on('pick-chip',key=>chip(key))
+on('remove-chip',key=>chip(key,true))
+async function attach(id, files) {
+  const t=get(id), wid=s.ws.id
+  for(const file of files) {
+    if(s.ws.id!==wid) break
+    const record=await upload(wid,file,{purpose:'chat',scope:t.scope,room:t.room})
+    if(s.ws.id!==wid) break
+    await refresh()
+    chip(id+'|file|'+record.id)
+  }
+}
+on('attach',id=>{
+  const input=document.createElement('input')
+  input.type='file'
+  input.multiple=true
+  input.onchange=guard(()=>attach(id,input.files))
+  input.click()
+})
+document.addEventListener('dragover',e=>{if(e.target.closest('.conversation')) e.preventDefault()})
+document.addEventListener('drop',e=>{
+  const form=e.target.closest('.conversation')?.querySelector('.composer')
+  if(!form || !e.dataTransfer.files.length) return
+  e.preventDefault()
+  guard(attach)(form.dataset.thread,e.dataTransfer.files)
+})

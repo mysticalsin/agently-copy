@@ -79,8 +79,8 @@ class MemberPrefs(Input):
     layout: list[Widget] = Field(default_factory=lambda: DEFAULT_LAYOUT, max_length=7)
     pins: list[str] = Field(default_factory=list, max_length=40)
     notifyAgents: dict[str, Literal["Everything", "Needs you", "Nothing"]] = Field(default_factory=dict)
-    browserWidth: int = Field(482, ge=280, le=1200)
-    panelWidth: int = Field(382, ge=280, le=1200)
+    browserWidth: int = Field(481, ge=280, le=1200)
+    panelWidth: int = Field(381, ge=280, le=1200)
     listWidth: int = Field(248, ge=190, le=480)
     fileView: Literal["Grid", "List"] = "Grid"
     workingFiles: bool = False
