@@ -1,3 +1,4 @@
+import {ValidationError} from './validation.js'
 import {s,get,all,mine,action,refresh,draw,navigate,path} from './state.js'
 import {api,upload} from './api.js'
 import {icon} from './icons.js'
@@ -92,7 +93,7 @@ on('person-form',()=>dialog('Add a person',`
   }}))
 on('source-file',key=>{
   const f=get(key)
-  if(!mine(f)) throw new Error('Only the owner can add this file.')
+  if(!mine(f)) throw new ValidationError('Only the owner can add this file.')
   dialog('Add to Brain',`<p>${h(f.name)}</p>${select('area','Area',s.catalog.areas,'Business')}
     <p class="dialog-hint">${h(scopeLabel(f))} · The file and its knowledge will have the same audience. Review the extracted content before agents use it.</p>${footer('Add to review')}`,{
     submit:async ({area})=>{
@@ -114,7 +115,7 @@ on('import-memories',()=>{
     <p class="dialog-hint">Duplicates are skipped. Imports continue on this computer after you close the window and wait in To review.</p>
     ${footer('Start import')}`,{width:576,cls:'side-sheet',init:wireAudience,submit:async vals=>{
       const memories=splitLines(vals.memories)
-      if(!memories.length) throw new Error('Paste at least one memory.')
+      if(!memories.length) throw new ValidationError('Paste at least one memory.')
       await action('import.begin',{memories,area:vals.area,...readAudience(vals)})
       navigate('brain/review')
     }})

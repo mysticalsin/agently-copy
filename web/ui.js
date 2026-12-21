@@ -1,3 +1,4 @@
+import {ValidationError} from './validation.js'
 import {icon} from './icons.js'
 
 export const $ = (selector,base=document)=>base.querySelector(selector)
@@ -77,7 +78,7 @@ export function fail(err) {
     output.hidden=false
     output.scrollIntoView({block:'nearest'})
   } else toast(err.message,true)
-  if (!('status' in err)) console.error(err)
+  if (!(err instanceof ValidationError) && err?.status==null) console.error(err)
 }
 export function guard(fn) { return (...args)=>Promise.resolve().then(()=>fn(...args)).catch(fail) }
 export const announce=message=>$('#announcer').textContent=message

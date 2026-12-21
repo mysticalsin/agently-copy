@@ -1,3 +1,4 @@
+import {ValidationError} from './validation.js'
 import {s,agents,all,get,refresh,action,path,navigate} from './state.js'
 import {api,upload} from './api.js'
 import {areas} from './brain-data.js'
@@ -88,8 +89,8 @@ function validateFiles(files,tab){
   const image=tab==='Image'
   const types=(image?imageTypes:docTypes).split(',')
   for(const f of files){
-    if(!types.some(ext=>f.name.toLowerCase().endsWith(ext))) throw new Error('Unsupported '+tab.toLowerCase()+' · '+f.name)
-    if(f.size===0||f.size>(image?3750000:50000000)) throw new Error('Check the size of '+f.name+'.')
+    if(!types.some(ext=>f.name.toLowerCase().endsWith(ext))) throw new ValidationError('Unsupported '+tab.toLowerCase()+' · '+f.name)
+    if(f.size===0||f.size>(image?3750000:50000000)) throw new ValidationError('Check the size of '+f.name+'.')
   }
 }
 on('browse-source',(_,el)=>$('input[type=file]',el.closest('.add-drop')).click())
@@ -124,7 +125,7 @@ on('brain-new',key=>{
         if(s.ws?.id===wid){await refresh();navigate('brain/review')}
       }else{
         const list=pending[tab]
-        if(!list.length) throw new Error('Select at least one file.')
+        if(!list.length) throw new ValidationError('Select at least one file.')
         validateFiles(list,tab)
         try{
           while(list.length && form.isConnected && s.ws?.id===wid){
@@ -200,7 +201,7 @@ on('folder-source',()=>{
     ${footer('Import selected','Cancel','disabled')}
     ${existing?'<h3>Previously imported</h3>'+existing:''}`,{width:624,submit:async()=>{
       const selected=$$('.folder-list input:checked',form)
-      if(!selected.length) throw new Error('Choose files to import.')
+      if(!selected.length) throw new ValidationError('Choose files to import.')
       try{
         for(const [i,entry] of selected.entries()){
           if(!form.isConnected||s.ws?.id!==wid) return

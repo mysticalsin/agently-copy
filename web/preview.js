@@ -1,3 +1,4 @@
+import {ValidationError} from './validation.js'
 import {s,all,get,mine,who,action,afterDraw,lead,mainThread,navigate,draft} from './state.js'
 import {scopeLabel,readRecord,readAudience,wireAudience,audience} from './records.js'
 import {resource} from './api.js'
@@ -95,7 +96,7 @@ document.addEventListener('keydown',event=>{
 on('ask-file',key=>{
   const f=get(key),agent=get(f.agent)||get(f.maker)||lead()
   const thread=mainThread(agent.id)
-  if(!thread||thread.closed) throw new Error('Open this agent’s main chat first.')
+  if(!thread||thread.closed) throw new ValidationError('Open this agent’s main chat first.')
   const d=draft(thread.id)
   if(!d.attachments.includes(key)) d.attachments.push(key)
   d.nonce=null

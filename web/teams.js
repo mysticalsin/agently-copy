@@ -1,3 +1,4 @@
+import {ValidationError} from './validation.js'
 import {s,all,agents,get,mine,action,navigate,lead,mainThread} from './state.js'
 import {icon,face} from './icons.js'
 import {$,$$,h,on,button,field,select,area,checkbox,choices,dialog,dismiss,footer,toast,rev,disabled} from './ui.js'
@@ -119,12 +120,12 @@ function hireWizard(team,proposal=''){
           state.names=team.agents.map((a,n)=>values['name'+n]||state.names[n])
           state.choices=team.agents.map((a,n)=>values['choice'+n]||'new')
           const reusable=state.choices.filter(v=>get(v))
-          if(reusable.length!==new Set(reusable).size) throw new Error('Choose a different agent for each role.')
+          if(reusable.length!==new Set(reusable).size) throw new ValidationError('Choose a different agent for each role.')
         }else if(i===1){
           state.tools=team.agents.map((a,n)=>state.choices[n]==='new'?list.getAll('tool'+n):state.tools[n])
         }else if(i===2){
           state.shared=values.scope==='workspace'
-          if(state.shared&&state.choices.some(id=>get(id)?.scope==='private')) throw new Error('Use shared agents only, or keep the team private.')
+          if(state.shared&&state.choices.some(id=>get(id)?.scope==='private')) throw new ValidationError('Use shared agents only, or keep the team private.')
           state.plans=list.getAll('plan')
           state.zone=values.zone||state.zone
         }else{
@@ -168,8 +169,8 @@ on('team-custom',()=>{
         const [title,...parts]=line.split('—')
         return {name:title.trim(),purpose:parts.join('—').trim()||purpose,face:s.catalog.faces[i+1],apps:[]}
       })
-      if(!members.length||members.length>12||members.some(r=>!r.name||r.name.length>64)) throw new Error('Enter 1 to 12 roles with names up to 64 characters.')
-      if(new Set(members.map(m=>m.name.toLowerCase())).size!==members.length) throw new Error('Choose distinct role names.')
+      if(!members.length||members.length>12||members.some(r=>!r.name||r.name.length>64)) throw new ValidationError('Enter 1 to 12 roles with names up to 64 characters.')
+      if(new Set(members.map(m=>m.name.toLowerCase())).size!==members.length) throw new ValidationError('Choose distinct role names.')
       hireWizard({name,purpose,agents:members,schedules:[],custom:true})
     }})
 })

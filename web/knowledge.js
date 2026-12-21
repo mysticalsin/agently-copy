@@ -1,3 +1,4 @@
+import {ValidationError} from './validation.js'
 import {s,get,mine,action,all,who,afterDraw} from './state.js'
 import {refreshControls} from './websites.js'
 import {icon,face} from './icons.js'
@@ -56,7 +57,7 @@ afterDraw(()=>{
 })
 on('knowledge',key=>{
   const k=get(key)
-  if(!k) throw new Error('This item is no longer available.')
+  if(!k) throw new ValidationError('This item is no longer available.')
   const src=get(k.source)
   const category=[k.area,k.slot].filter(Boolean).join(' › ')
   dialog(k.title,`${stamp(k)}

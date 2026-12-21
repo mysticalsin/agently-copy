@@ -1,3 +1,4 @@
+import {ValidationError} from './validation.js'
 import {s} from './state.js'
 import {icon} from './icons.js'
 import {button,on,h,dialog} from './ui.js'
@@ -45,7 +46,7 @@ export function appMeta(app){
 }
 on('app-detail',name=>{
   const app=s.catalog.apps.find(item=>item.name===name)
-  if(!app) throw new Error('This connector is unavailable.')
+  if(!app) throw new ValidationError('This connector is unavailable.')
   const meta=appMeta(app)
   dialog(app.name,`<div class="flex">${meta.badge}<span class="fill">${h(app.category)}</span><span class="pill">Disconnected</span></div>
     <p>${h(meta.summary)}</p>

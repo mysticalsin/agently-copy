@@ -1,3 +1,4 @@
+import {ValidationError} from './validation.js'
 import {s,get,all,who,mine,draw,path,navigate,action,preference,refresh} from './state.js'
 import {api,upload,resource} from './api.js'
 import {$,$$,on,fire,h,ib,button,menu,row,dialog,dismiss,field,footer,guard,toast,relative,selected,empty,segment,searchField} from './ui.js'
@@ -157,7 +158,7 @@ function uploadFiles(initial=[],target=''){
     },
     submit:async(vals,form)=>{
       const opts=readAudience(vals)
-      if(!pending.length) throw new Error('Choose at least one file.')
+      if(!pending.length) throw new ValidationError('Choose at least one file.')
       try{
         while(pending.length && form.isConnected && wid===s.ws?.id){
           $('.progress',form).textContent='Uploading '+pending[0].name+'…'

@@ -1,3 +1,4 @@
+import {ValidationError} from './validation.js'
 import {s,action,all,get,afterDraw,switchWorkspace} from './state.js'
 import {icon} from './icons.js'
 import {$,$$,h,on,fire,button,ib,row,menu,dialog,dismiss,field,area,select,checkbox,footer,confirmAction,toast,guard,rev,disabled} from './ui.js'
@@ -100,7 +101,7 @@ on('delete-workspace',()=>{
     ${field('name','Type '+w.name+' to confirm','','required autocomplete="off"')}
     ${footer('Delete workspace','Cancel','disabled')}`,{
       submit:async ({name})=>{
-        if(s.ws.id!==w.id) throw new Error('Workspace changed.')
+        if(s.ws.id!==w.id) throw new ValidationError('Workspace changed.')
         await action('workspace.delete',{name,revision:w.revision},{reload:false})
         localStorage.removeItem('workspace-'+s.session.user.address)
         await switchWorkspace()
