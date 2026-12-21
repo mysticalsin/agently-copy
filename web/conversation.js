@@ -1,3 +1,4 @@
+import {roomLink} from './room-review.js'
 import {assign,roomTaskCard} from './room-tasks.js'
 import {taskCard} from './todos.js'
 import {browseChoice,browseProgress,browserReceipt} from './browser-run.js'
@@ -124,6 +125,7 @@ on('review-file',async id=>{
   await fire('job',review.id)
 })
 function outputLink(j) {
+  if(j.roomLink)return roomLink(j)
   const item=get(j.output)
   if(j.fileResult){
     const folder=get(j.folderTarget.id)
@@ -191,11 +193,11 @@ function runCard(j,kind) {
     ${deferred(j)?button('Restore draft','restore-decision',j.id+'|'+j.version,'btn'):''}
     ${plan?'':planLink(j,compact)}
     ${j.teamProposal?proposalCard(j):''}
-    ${j.fileResult||j.output||j.citations.length?`<div class="flex wrap result-links">${outputLink(j)}${links(j)}</div>`:''}
+    ${j.roomLink||j.fileResult||j.output||j.citations.length?`<div class="flex wrap result-links">${outputLink(j)}${links(j)}</div>`:''}
     ${!running && !compact ?`<div class="run-actions flex">
       ${button(icon('ReceiptText',13)+' Receipt','receipt',j.id,'quiet')}
       ${canReply?button('Thread','job-thread',j.id,'quiet'):''}
-      ${j.status==='completed' && canReply && !j.todo && !j.inboxReport && !j.toolCall && !j.pageTarget && !j.folderTarget && !['remember','email','correct','forget'].includes(j.proposal?.tool)?button('Hand off','handoff',j.id,'quiet'):''}
+      ${j.status==='completed' && canReply && !j.todo && !j.inboxReport && !j.roomRequest && !j.roomLink && !j.toolCall && !j.pageTarget && !j.folderTarget && !['remember','email','correct','forget'].includes(j.proposal?.tool)?button('Hand off','handoff',j.id,'quiet'):''}
       ${j.status==='waiting' && mine(j)?button('Stop','stop',j.id,'quiet'):''}
       ${!deferred(j) && !j.unconfirmed && !j.replacedBy && ['failed','denied','cancelled'].includes(j.status) && mine(j)?
         (j.toolCall&&get(j.toolCall.id)?.version!==j.toolCall.version?button('Review connections','go','settings/connections','quiet'):

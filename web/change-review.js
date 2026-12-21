@@ -1,11 +1,13 @@
 // A job stores the target revision. Render the earlier text directly from
 // the visible record, never a stale copy in an approval or a receipt.
+import {roomReview} from './room-review.js'
 import {folderReview} from './save-file.js'
 import {get,action} from './state.js'
 import {h,button,dialog,area,footer,rev} from './ui.js'
 
 export function review(j){
   if(!j.proposal)return null
+  if(j.roomRequest)return roomReview(j)
   if(j.followupFor){
     const item=get(j.followupFor)
     if(!item?.available||item.version!==j.followupVersion||item.state!=='open'||item.followup!==j.id)

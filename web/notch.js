@@ -66,6 +66,7 @@ on('notch-review',async id=>{
   s.notch=false
   draw()
   if(id==='preview')return fire('go','canvas')
+  if(get(item?.roomLink))return fire('agent',item.roomLink)
   if(item?.kind==='roomTask')return fire('room-task',id)
   if(item?.kind==='todo')return fire('task-chat',id)
   if(item?.kind==='noteCheck')return fire('note-check',id)
@@ -88,7 +89,7 @@ function card(job,automatic=false,restore=false){
   const a=preview?lead():get(job.lead||job.agent)
   const title=job?.kind==='roomTask'?'Room task · '+job.state:job?.kind==='todo'?'Needs you':job?.kind==='noteCheck'?'Out-of-date note':preview?'Test notification':plan?'Review workflow':job.agentName
   const body=['todo','roomTask'].includes(job?.kind)?job.title:job?.kind==='noteCheck'?job.field:preview?'Review opens Canvas. No task has been created.':plan?job.spec.name:describeActivity(job)
-  const label=preview||needsAction(job)?'Review':'Open'
+  const label=preview||needsAction(job)?'Review':get(job.roomLink)?'Open room':'Open'
   const option=dismissible(job)?
     button(restore?'Restore':'Dismiss',restore?'notch-restore':'notch-dismiss',job.id+'|'+job.version,'quiet',
       'title="'+(restore?'Show on the notch again':'Hide from the notch and leave in Needs you')+'"'):

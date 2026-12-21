@@ -1,6 +1,7 @@
 // Render the same versioned decision in a turn, the dock, or a schedule.
 // Never substitute a newer job version when processing an older visible card.
 import {s,action,get,afterDraw,needsAction} from './state.js'
+import {confirmRoomDeletion} from './room-review.js'
 import {browserQuestion} from './browser-run.js'
 import {review,editReplacement,confirmRemoval} from './change-review.js'
 import {icon} from './icons.js'
@@ -125,6 +126,7 @@ async function decide(choice,key,el){
   if(choice==='approve'){
     checkSize(card)
     if(el.hidden||el.disabled)return
+    if(j.roomRequest?.operation==='delete')return confirmRoomDeletion(j,key)
     if(j.proposal?.tool==='forget')return confirmRemoval(j,key)
   }
   const container=card.closest('dialog')

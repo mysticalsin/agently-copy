@@ -335,3 +335,10 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-room-blocked | [Three quiet follow-ups logged by the worker and a blocked task](examples/U-room-blocked.png) | Local only | [RoomFollowup](PARITY.md#roomfollowup) |
 | U-room-needs | [An assignment and a blocked task in the author’s Needs you list](examples/U-room-needs.png) | Local only | [RoomPeople](PARITY.md#roompeople) |
 | U-room-outcome | [The assignee records an outcome that the room can read](examples/U-room-outcome.png) | Local only | [RoomFollowup](PARITY.md#roomfollowup) |
+| U-room-ask | [Linus proposes a room and its first turn in the floating chat](examples/U-room-ask.png) | Local only | [RoomBrief](PARITY.md#roombrief) |
+| U-room-post | [The approved room links to its independently completed brief](examples/U-room-post.png) | Local only | [RoomBrief](PARITY.md#roombrief) |
+| U-room-brief | [The first request and its receipt in the new room](examples/U-room-brief.png) | Local only | [RoomBrief](PARITY.md#roombrief) |
+| U-room-change | [A single review names every proposed room change](examples/U-room-change.png) | Local only | [RoomChange](PARITY.md#roomchange) |
+| U-room-open | [Linus offers a current room the requester can access](examples/U-room-open.png) | Local only | [RoomOpen](PARITY.md#roomopen) |
+| U-room-delete | [The previous name cannot confirm a separate deletion request](examples/U-room-delete.png) | Local only | [RoomDeleteCard](PARITY.md#roomdeletecard) |
+| U-room-review | [The complete proposal shows the exact first request before approval](examples/U-room-review.png) | Local only | [RoomBrief](PARITY.md#roombrief) |

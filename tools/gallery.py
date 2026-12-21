@@ -864,6 +864,51 @@ class Studio:
         assert job["status"] == "failed" and "Stripe is disconnected" in job["result"]
         self.shot("U-stripe-off", "A monthly question without the required input fails with guidance")
 
+    def room_requests(self):
+        p = self.p
+        self.prefs(dock=True, notch=False, transient=False, dockY=52)
+        self.navigate("artifacts", ".file-filter")
+        self.click("Chat with Linus")
+        job = self.run("/room Board prep | Linus, Research partner | /today", surface=".float-chat")
+        expect(p.locator(".float-chat .request")).to_contain_text("Research partner")
+        self.shot("U-room-ask", "Linus proposes a room and its first turn in the floating chat")
+        if p.locator(".float-chat [data-cmd=show-request]").is_visible():
+            self.click("Show all", ".float-chat")
+            p.locator("dialog pre").press("End")
+        self.shot("U-room-review", "The complete proposal shows the exact first request before approval")
+        self.click("Create and post")
+        expect(p.locator(".float-chat .request")).to_have_count(0)
+        saved = self.advance(job["id"], 2, ".float-chat")
+        self.worker.tick()
+        self.worker.tick()
+        assert saved["roomLink"]
+        expect(p.locator(".float-chat")).to_contain_text("First request · completed")
+        self.shot("U-room-post", "The approved room links to its independently completed brief")
+        self.click("Close floating chat")
+        self.chat("Linus")
+        self.click("Open room", ".conversation")
+        expect(p.locator(".heading-agent")).to_have_text("Board prep")
+        self.shot("U-room-brief", "The first request and its receipt in the new room")
+        self.chat("Linus")
+        job = self.run("/change-room Board prep | name Board packet | lead Research partner | goal Compare the reports")
+        self.shot("U-room-change", "A single review names every proposed room change")
+        if p.locator(".conversation [data-cmd=show-request]").is_visible():
+            self.click("Show all", ".conversation")
+            p.locator("dialog pre").press("End")
+        self.click("Apply changes")
+        expect(p.locator(".conversation .request")).to_have_count(0)
+        saved = self.advance(job["id"], 2)
+        assert saved["status"] == "completed"
+        self.run("/open-room Board packet")
+        self.shot("U-room-open", "Linus offers a current room the requester can access")
+        self.run("/delete-room Board packet")
+        if p.locator(".conversation [data-cmd=show-request]").is_visible():
+            self.click("Show all", ".conversation")
+            p.locator("dialog pre").press("End")
+        self.click("Delete room…")
+        p.locator("dialog input[name=name]").fill("Board prep")
+        self.shot("U-room-delete", "The previous name cannot confirm a separate deletion request")
+
     def room_tasks(self):
         from tests.base import OTHER, rev
         p = self.p
@@ -1765,7 +1810,7 @@ class Studio:
         self.esc()
 
 
-SCENES = ("reference", "catalogs", "creation", "room_roster", "composer", "room_tasks", "panels", "loading", "agent_settings", "settings", "profile", "sessions",
+SCENES = ("reference", "catalogs", "creation", "room_roster", "composer", "room_tasks", "room_requests", "panels", "loading", "agent_settings", "settings", "profile", "sessions",
           "floating", "dock_activity", "notch_activity", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "account_removal", "queue", "attention", "todos", "schedules", "review", "corrections", "note_chat", "page_chat", "web_sources", "agent_browser", "onboarding", "find_agents", "documents", "text_reader", "folders", "folder_output")
 
 
