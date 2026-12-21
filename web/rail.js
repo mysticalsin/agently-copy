@@ -1,19 +1,20 @@
 import './model-picker.js'
+import {panelLoading} from './panel-loading.js'
 import './resize.js'
 import {browser} from './reader.js'
 import {skillRail} from './skills.js'
 import {s,all,get,mine,needsAction,agents,current,action,refresh,mainThread,draft,draw,navigate,path} from './state.js'
 import {api} from './api.js'
-import {$,on,h,ib,button,menu,row,dialog,dismiss,field,area,footer,date,disabled,rev,guard,toast,relative,selected,empty,confirmAction,fields,segment} from './ui.js'
+import {$,$$,on,h,ib,button,menu,row,dialog,dismiss,field,area,footer,date,disabled,rev,guard,toast,relative,selected,empty,confirmAction,fields,segment} from './ui.js'
 import {icon,face} from './icons.js'
-import {targetAgent,messages,composer,focusComposer} from './conversation.js'
+import {targetAgent,messages,composer,focusComposer,syncComposers} from './conversation.js'
 
 const topTools={Browser:'Globe',Computer:'Monitor',Files:'Folder',Drafts:'Mail','Side chat':'MessageCircle'}
 const lowerTools={Schedules:'Repeat',Memory:'Brain',Skills:'WandSparkles',Apps:'LayoutGrid'}
 const footTools={Usage:'Gauge','Agent settings':'SlidersHorizontal'}
 const glyphs={...topTools,...lowerTools,...footTools}
 let changed=0, checkSequence=0
-const dynamicPanels=new Set(['Computer','Drafts','Memory','Skills','Apps','Files','Schedules','Usage'])
+const dynamicPanels=new Set(['Side chat','Computer','Drafts','Memory','Skills','Apps','Files','Schedules','Usage'])
 function toolButtons(list){
   return Object.keys(list).map(label=>ib(glyphs[label],label,'panel',label,'tool'+selected(s.rail===label),20,
     `aria-pressed="${s.rail===label}"`)).join('')
@@ -62,7 +63,11 @@ async function inspectPanel(panel){
   const target=get(body.dataset.panelTarget), thread=get(body.dataset.panelThread)
   const agent=target && targetAgent(target)
   if(!agent || !thread)return draw()
+  const focused=body.contains(document.activeElement)
   body.innerHTML=panelBody(target,thread,agent)
+  syncComposers(body)
+  for(const log of $$('[data-bottom]',body))log.scrollTop=log.scrollHeight
+  if(focused)($('button:not(:disabled)',body)||$('.panel-heading button',body.parentElement))?.focus({preventScroll:true})
 }
 on('panel',panel=>inspectPanel(s.rail===panel?'':panel))
 on('retry-panel',()=>inspectPanel(s.rail))
@@ -78,7 +83,8 @@ function unavailable(title,body) {
 on('computer-info',()=>unavailable('Computer control is disconnected','This build has no permission to read your screen, interact with applications, or run a shell. Local tools work with files you explicitly add.'))
 function panelBody(target,t,a){
   if(s.panelCheck?.error)return empty('WifiOff','Couldn’t refresh '+s.rail,s.panelCheck.error,button('Retry','retry-panel','','btn'))
-  if(s.panelCheck?.loading)return `<div class="skeleton" role="status" aria-label="Loading ${h(s.rail)}">${'<div><i></i><span></span></div>'.repeat(3)}</div>`
+  if(s.panelCheck?.loading)return panelLoading(s.rail)+
+    (s.rail==='Schedules'?add('New schedule','schedule-prefill',t.id):'')
   const room=target.kind==='room'?target.id:''
   const scoped=item=>room?item.room===room:!item.room && item.agent===a.id
   const items=kind=>all(kind).filter(scoped).sort((i,j)=>j.updated-i.updated)

@@ -98,10 +98,21 @@
 .usage .bars {display:flex;align-items:flex-end;gap:7px;font-size:.74rem;color:var(--quiet)}
 .bars span {width:15px;text-align:center}
 .bars i {display:block;background:var(--muted);border-radius:3px;margin-bottom:2px}
-.skeleton {border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:16px}
-.skeleton>div {display:flex;gap:12px;animation:busy 1s infinite alternate}
-.skeleton i {width:28px;height:28px;background:var(--hover);border-radius:7px}
-.skeleton span {width:128px;height:12px;background:var(--hover);box-shadow:-8px 17px 0 -2px var(--hover);border-radius:8px}
+.skeleton {--size:36px;--top:10px;--bottom:8px;--loading:color-mix(in srgb,var(--text) 5%,transparent);padding:10px 2px;display:grid;gap:20px}
+.skeleton>div {display:flex;align-items:center;gap:12px;animation:busy 1s infinite alternate}
+.skeleton i,.skeleton span,.skeleton b {background:var(--loading);border-radius:10px}
+.skeleton i {width:var(--size);height:var(--size);flex:none}
+.skeleton>div>div {display:flex;flex-direction:column;flex:1;gap:8px}
+.skeleton span {max-width:96%;height:var(--top)}
+.skeleton span+span {height:var(--bottom)}
+.skeleton b {width:36px;height:20px}
+.loading-files {--top:14px;--bottom:12px}
+.loading-memory {padding:8px 0;gap:16px}
+.loading-drafts {--size:28px;--top:12px;--bottom:10px;background:var(--hover);border:1px solid var(--line);border-radius:12px;padding:17px 15px}
+.loading-drafts>div>div {gap:6px}
+.loading-drafts i {border-radius:7px}
+.loading-side {margin-inline:-20px}
+.loading-schedules {--top:13px;--bottom:11px;margin-bottom:12px}
 @media(max-width:1100px){.panel{position:absolute;top:0;right:63px;bottom:0;width:min(var(--width),calc(100% - 63px));z-index:4;box-shadow:-16px 0 24px #0002}.tool-rail{background:var(--base)}}
 @media(max-width:850px){.tool-rail,.panel+.tool-rail{width:46px}.panel{right:45px;width:min(var(--width),calc(100% - 45px))}.tool.active:before{left:-7px}}
 @media(max-height:655px){.tool-rail{gap:1px}.tool {height:30px;min-height:30px}.tool-rail hr{margin:5px 0!important}}
