@@ -1,7 +1,8 @@
 import {api,download} from './api.js'
-import {s,action,get,mine,agents,navigate,path,draw} from './state.js'
-import {face,icon} from './icons.js'
-import {$,$$,area,button,checkbox,checked,choices,confirmAction,dialog,disabled,dismiss,field,fire,footer,guard,h,ib,menu,on,rev,row,select,toast} from './ui.js'
+import {clean} from './import-reader.js'
+import {s,all,action,get,mine,agents,navigate} from './state.js'
+import {face} from './icons.js'
+import {$,area,button,checkbox,checked,confirmAction,dialog,disabled,field,footer,h,on,rev,row,select,toast} from './ui.js'
 
 const presets=['Chase late invoices','Find leads in Toronto','Draft this week’s posts','Sort my inbox','Screen applicants','Answer support tickets']
 const presetTemplates=['Collections','Research partner','Social','Inbox triage','Recruiter','Customer success']
@@ -70,10 +71,13 @@ on('agent-template',key=>{
 })
 on('agent-details',id=>{
   const a=get(id)
+  const imported=all('agentImport').find(item=>item.roles.some(role=>role.agent===a.id))
   dialog('How '+a.name+' works',`<div class="line"><div class="flex">${face(a,38)}<div><h3>${h(a.name)}</h3><small>${h(a.title)}</small></div></div>
     ${mine(a)&&!a.archived?button('Edit','agent-edit',a.id,'btn'):''}</div>
     <p>${h(a.purpose)}</p>
     ${[['Instructions',a.instructions],['Rules',a.rules],['Tools',a.tools.join(', ')],['Model',a.model],['Reports to',a.reports],['Owner',a.owner],['Sharing',a.scope==='workspace'?'Workspace':'Just me']].filter(([,v])=>v).map(([label,v])=>`<div><small>${label}</small><p class="prewrap">${h(v)}</p></div>`).join('')}
+    ${mine(a)&&!a.lead?button('Share a copy','agent-share',a.id,'btn'):''}
+    ${imported?button('Import summary','import-summary',imported.id,'btn'):''}
     ${mine(a)?button('History','history',a.id,'btn'):''}
     ${!a.lead&&mine(a)?button(a.archived?'Restore':'Archive…','archive',a.id,'quiet'):''}`,{form:false,cls:'side-sheet',width:480})
 })
@@ -88,53 +92,11 @@ on('archive',id=>{
 })
 on('agent-share',id=>{
   const a=get(id)
-  const spec={name:a.name,face:a.face,title:a.title,purpose:a.purpose,instructions:a.instructions,rules:a.rules}
+  const spec=Object.fromEntries(['name','face','title','purpose','instructions','rules'].map(k=>[k,clean(a[k])]))
   const content=JSON.stringify(spec,null,2)
   const warning=/(?:@|key|token|secret|password)/i.test(content)||s.ws.members.some(m=>m.name.length>3&&content.includes(m.name))
   dialog('Share a copy',`<p class="dialog-hint">Review the export before sharing. Chats, files, models, connections, private skills and memory are excluded. Public links are disconnected.</p>
+    ${content.includes('[sensitive line removed]')?'<p>Sensitive lines were removed from this copy.</p>':''}
     ${warning?'<p class="danger">Check for names, addresses and sensitive instructions before downloading.</p>':''}
     <pre>${h(content)}</pre>${footer('Download copy')}`,{width:540,submit:()=>download('agent.json',content,'application/json')})
-})
-export function importAgent(){
-  const form=dialog('Import agents',`<p class="dialog-hint">Paste instructions or select a Markdown, plain text or exported agent file. From a folder, only a recognized agent instruction file will be read. Review the text for private information before continuing.</p>
-    <div class="field-row">${button(icon('FileUp')+' Choose a file','agent-import-file','','btn')}${button(icon('Folder')+' Choose a folder','agent-import-file','folder','btn')}</div>
-    ${field('name','Name','Imported agent','required maxlength="64"')}
-    ${area('instructions','Paste instructions','','rows="10" required maxlength="50000"')}
-    <p class="muted" data-import-hint></p>${footer('Review agent')}`,{
-      width:520,submit:values=>{
-        const spec=form.parsed || {}
-        editor({...spec,...values,purpose:spec.purpose||values.instructions.split('\n')[0].slice(0,240)||values.name})
-      }
-    })
-}
-on('agent-import',importAgent)
-on('agent-import-file',kind=>{
-  const input=document.createElement('input')
-  input.type='file'
-  input.accept='.md,.txt,.json'
-  input.webkitdirectory=kind==='folder'
-  const form=$('#dialog form')
-  input.onchange=guard(async()=>{
-    const files=[...input.files].filter(f=>{
-      if (f.size>200000 || /(^|[\/. _-])(key|credentials?|tokens?|pass(word)?s?|secrets?|auth|env|login|private|node_modules|\.git)($|[\/. _-])/i.test(f.webkitRelativePath||f.name)) return false
-      return kind==='folder'?/^(agents?|soul|skill)\.md$/i.test(f.name):/\.(md|txt|json)$/i.test(f.name)
-    })
-    const file=files[0]
-    if(!file) throw new Error('Select a small agent instruction file without sensitive data.')
-    let text=await file.text()
-    const data=form.parsed={}
-    if (file.name.toLowerCase().endsWith('.json')){
-      let obj
-      try {obj=JSON.parse(text)} catch {throw new Error('This file is not valid JSON.')}
-      for(const key of ['name','title','face','purpose']) if(typeof obj?.[key]==='string') data[key]=obj[key]
-      text=String(obj?.instructions || obj?.purpose || '')
-      if(!text) throw new Error('Choose JSON with an instructions field.')
-      data.rules=typeof obj.rules==='string'?obj.rules:''
-    }
-    if(text.length>50000) throw new Error('Use at most 50,000 characters of instructions.')
-    form.elements.name.value=data.name || file.name.replace(/\.\w+$/,'')
-    form.elements.instructions.value=text
-    $('[data-import-hint]',form).textContent=`Read ${file.name} · ${input.files.length-1} other files omitted.`
-  })
-  input.click()
 })

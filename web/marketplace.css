@@ -69,3 +69,13 @@
   .team-faces {gap:2px;flex-wrap:wrap}
   .market-card footer {flex-wrap:wrap}
 }
+
+.import-record {padding:16px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow-wrap:anywhere}
+.import-record pre {padding:12px;background:var(--base);max-height:220px;overflow:auto;border-radius:10px}
+.import-record details[open]>summary {margin-bottom:9px}
+.import-record .extra {padding:10px 0;border-top:1px solid var(--line)}
+.import-record .extra summary {margin:3px 0 0 25px;color:var(--soft);font-size:.94rem}
+.import-record .extra [data-ack] {padding-top:8px}
+.import-record .check-lines {border-radius:8px;background:var(--hover);padding:12px}
+.import-record .check-lines p {margin-top:8px;line-height:1.6}
+.import-sheet .line>.field {width:calc(50% - 6px)}

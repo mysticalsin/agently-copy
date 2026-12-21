@@ -44,7 +44,8 @@ function render(){
   const text=$('[data-discovery-status]')
   if(text) text.textContent=discoveryStatus()||'From your chats'
 }
-function open(){
+export function openDiscovery(exportFile){
+  if(exportFile)clear()
   const start=`<h3>Your chats on this computer</h3>
     <p class="dialog-hint">Automatic history access and plan-based analysis are disconnected. To find recurring topics locally, choose a ChatGPT or Claude export.</p>
     <label class="field">Upload an export<input type="file" accept=".json,.zip"></label>
@@ -52,8 +53,9 @@ function open(){
   const form=dialog('Find your agents',`<div class="discover-body stack">${task?summary():start}</div>`,
     {width:548,form:false,cls:'discovery'})
   const input=$('input[type=file]',form)
-  if(input) input.onchange=()=>{
-    const file=input.files[0]
+  if(input)input.onchange=()=>read(input.files[0])
+  if(exportFile)read(exportFile)
+  function read(file){
     if(!file) return
     clear()
     const worker=new Worker('/history-worker.js',{type:'module'})
@@ -74,13 +76,13 @@ function open(){
     render()
   }
 }
-on('find-agents',open)
+on('find-agents',()=>openDiscovery())
 on('discovery-read',()=>{
   task.running=true
   task.worker.postMessage({recent:$('.discover-body select').value==='recent'})
   render()
 })
-on('find-reset',()=>{clear();open();render()})
+on('find-reset',()=>{clear();openDiscovery();render()})
 on('discovery-skip',i=>{task.results.splice(Number(i),1);render()})
 on('discovery-review',name=>{
   const spec=s.catalog.agents.find(v=>v.name===name)

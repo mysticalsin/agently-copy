@@ -1,3 +1,5 @@
+import {ValidationError} from './validation.js'
+import {readAgents} from './import-reader.js'
 import {s,get,all,mine,agents,navigate,action,draw} from './state.js'
 import {icon,face} from './icons.js'
 import {$,$$,on,h,button,ib,segment,dialog,dismiss,field,area,select,checked,disabled,footer,confirmAction,rev,toast,guard,choices} from './ui.js'
@@ -107,10 +109,13 @@ on('import-skill',()=>{
     <p class="dialog-hint">Only the selected Markdown file will be read. Review its full text before saving. Referenced scripts and tools are excluded.</p>
     ${footer('Review')}`,{submit:async (v,form)=>{
       const file=$('input',form).files[0]
-      if(!file||!file.name.toLowerCase().endsWith('.md')||file.size>200000) throw new Error('Choose a Markdown file under 200 KB.')
-      const instructions=await file.text()
-      if(instructions.length>50000 || instructions.includes('\x00')) throw new Error('Use plain text up to 50,000 characters.')
-      const name=instructions.match(/^(?:name:\s*|# )([^\n]{1,80})$/im)?.[1]||file.name.split('.')[0]
-      if(form.isConnected) edit({name,instructions})
+      if(!file||!file.name.toLowerCase().endsWith('.md')||file.size>200000) throw new ValidationError('Choose a Markdown file under 200 KB.')
+      try{
+        const report=await readAgents([file])
+        const {name,instructions}=report.roles[0]
+        if(form.isConnected)edit({name,instructions})
+      }catch(error){
+        if(form.isConnected)throw new ValidationError(error instanceof ValidationError?error.message:'Use UTF-8 skill instructions without sensitive files.')
+      }
     }})
 })

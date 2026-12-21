@@ -4,6 +4,7 @@ import {artifactPage} from './artifacts.js'
 import {settingsPage} from './settings.js'
 import {canvasPage} from './canvas.js'
 import './editor.js'
+import './import-agent.js'
 import {dock} from "./dock.js"
 import {s,start} from './state.js'
 import {host,showCompanion} from './companion.js'
