@@ -1,0 +1,177 @@
+"""Transactional SQLite store and the single read boundary for a workspace."""
+
+import json
+import sqlite3
+import time
+import uuid
+from contextlib import contextmanager
+from pathlib import Path
+
+from fastapi import HTTPException
+
+ROOT = Path(__file__).resolve().parent
+
+
+def now():
+    return time.time_ns() // 1_000_000
+
+
+def uid():
+    return uuid.uuid4().hex
+
+
+def require(condition, message="You don’t have access to this item.", status=403):
+    if not condition:
+        raise HTTPException(status, message)
+
+
+def valid(condition, message):
+    require(condition, message, 422)
+
+
+def stale():
+    raise HTTPException(409, "This changed in another window. Reopen it before saving.")
+
+
+def versioned(record, version):
+    if record["version"] != version:
+        stale()
+
+
+def unpack(row):
+    if row is None:
+        return None
+    obj = dict(row)
+    data = json.loads(obj.pop("data"))
+    return {**data, **obj}
+
+
+class Database:
+    def __init__(self, path):
+        self.path = Path(path)
+        self.path.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
+        with self.connect() as db:
+            db.execute("PRAGMA journal_mode=WAL")
+            version = db.execute("PRAGMA user_version").fetchone()[0]
+            scripts = sorted((ROOT / "migrations").glob("*.sql"))
+            if version > len(scripts):
+                raise RuntimeError("The database is newer than this application.")
+            for index, script in enumerate(scripts, 1):
+                if index > version:
+                    db.executescript(f"BEGIN IMMEDIATE;\n{script.read_text()}\n"
+                                     f"PRAGMA user_version={index};\nCOMMIT;")
+        self.path.chmod(0o600)
+
+    @contextmanager
+    def connect(self, write=None):
+        db = sqlite3.connect(self.path, timeout=8, isolation_level=None)
+        db.row_factory = sqlite3.Row
+        try:
+            db.execute("PRAGMA foreign_keys=ON")
+            if write is not None:
+                db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
+            yield db
+            db.commit()
+        except BaseException:
+            db.rollback()
+            raise
+        finally:
+            db.close()
+
+
+ENVELOPE = {"id", "workspace", "kind", "owner", "scope", "created", "updated", "version"}
+
+
+def payload(entry):
+    return json.dumps({k: v for k, v in entry.items() if k not in ENVELOPE}, ensure_ascii=False)
+
+
+class Context:
+    """One authenticated member, one transaction. Share reads never imply write rights."""
+
+    def __init__(self, db, workspace, actor, config=None):
+        self.db, self.wid, self.actor = db, workspace, actor
+        self.config = config or {}
+        row = self.one("SELECT w.*,m.role,m.prefs FROM workspaces w JOIN members m "
+                       "ON m.workspace=w.id WHERE w.id=? AND m.address=?", workspace, actor)
+        require(row, "This workspace isn’t available.", 404)
+        self.role = row["role"]
+        self.admin = self.role in ("owner", "admin")
+        self.options = json.loads(row["options"])
+        self.prefs = json.loads(row["prefs"])
+        self.name = row["name"]
+        self.revision = row["revision"]
+
+    def one(self, sql, *params):
+        return self.db.execute(sql, params).fetchone()
+
+    def many(self, sql, *params):
+        return [dict(row) for row in self.db.execute(sql, params)]
+
+    def member(self, address):
+        return self.one("SELECT address,role,manager FROM members WHERE workspace=? AND address=?",
+                        self.wid, address)
+
+    def touch(self):
+        self.db.execute("UPDATE workspaces SET revision=revision+1 WHERE id=?", (self.wid,))
+
+    def _load(self, key):
+        return unpack(self.one("SELECT * FROM entries WHERE workspace=? AND id=?", self.wid, key))
+
+    def visible(self, obj):
+        if not obj or obj["workspace"] != self.wid:
+            return False
+        if obj["kind"] == "room":
+            return obj["owner"] == self.actor or self.actor in obj["members"]
+        if obj["scope"] == "room":
+            room = self._load(obj["room"])
+            return bool(room and room["kind"] == "room" and self.visible(room))
+        return obj["scope"] == "workspace" or obj["owner"] == self.actor
+
+    def get(self, key, kind=None, *, own=False, version=None):
+        obj = self._load(key)
+        require(self.visible(obj) and (not kind or obj["kind"] == kind),
+                "This item isn’t available.", 404)
+        if own:
+            require(obj["owner"] == self.actor)
+        if version is not None:
+            versioned(obj, version)
+        return obj
+
+    def all(self, kind=None):
+        query = "SELECT * FROM entries WHERE workspace=?"
+        params = [self.wid]
+        if kind:
+            query += " AND kind=?"
+            params.append(kind)
+        records = self.db.execute(query + " ORDER BY rowid", params)
+        return [obj for obj in map(unpack, records) if self.visible(obj)]
+
+    def create(self, kind, data, scope="private"):
+        assert not ENVELOPE.intersection(data)
+        if scope == "room":
+            self.get(data["room"], "room")
+        key, t = uid(), now()
+        self.db.execute("INSERT INTO entries VALUES (?,?,?,?,?,?,?,?,1)",
+                        (key, self.wid, kind, self.actor, scope, payload(data), t, t))
+        self.touch()
+        return self.get(key)
+
+    def save(self, obj, *, history=False):
+        # Caller checks operation-specific permission and expected client revision.
+        before = self.get(obj["id"], obj["kind"], version=obj["version"])
+        if history:
+            self.db.execute("INSERT INTO revisions VALUES(?,?,?,?,?)",
+                            (obj["id"], obj["version"], now(), self.actor, payload(before)))
+        t = now()
+        self.db.execute("UPDATE entries SET data=?,scope=?,updated=?,version=version+1 "
+                        "WHERE workspace=? AND id=?",
+                        (payload(obj), obj["scope"], t, self.wid, obj["id"]))
+        self.touch()
+        obj.update(updated=t, version=obj["version"] + 1)
+        return obj
+
+    def remove(self, obj):
+        self.get(obj["id"], obj["kind"], version=obj["version"])
+        self.db.execute("DELETE FROM entries WHERE workspace=? AND id=?", (self.wid, obj["id"]))
+        self.touch()
