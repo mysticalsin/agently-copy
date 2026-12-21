@@ -1,0 +1,188 @@
+"""Source-backed knowledge. Retrieval is a separate authorization decision."""
+
+import re
+from collections import Counter
+from typing import Literal
+
+from pydantic import Field
+
+from .actions import Input, Edit, action
+from .catalog import AREAS
+from .extract import TEXT_LIMIT
+from .library import Audience, check_audience
+from .store import now, valid, require
+
+
+class Item(Input):
+    area: str = "Business"
+    slot: str = Field("", max_length=100)
+    title: str = Field("", max_length=180)
+    text: str = Field("", max_length=TEXT_LIMIT)
+    description: str = Field("", max_length=1200)
+
+
+class Add(Audience, Item):
+    artifact: str = ""
+    sourceType: Literal["Memory", "File", "Imported", "Webpage"] = "Memory"
+    url: str = ""
+
+
+def add(ctx, p, *, job=None, address=""):
+    check_audience(ctx, p)
+    valid(p.area in AREAS, "Choose a Brain area.")
+    text, title = p.text, p.title
+    notice = ""
+    inferred = bool(job) or p.sourceType in ("Imported", "Webpage", "File")
+    if p.sourceType == "File":
+        item = ctx.get(p.artifact, "artifact", own=True)
+        valid(item["uploaded"] and item["scope"] == p.scope and item["room"] == p.room
+              and item["agent"] == p.agent, "The document and memory must have the same audience.")
+        text = text or item["text"]
+        title = title or item["name"]
+        notice = item["notice"]
+    else:
+        valid(not p.artifact and bool(text.strip()), "Write something for the Brain.")
+    valid((not address and p.sourceType != "Webpage") or
+          (address and p.sourceType == "Webpage"), "Use the webpage importer for URLs.")
+    title = title or text.splitlines()[0][:90]
+    source = ctx.create("source", dict(title=title, type=p.sourceType, url=address,
+                                       original=text, artifact=p.artifact, room=p.room, agent=p.agent,
+                                       job=job["id"] if job else "", notice=notice, enabled=True), p.scope)
+    return ctx.create("knowledge", dict(source=source["id"], area=p.area, slot=p.slot, title=title,
+                                        text=text, description=p.description, room=p.room, agent=p.agent,
+                                        inferred=inferred, state="pending" if inferred else "approved",
+                                        reviewed=0, reviewer=""), p.scope)
+
+
+@action("brain.add", Add)
+def create(ctx, p):
+    valid(not p.url and p.sourceType != "Webpage", "Use the webpage importer.")
+    return add(ctx, p)
+
+
+class Batch(Audience):
+    memories: list[str] = Field(min_length=1, max_length=100)
+    area: str = "Learnings"
+
+
+@action("brain.import", Batch)
+def bulk(ctx, p):
+    check_audience(ctx, p)
+    known = {i["text"].strip().casefold() for i in ctx.all("knowledge") if i["scope"] == p.scope
+             and i["room"] == p.room and i["agent"] == p.agent}
+    ids = []
+    for content in p.memories:
+        text = content.strip()
+        if not text or text.casefold() in known:
+            continue
+        item = add(ctx, Add(area=p.area, text=text, scope=p.scope, room=p.room, agent=p.agent,
+                            sourceType="Imported"))
+        known.add(text.casefold())
+        ids.append(item["id"])
+    return dict(created=ids, skipped=len(p.memories) - len(ids))
+
+
+class Review(Edit):
+    decision: Literal["approved", "rejected"]
+
+
+def reviewer(ctx, p):
+    record = ctx.get(p.id, "knowledge", version=p.version)
+    require(record["owner"] == ctx.actor or (record["scope"] == "workspace" and ctx.admin) or
+            (record["room"] and ctx.get(record["room"], "room")["owner"] == ctx.actor))
+    return record
+
+
+@action("brain.review", Review)
+def review(ctx, p):
+    item = reviewer(ctx, p)
+    valid(item["state"] != p.decision, "This knowledge was already reviewed.")
+    valid(p.decision == "rejected" or item["text"].strip(), "Add a description of the file first.")
+    item.update(state=p.decision, reviewed=now(), reviewer=ctx.actor)
+    return ctx.save(item, history=True)
+
+
+class Update(Edit, Item):
+    pass
+
+
+@action("brain.edit", Update)
+def edit(ctx, p):
+    item = reviewer(ctx, p)
+    valid(p.area in AREAS and p.text.strip(), "Choose an area and enter the knowledge.")
+    item.update(p.model_dump(exclude={"id", "version"}))
+    if item["inferred"]:
+        item.update(state="pending", reviewed=0, reviewer="")
+    if not item["title"]:
+        item["title"] = p.text.splitlines()[0][:90]
+    return ctx.save(item, history=True)
+
+
+class Switch(Edit):
+    enabled: bool
+
+
+@action("source.toggle", Switch)
+def enable(ctx, p):
+    src = ctx.get(p.id, "source", own=True, version=p.version)
+    src["enabled"] = p.enabled
+    return ctx.save(src, history=True)
+
+
+@action("source.delete", Edit)
+def remove(ctx, p):
+    src = ctx.get(p.id, "source", own=True, version=p.version)
+    for item in ctx.all("knowledge"):
+        if item["source"] == p.id:
+            ctx.remove(item)
+    ctx.remove(src)
+
+
+@action("brain.delete", Edit)
+def delete(ctx, p):
+    item = ctx.get(p.id, "knowledge", own=True, version=p.version)
+    src = ctx.get(item["source"], "source", own=True)
+    ctx.remove(item)
+    if not any(i["source"] == src["id"] for i in ctx.all("knowledge")):
+        ctx.remove(src)
+
+
+def permitted(ctx, item, agent, room):
+    """Never leak personal facts into a shared room or one agent's notes to a sibling."""
+    if item["state"] != "approved" or (item["agent"] and item["agent"] != agent):
+        return False
+    if item["room"] and (not room or item["room"] != room["id"]):
+        return False
+    if room and room["shared"] and item["scope"] == "private":
+        return False
+    source = ctx.get(item["source"], "source")
+    return source["enabled"] and bool(item["text"])
+
+
+STOP = set("to do a an for on that of the is are or this please find it in my i and how who we our "
+           "me about what know can from tell where with at be why when would you which any show "
+           "research write draft create prepare information list search brief".split())
+
+
+def words(text):
+    return {token for token in re.findall(r"\w+", text.casefold()) if token not in STOP and len(token) > 1}
+
+
+def search(ctx, query, agent="", room=None, limit=6):
+    terms = words(query)
+    found = []
+    for item in ctx.all("knowledge"):
+        if not permitted(ctx, item, agent, room):
+            continue
+        heading = " ".join(item[k] for k in ("title", "description", "area", "slot"))
+        # Prefer matches in headings, then the best matching extract.
+        boost = len(terms & words(heading)) * 2
+        pieces = re.split(r"(?<=[.!?])\s+|\n+", item["text"])
+        scored = [(len(terms & words(line)), -i, line) for i, line in enumerate(pieces) if line.strip()]
+        best = max(scored, default=(0, 0, ""))
+        score = best[0] + boost
+        if not terms or score:
+            snippet = "\n".join(pieces[-best[1]:-best[1]+3])[:1200]
+            found.append((score, item["updated"], dict(id=item["id"], version=item["version"],
+                         source=item["source"], title=item["title"], excerpt=snippet)))
+    return [r[2] for r in sorted(found, key=lambda r: r[:2], reverse=True)[:limit]]
