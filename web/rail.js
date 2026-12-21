@@ -1,8 +1,9 @@
+import './resize.js'
 import {browser} from './reader.js'
 import {skillRail} from './skills.js'
-import {s,all,get,mine,needsAction,agents,current,action,refresh,mainThread,draft,draw,preference,navigate,path} from './state.js'
+import {s,all,get,mine,needsAction,agents,current,action,refresh,mainThread,draft,draw,navigate,path} from './state.js'
 import {api} from './api.js'
-import {$,$$,on,h,ib,button,menu,row,dialog,dismiss,field,area,footer,date,disabled,rev,guard,toast,relative,selected,empty,confirmAction,clamp,fields,segment} from './ui.js'
+import {$,$$,on,h,ib,button,menu,row,dialog,dismiss,field,area,footer,date,disabled,rev,guard,toast,relative,selected,empty,confirmAction,fields,segment} from './ui.js'
 import {icon,face} from './icons.js'
 import {targetAgent,messages,composer,focusComposer} from './conversation.js'
 
@@ -11,7 +12,7 @@ const lowerTools={Schedules:'Repeat',Memory:'Brain',Skills:'WandSparkles',Apps:'
 const footTools={Usage:'Gauge','Agent settings':'SlidersHorizontal'}
 const glyphs={...topTools,...lowerTools,...footTools}
 let changed=0, checkSequence=0
-const dynamicPanels=new Set(['Drafts','Memory','Skills','Apps','Files','Schedules','Usage'])
+const dynamicPanels=new Set(['Computer','Drafts','Memory','Skills','Apps','Files','Schedules','Usage'])
 function toolButtons(list){
   return Object.keys(list).map(label=>ib(glyphs[label],label,'panel',label,'tool'+selected(s.rail===label),20,
     `aria-pressed="${s.rail===label}"`)).join('')
@@ -21,30 +22,29 @@ export function rail(target,thread) {
   if (!a || !thread) return ''
   const key=s.rail==='Browser'?'browserWidth':'panelWidth'
   const body=s.rail?`<aside class="panel ${s.rail==='Browser'?'browser-panel':''}" aria-label="${s.rail}" style="--width:${s.ws.member[key]}px">
-    <div class="resize-panel" data-resize="${key}" tabindex="0" role="separator" aria-label="Resize panel" aria-orientation="vertical" aria-valuemin="280" aria-valuemax="1200" aria-valuenow="${s.ws.member[key]}"></div>
+    <div class="resize-panel" data-focus="resize-${key}" data-resize="${key}" tabindex="0" role="separator" aria-label="Resize panel" aria-orientation="vertical" aria-valuemin="280" aria-valuemax="1200" aria-valuenow="${s.ws.member[key]}"></div>
     <div class="panel-heading">${s.rail==='Browser'?button(icon('ChevronLeft',14)+'Back to chat'+(all('job').some(j=>j.thread===thread.id && needsAction(j))?' ('+all('job').filter(j=>j.thread===thread.id && needsAction(j)).length+')':''),'panel','','back-chat quiet'):''}<h3>${s.rail}</h3>${ib('X','Close panel','panel','')}</div>
-    <div class="panel-body ${performance.now()-changed<150?'entering':''}" data-scroll="panel-${s.rail}-${s.pane||''}">${panelBody(target,thread,a)}</div></aside>`:''
+    <div data-panel-target="${h(target.id)}" data-panel-thread="${h(thread.id)}" class="panel-body ${performance.now()-changed<150?'entering':''}" data-scroll="panel-${s.rail}-${s.pane||''}">${panelBody(target,thread,a)}</div></aside>`:''
   return body+`<nav class="tool-rail" aria-label="Agent tools">
     ${button(face(a,18),'panel','Agent','tool'+selected(s.rail==='Agent'),`data-tip="Agent" aria-label="Agent" aria-pressed="${s.rail==='Agent'}"`)}
     <hr>${toolButtons(topTools)}<hr>${toolButtons(lowerTools)}
     <div class="fill"></div>${toolButtons(footTools)}</nav>`
 }
-export function openPanel(panel,sub=null) {
+export function openPanel(panel,sub=null,loading=false) {
   if(panel) s.previousPanel=panel
   s.rail=panel
   s.pane=sub
-  s.panelCheck=null
+  s.panelCheck=loading?{loading:true}:null
   checkSequence++
   changed=performance.now()
   draw()
 }
 async function inspectPanel(panel){
-  openPanel(panel)
-  if(!dynamicPanels.has(panel))return
+  const check=dynamicPanels.has(panel)
+  openPanel(panel,null,check)
+  if(!check)return
   const sequence=checkSequence, wid=s.ws.id, id=s.id
   const stillOpen=()=>sequence===checkSequence && s.ws?.id===wid && s.id===id && s.rail===panel
-  s.panelCheck={loading:true}
-  draw()
   try {
     const info=await api(path()+'/revision?panel='+encodeURIComponent(panel))
     if(!stillOpen())return
@@ -53,7 +53,15 @@ async function inspectPanel(panel){
   } catch (error) {
     if(stillOpen())s.panelCheck={error:error.message}
   }
-  if(stillOpen())draw()
+  if(!stillOpen())return
+  // The content has arrived. Preserve the separator, animation, scroll owner
+  // and any in-progress interaction elsewhere in the workspace.
+  const body=$('.panel-body[data-panel-target]')
+  if(!body)return
+  const target=get(body.dataset.panelTarget), thread=get(body.dataset.panelThread)
+  const agent=target && targetAgent(target)
+  if(!agent || !thread)return draw()
+  body.innerHTML=panelBody(target,thread,agent)
 }
 on('panel',panel=>inspectPanel(s.rail===panel?'':panel))
 on('retry-panel',()=>inspectPanel(s.rail))
@@ -300,30 +308,7 @@ on('model',key=>{
   input.oninput=display
   display()
 })
-function resize(el,value,save=false) {
-  const name=el.dataset.resize
-  const n=clamp(value, +el.ariaValueMin || Number(el.getAttribute('aria-valuemin')), +el.ariaValueMax || Number(el.getAttribute('aria-valuemax')))
-  el.parentElement.style.setProperty(name==='listWidth'?'--list':'--width',n+'px')
-  el.setAttribute('aria-valuenow',n)
-  if(save) return guard(preference)('member',{[name]:n})
-}
-document.addEventListener('pointerdown',e=>{
-  const el=e.target.closest('[data-resize]')
-  if(!el || e.button!==0) return
-  const factor=el.dataset.resize==='listWidth'?1:-1
-  const initial=s.ws.member[el.dataset.resize], point=e.clientX
-  el.setPointerCapture(e.pointerId)
-  const delta=ev=>Math.round(initial+factor*(ev.clientX-point))
-  el.onpointermove=ev=>resize(el,delta(ev))
-  el.onpointerup=ev=>{el.onpointermove=null;resize(el,delta(ev),true)}
-  el.onpointercancel=()=>{el.onpointermove=null;resize(el,initial)}
-})
 document.addEventListener('keydown',e=>{
-  const el=e.target.closest('[data-resize]')
-  if(el && ['ArrowLeft','ArrowRight'].includes(e.key)) {
-    e.preventDefault()
-    resize(el, s.ws.member[el.dataset.resize]+(e.key==='ArrowRight'?16:-16)*(el.dataset.resize==='listWidth'?1:-1),true)
-  }
   if(e.key==='Escape' && s.rail && !e.defaultPrevented && !$('#dialog[open]') && !s.float && !s.notch) {
     const prior=s.rail
     openPanel('')

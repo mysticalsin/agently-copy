@@ -21,7 +21,7 @@ class Geometry(BrowserCase):
     def box(self, selector, expected, tolerance=1):
         el = self.p.locator(selector).first
         expect(el).to_be_visible()
-        rect = el.bounding_box()
+        rect = el.evaluate("node => node.getBoundingClientRect().toJSON()")
         for field, target in zip(("x", "y", "width", "height"), expected):
             if target is not None:
                 self.assertAlmostEqual(rect[field], target, delta=tolerance, msg=f"{selector} {field}: {rect}")
@@ -65,6 +65,7 @@ class Geometry(BrowserCase):
             self.box(f'[data-widget="{title}"]', geometry, 1.5)
         self.click("Settings")
         self.click("Appearance")
+        expect(self.p.locator(".looks")).to_be_visible()
         self.box(".settings-page", (668, 40, 680, None))
         self.box(".settings-menu .search-field", (50, 52, 234, 36))
         self.box(".looks .setting-box", (668, 232, 680, 182))

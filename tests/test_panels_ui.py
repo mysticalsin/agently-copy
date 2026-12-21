@@ -40,6 +40,30 @@ class Panels(BrowserCase):
         self.click("Connect an app")
         expect(p.locator(".app-card").first).to_be_visible()
 
+    def test_spinner_only_replaces_body_and_late_failure_stays_on_its_panel(self):
+        self.seed()
+        p = self.p
+        held = []
+        p.route("**/revision?panel=Files", lambda route: held.append(route), times=1)
+        self.click("Files")
+        expect(p.get_by_role("status", name="Loading Files")).to_be_visible()
+        p.locator(".composer textarea").fill("unfinished note")
+        p.locator(".panel").evaluate("el => window.lastPanel = el")
+        self.assertEqual(len(held), 1)
+        held.pop().continue_()
+        expect(p.locator(".panel")).to_contain_text("No files yet")
+        self.assertTrue(p.locator(".panel").evaluate("el => window.lastPanel === el"))
+        expect(p.locator(".composer textarea")).to_be_focused()
+        expect(p.locator(".composer textarea")).to_have_value("unfinished note")
+        p.route("**/revision?panel=Computer", lambda route: held.append(route), times=1)
+        self.click("Computer")
+        expect(p.get_by_role("status", name="Loading Computer")).to_be_visible()
+        self.panel("Files")
+        with p.expect_event("requestfailed", lambda r: r.url.endswith("revision?panel=Computer")):
+            held.pop().abort()
+        expect(p.locator(".panel")).to_contain_text("No files yet")
+        expect(p.locator(".panel")).not_to_contain_text("Couldn’t refresh")
+
     def test_rail_model_permission_and_memory_scope(self):
         self.seed()
         p = self.p
@@ -108,6 +132,40 @@ class Panels(BrowserCase):
         expect(p.locator(".roster")).to_have_count(0)
         p.keyboard.press("Control+\\")
         expect(p.locator(".roster")).to_be_visible()
+
+    def test_key_repeat_during_save_and_drag_during_poll(self):
+        self.seed()
+        p = self.p
+        self.panel("Memory")
+        sep = p.get_by_role("separator", name="Resize panel")
+        held = []
+        p.route("**/action/settings", lambda route: held.append(route), times=1)
+        sep.focus()
+        for _ in range(5):
+            p.keyboard.press("ArrowLeft")
+        expect(sep).to_have_attribute("aria-valuenow", "461")
+        self.assertEqual(len(held), 1)
+        with p.expect_response(lambda r: r.url.endswith("/action/settings")
+                               and r.request.post_data_json["values"]["panelWidth"] == 461 and r.ok):
+            held[0].continue_()
+        expect(sep).to_have_attribute("aria-busy", "false")
+        expect(sep).to_be_focused()
+        left = p.get_by_role("separator", name="Resize sidebar")
+        box = left.bounding_box()
+        x, y = box["x"]+2, box["y"]+100
+        p.mouse.move(x, y)
+        p.mouse.down()
+        p.mouse.move(x+25, y)
+        self.server.act(self.wid, "agent.hire", name="Reader", purpose="Read notes.")
+        expect(p.locator(".roster-row")).to_contain_text("Reader")
+        expect(left).to_have_attribute("aria-valuenow", "273")
+        p.mouse.move(x+50, y)
+        with p.expect_response(lambda r: r.url.endswith("/action/settings") and r.ok):
+            p.mouse.up()
+        p.reload()
+        expect(left).to_have_attribute("aria-valuenow", "298")
+        self.panel("Memory")
+        expect(sep).to_have_attribute("aria-valuenow", "461")
 
     def test_dock_alignment_and_drag_on_both_edges(self):
         self.seed("canvas", dock=True)
