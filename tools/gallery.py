@@ -603,6 +603,20 @@ class Studio:
                 expect(field).to_have_value("/draft First article")
                 self.shot("U-hire-ready", "Company writer first task in the editable composer")
         assert not self.items("job")
+        for index in range(5):
+            self.act("agent.hire", name=f"Guide {index + 1}", purpose="Plan a hike.")
+        self.click("Agents", ".nav-rail")
+        p.locator(".lead-card").click()
+        expect(p.locator(".roster-row")).to_have_count(7)
+        for other in p.locator(".roster-row").all():
+            other.click(modifiers=["Control"])
+        expect(p.locator(".conversation")).to_have_count(8)
+        offered = p.get_by_role("button", name="Try a first task")
+        expect(offered).to_have_count(2)
+        self.shot("U-hire-panes", "First tasks collapse in split chats to preserve each agent introduction")
+        offered.first.press("Space")
+        expect(offered.first).to_have_attribute("aria-expanded", "true")
+        self.shot("U-hire-open", "A single first-task offer expanded by keyboard")
 
     def catalogs(self):
         p = self.p

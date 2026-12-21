@@ -94,8 +94,8 @@ class Panes(BrowserCase):
                         agents=[i["id"] for i in self.entries("agent")])
         for n in range(4):
             self.server.act(self.wid, "agent.hire", name=f"Guide {n}", purpose="Prepare a trail plan.")
-        # The marketplace can add a setup card. Complete setup separately so
-        # that the intro is the most recent item in each test conversation.
+        # Leave the first-job offer on both agents after setup. Their introductions
+        # and the entire composer must still fit when all eight panes are open.
         for item in self.entries("agent"):
             for stage in ("apps", "schedule", "checks"):
                 if item.get("setup") == stage:
@@ -112,3 +112,19 @@ class Panes(BrowserCase):
             self.assertGreaterEqual(face["y"], bounds["y"] - 1)
             self.assertLessEqual(face["y"] + face["height"], bounds["y"] + bounds["height"] + 1)
             self.assertTrue(pane.locator(".composer").evaluate("el => el.scrollWidth <= el.clientWidth + 1"))
+
+        held = self.panes.filter(has=p.locator(".first-job"))
+        expect(held).to_have_count(2)
+        prompt = held.first.get_by_role("button", name="Try a first task")
+        expect(prompt).to_have_attribute("aria-expanded", "false")
+        prompt.press("Space")
+        expect(prompt).to_have_attribute("aria-expanded", "true")
+        expect(prompt).to_be_focused()
+        expect(held.nth(1).get_by_role("button", name="Try a first task")).to_have_attribute("aria-expanded", "false")
+        held.first.get_by_role("button", name="Use prompt").press("Enter")
+        expect(held.first.locator("textarea")).to_be_focused()
+        expect(held.first.locator("textarea")).not_to_have_value("")
+        expect(held.nth(1).locator("textarea")).to_have_value("")
+        prompt.press("Enter")
+        expect(prompt).to_have_attribute("aria-expanded", "false")
+        expect(held.first.locator("textarea")).not_to_have_value("")

@@ -1,4 +1,5 @@
-import {mainThread,draft,s,get,action,mine} from './state.js'
+import {icon} from './icons.js'
+import {mainThread,draft,s,get,action,mine,draw} from './state.js'
 import {$,h,on,button,rev,toast,announce} from './ui.js'
 
 // Suggestions are original starting points for the available local tools.
@@ -64,8 +65,14 @@ export function firstJobCard(agent){
   const job=starter(agent)
   if(!job)return ''
   const {thread,spec,request,detail}=job
-  return `<section class="request first-job" aria-label="First task">
-    <div class="line"><h3>Try a first task</h3>${button('Dismiss','dismiss-first-job',thread.id,'quiet')}</div>
+  const split=s.extra.length>0
+  const expanded=!split||!!s.filters.firstJobOpen?.[thread.id]
+  const title=split?button('Try a first task'+icon(expanded?'ChevronUp':'ChevronDown',14),
+    'toggle-first-job',thread.id,'quiet',`aria-expanded="${expanded}" aria-controls="first-${thread.id}"`):
+    '<h3>Try a first task</h3>'
+  return `<section class="request first-job ${split?'condensed':''}" aria-label="First task">
+    <div class="line">${title}${button('Dismiss','dismiss-first-job',thread.id,'quiet')}</div>
+    <div class="first-job-body" id="first-${thread.id}" ${expanded?'':'hidden'}>
     ${spec.apps.length?`<p>Disconnected · ${spec.apps.map(h).join(', ')}. You can work with local data.</p>`:''}
     <p>${h(detail)}</p>
     ${commandDetails(request)}
@@ -73,8 +80,16 @@ export function firstJobCard(agent){
       `<details><summary>Ledger columns</summary><p>id, date, type, status, amount, currency, account, category</p>
         <p>Use a unique ID and YYYY-MM-DD for each payment, payout or refund. Set status to settled, pending or failed.</p></details>`:''}
     <div class="line"><code>${h(request)}</code>${button('Use prompt','first-job',agent.id,'btn')}</div>
+    </div>
   </section>`
 }
+
+on('toggle-first-job',thread=>{
+  s.filters.firstJobOpen||={}
+  s.filters.firstJobOpen[thread]=!s.filters.firstJobOpen[thread]
+  draw()
+  $(`[data-cmd="toggle-first-job"][data-key="${thread}"]`)?.scrollIntoView({block:'nearest'})
+})
 
 export function offerFirstJob(id,automatic=true){
   const job=starter(get(id))

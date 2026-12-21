@@ -363,3 +363,5 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-invoice-skips | [Excluded invoice rows with reasons and source positions](examples/U-invoice-skips.png) | Local only | [CollectInvoices](PARITY.md#collectinvoices) |
 | U-reminder-review | [A single reminder awaiting a local save decision in Drafts](examples/U-reminder-review.png) | Local only | [CollectInvoices](PARITY.md#collectinvoices) |
 | U-dispute | [A later dispute withdraws the waiting reminder without saving or sending](examples/U-dispute.png) | Local only | [CollectInvoices](PARITY.md#collectinvoices) |
+| U-hire-panes | [First tasks collapse in split chats to preserve each agent introduction](examples/U-hire-panes.png) | Local only | [StartDraft](PARITY.md#startdraft) |
+| U-hire-open | [A single first-task offer expanded by keyboard](examples/U-hire-open.png) | Local only | [StartDraft](PARITY.md#startdraft) |

@@ -97,7 +97,7 @@ FEATURES = {
     "AllTeams": "M-teams",
     "Hire": "M-agents M-specialists",
     "HireSteps": "U-hire-providers U-hire-timing U-hire-checks",
-    "StartDraft": "U-hire-missing U-hire-ready",
+    "StartDraft": "U-hire-missing U-hire-ready U-hire-panes U-hire-open",
     "MonthClose": "U-book-close",
     "CollectInvoices": "U-invoices U-invoice-skips U-reminder-review U-dispute",
     "WeekReport": "U-weekly U-weekly-receipt",
