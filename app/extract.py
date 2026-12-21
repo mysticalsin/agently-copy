@@ -7,6 +7,7 @@ from zipfile import ZipFile
 import re
 
 from .store import valid
+from .office import office_rows
 
 MB = 1_000_000
 TEXT_LIMIT = 250_000
@@ -61,43 +62,10 @@ def read_image(data):
         return Image.MIME[im.format]
 
 
-def office_rows(data, ext):
-    """Extract plain visible text without following document references."""
-    from lxml import etree
-    parser = etree.XMLParser(resolve_entities=False, no_network=True, load_dtd=False)
-    with ZipFile(BytesIO(data)) as archive:
-        valid(len(archive.infolist()) <= 3000 and
-              sum(i.file_size for i in archive.infolist()) <= 75 * MB, "This document is too large.")
-        pattern = {"docx": r"word/document.xml", "pptx": r"ppt/slides/slide\d+.xml",
-                   "xlsx": r"xl/worksheets/sheet\d+.xml", "odt": "content.xml"}[ext]
-        names = [n for n in archive.namelist() if re.fullmatch(pattern, n)]
-        strings = []
-        if ext == "xlsx" and "xl/sharedStrings.xml" in archive.namelist():
-            source = etree.fromstring(archive.read("xl/sharedStrings.xml"), parser)
-            strings = ["".join(si.itertext()) for si in source.findall("{*}si")]
-        for name in sorted(names, key=lambda x: (len(x), x)):
-            root = etree.fromstring(archive.read(name), parser)
-            if ext == "xlsx":
-                for row in root.iter("{*}row"):
-                    cells = []
-                    for cell in row.findall("{*}c"):
-                        value = cell.findtext("{*}v", "")
-                        if cell.get("t") == "s":
-                            value = strings[int(value)]
-                        if cell.get("t") == "inlineStr":
-                            value = "".join(cell.itertext())
-                        cells.append(value)
-                    yield "\t".join(cells)
-            else:
-                for para in root.iter("{*}p"):
-                    if ext == "odt":
-                        yield "".join(para.itertext())
-                    else:
-                        yield "".join(node.text or "" for node in para.iter("{*}t"))
-
-
 def extract_document(data, ext):
     if ext == "pdf":
+        if not data.startswith(b"%PDF-"):
+            return
         from pypdf import PdfReader
         reader = PdfReader(BytesIO(data))
         if reader.is_encrypted:
@@ -118,7 +86,7 @@ def inspect(name, data, purpose):
     if ext in IMAGE:
         limit = min(limit, {"chat": 5, "brain": 3.75, "library": 50}[purpose] * MB)
     valid(0 < len(data) <= limit, f"Choose a nonempty file up to {limit / MB:g} MB.")
-    result = dict(text="", notice="", mime="application/octet-stream", size=len(data))
+    result = dict(text="", notice="", fileFormat=ext, mime="application/octet-stream", size=len(data))
     if ext in IMAGE:
         try:
             mime = read_image(data)

@@ -7,6 +7,7 @@ import {icon} from './icons.js'
 import {makerName,fileIcons,libraryFiles} from './artifacts.js'
 import {prose,focusComposer} from './conversation.js'
 import {$,$$,h,ib,on,button,fire,field,checkbox,area,rev,date,clock,row,menu,dialog,dismiss,footer,confirmAction,disabled,guard,toast} from './ui.js'
+import {hasPreview,activateDocument} from './document-view.js'
 import {renderPage,activatePage,pageHelp} from './pages.js'
 
 function sequence(f) {
@@ -20,6 +21,7 @@ function sequence(f) {
   return [f]
 }
 function previewBody(f) {
+  if(hasPreview(f))return '<section class="formatted-document" aria-label="Document preview"></section>'
   const src=resource(s.ws.id,f.id)
   switch(f.type){
     case 'Images': return `<img class="file-image" src="${src}" alt="${h(f.name)}">`
@@ -77,6 +79,7 @@ function renderPreview(f){
     media.onerror=()=>{$('.playback-warning',box).hidden=false}
     if(media.error) media.onerror()
   }
+  activateDocument(box,f)
   activatePage(box)
 }
 on('preview',key=>readRecord(key,renderPreview))
@@ -89,7 +92,10 @@ afterDraw(()=>{
     toast('This file is no longer available.',true)
   } else if(+viewer.dataset.ver!==item.version){
     const tools=$('.file-tools')
-    if(tools) tools.outerHTML=`<div class="flex">This file has changed. ${button('Reload','preview',item.id,'btn')}</div>`
+    if(tools){
+      viewer.querySelector('.formatted-document')?.replaceChildren('Reopen this file to view its latest version.')
+      tools.outerHTML=`<div class="flex">This file has changed. ${button('Reload','preview',item.id,'btn')}</div>`
+    }
   }
 })
 document.addEventListener('keydown',event=>{

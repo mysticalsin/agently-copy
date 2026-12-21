@@ -131,6 +131,42 @@ class Studio:
         print(key, note, flush=True)
         self.captures.append((key, note))
 
+    def documents(self):
+        from tests.sample_documents import upload
+        p = self.p
+        self.navigate("artifacts", ".file-filter")
+        self.click("More")
+        p.get_by_role("menuitem", name="Upload files…").click()
+        p.locator("dialog input[type=file]").set_input_files([
+            upload(name) for name in ("Field notes.pdf", "Trail counts.xlsx", "Walking group.docx", "Routes.pptx")
+        ])
+        p.locator("dialog [type=submit]").click()
+        expect(p.locator(".file-open")).to_have_count(4)
+        self.shot("U-documents", "Uploaded office files in the library")
+        p.locator(".file-open").filter(has_text="Field notes").click()
+        p.locator(".pdf-view img").evaluate("el=>el.decode()")
+        self.shot("U-pdf", "Local PDF reader with zoom, text and page controls")
+        self.esc()
+        p.locator(".file-open").filter(has_text="Trail counts").click()
+        p.wait_for_selector(".sheet-grid")
+        self.shot("U-grid", "Visible Excel sheets and inert formulas")
+        p.locator(".grid-filter input").fill("Pine")
+        self.shot("U-grid-filter", "Filter the displayed rows")
+        self.click("Close", "dialog")
+        p.locator(".file-open").filter(has_text="Walking group").click()
+        p.wait_for_selector(".word-table")
+        self.shot("U-word", "Word headings, lists and table")
+        self.esc()
+        p.locator(".file-open").filter(has_text="Routes").click()
+        p.wait_for_selector(".deck-slide")
+        self.shot("U-deck", "Reader for a PowerPoint title slide")
+        self.click("Next slide")
+        p.wait_for_selector(".deck-slide.placed")
+        self.shot("U-placed", "Read the text boxes in their slide positions")
+        self.click("Next slide")
+        p.locator(".deck-notes summary").click()
+        self.shot("U-speaker", "Deck tables and speaker notes")
+
     def find_agents(self):
         from app import discovery
         def conversations(text, count=3):
@@ -1086,7 +1122,7 @@ class Studio:
 
 
 SCENES = ("reference", "catalogs", "creation", "panels", "loading", "agent_settings", "settings",
-          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "attention", "schedules", "review", "corrections", "note_chat", "page_chat", "web_sources", "onboarding", "find_agents")
+          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "attention", "schedules", "review", "corrections", "note_chat", "page_chat", "web_sources", "onboarding", "find_agents", "documents")
 
 
 def index(captures):

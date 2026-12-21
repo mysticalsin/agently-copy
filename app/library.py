@@ -142,6 +142,8 @@ def copy(ctx, p):
     if item["uploaded"]:
         data = ctx.one("SELECT content FROM binaries WHERE entry=?", item["id"])["content"]
         details = {k: item[k] for k in ("text", "type", "mime", "size", "notice")}
+        if item.get("fileFormat"):
+            details["fileFormat"] = item["fileFormat"]
         return store_upload(ctx, p, p.name, data, details)
     return author(ctx, Page(name=p.name, text=item["text"], type=item["type"],
                             room=p.room, scope=p.scope, agent=p.agent))

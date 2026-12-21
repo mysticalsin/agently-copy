@@ -43,3 +43,23 @@ python3 -m unittest tests.test_page_edits tests.test_page_chat_ui tests.test_fil
 ```
 
 The browser checks cover page creation, opening the original request, resizing, proposed edits, server restart, applying the change, Undo, restore, failed reads, slides, stale decisions and a second local principal losing access. Provider tests inject a function at the model boundary. No external service or model is contacted.
+
+## Read an uploaded file
+
+Open Artifacts → More → Upload files. Use the left and right arrow keys to switch files when the focus is outside a text field. Inside a document use Page Up and Page Down or the previous and next controls. Text shows the saved extraction if there is one. Download retrieves the original bytes. A rename preserves the detected format on new uploads.
+
+| Upload | What you can read locally |
+| --- | --- |
+| [PDF](examples/U-pdf.png) | Individual pages, zoom and selectable extracted text. The raster has no links, active scripts, forms or annotation controls. A Pages archive needs an embedded PDF preview. |
+| [XLSX](examples/U-grid.png), CSV and TSV | Read-only grid, visible sheet navigation, [row filtering](examples/U-grid-filter.png) and literal formula text. Hidden sheet, row and column flags in the workbook are respected. Formatting, recalculation and charts are unavailable. Filtering applies to displayed rows only. |
+| [DOCX](examples/U-word.png) | Paragraphs, selected heading, list and quote styles and tables. Text layout is approximate. |
+| [PPTX](examples/U-deck.png) | Slide order, [text boxes](examples/U-placed.png), [tables and speaker notes](examples/U-speaker.png). Tables and inherited text positions use a stacked layout. Hidden slides appear as a count and a notice only. No animations, theme, drawings or images. |
+| Other files | Browser media players for supported codecs, inert UTF-8 text, simple ODT extraction or download. Convert older binary Office files before import. |
+
+A reader checks access and revision again after formatting. It never executes a document, follows a document link or requests remote typefaces. Treat unknown files with care, especially when you download an original and open it elsewhere. A local helper uses pypdfium2 and Pillow to rasterize one page in memory under a timeout. A subprocess with resource limits is **not a sandbox**. Use only trusted documents. XML support uses lxml. Failure to open a format leaves the original available.
+
+Grid limits are 2,000 rows, 64 columns, 16,000 displayed cells, 2,000 characters per cell and 250,000 characters in total. The reader can shorten very long text or tables. Extraction and preview limits differ. Previews of an already imported file do not recalculate the text that was saved when it first entered the library. Brain imports still require review. Screen designs here are local choices, since the supplied captures show the library filters and empty views.
+
+```sh
+python3 -m unittest tests.test_document_preview tests.test_document_preview_ui tests.test_library
+```

@@ -234,3 +234,11 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-find-hired | [Open hired agents and review remaining suggestions](examples/U-find-hired.png) | Local only | [FindHire](PARITY.md#findhire) |
 | U-find-reminder | [Linus suggests one remaining team after a week](examples/U-find-reminder.png) | Local only | [FindAgain](PARITY.md#findagain) |
 | U-find-team | [Review a private room and disconnected apps](examples/U-find-team.png) | Local only | [FindReview](PARITY.md#findreview) |
+| U-documents | [Uploaded office files in the library](examples/U-documents.png) | Local only | [PreviewFile](PARITY.md#previewfile) |
+| U-pdf | [Local PDF reader with zoom, text and page controls](examples/U-pdf.png) | Local only | [PreviewPDF](PARITY.md#previewpdf) |
+| U-grid | [Visible Excel sheets and inert formulas](examples/U-grid.png) | Local only | [PreviewGrid](PARITY.md#previewgrid) |
+| U-grid-filter | [Filter the displayed rows](examples/U-grid-filter.png) | Local only | [PreviewGrid](PARITY.md#previewgrid) |
+| U-word | [Word headings, lists and table](examples/U-word.png) | Local only | [PreviewWord](PARITY.md#previewword) |
+| U-deck | [Reader for a PowerPoint title slide](examples/U-deck.png) | Local only | [PreviewDeck](PARITY.md#previewdeck) |
+| U-placed | [Read the text boxes in their slide positions](examples/U-placed.png) | Local only | [PreviewDeck](PARITY.md#previewdeck) |
+| U-speaker | [Deck tables and speaker notes](examples/U-speaker.png) | Local only | [DeckNotes](PARITY.md#decknotes) |

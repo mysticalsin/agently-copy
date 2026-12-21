@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import Field, ValidationError
 
-from . import (agent_imports, agents, brain, discovery, exports, first_run, library, local_tools, mail, model_status, note_checks, org, outside, rooms,
+from . import (agent_imports, agents, brain, discovery, exports, first_run, library, local_tools, mail, model_status, note_checks, org, outside, previews, rooms,
                schedule_log, schedules, settings, shared_brain, tool_protocol, updates, web, workspaces)
 from .actions import Edit, Input, execute
 from .catalog import CATALOG
@@ -306,6 +306,20 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
             record = ctx.get(key, "artifact")
             name, mime, raw = library.export(ctx, record, fmt)
             return binary_response(request, record, name, mime, raw, inline)
+
+    @app.get("/api/w/{wid}/preview/{key}")
+    def document_preview(wid: str, key: str, version: int, index: int = 0):
+        with store.connect(False) as db:
+            ctx = context(db, wid)
+            record = ctx.get(key, "artifact", version=version)
+            valid(record["uploaded"], "Choose an uploaded document.")
+            binary = ctx.one("SELECT content FROM binaries WHERE entry=?", key)
+            valid(binary, "The original file is unavailable.")
+        view = previews.preview(record, binary[0], index)
+        # Rendering can outlive a workspace or room membership change.
+        with store.connect(False) as db:
+            context(db, wid).get(key, "artifact", version=version)
+        return view
 
     @app.post("/api/w/{wid}/local-tools")
     def connect_tools(wid: str, p: local_tools.Connect):
