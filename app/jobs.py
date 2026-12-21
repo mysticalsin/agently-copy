@@ -1,7 +1,14 @@
 """Durable job state machine. Only the worker commits approved side effects."""
 
-from .actions import Edit, action
-from .store import require, now
+import re
+from typing import Literal
+
+from pydantic import Field
+
+from .actions import Edit, Input, Target, action
+from .agents import available
+from .extract import filename
+from .store import require, now, valid
 
 ACTIVE = ("queued", "running", "waiting")
 TERMINAL = ("completed", "failed", "cancelled", "denied")
@@ -32,3 +39,156 @@ def stop(ctx, p):
     # Terminal jobs are immutable. Retry always has another identity.
     require(p.version <= job["version"])
     return interrupt(ctx, job, "Stopped by you.")
+
+
+class Send(Input):
+    thread: str
+    prompt: str = Field(min_length=1, max_length=32000)
+    delegate: str = ""
+    attachments: list[str] = Field(default_factory=list, max_length=20)
+    skill: str = ""
+    handoff: str = ""
+
+
+def permission(original, agent, shared):
+    levels = ("Read only", "Ask me first", "Just do it")
+    return levels[min(levels.index(original["permission"]), levels.index(agent["permission"]),
+                      1 if shared else 2)]
+
+
+def participants(ctx, thread, p):
+    room = ctx.get(thread["room"], "room") if thread["room"] else None
+    sender = available(ctx, room["lead"] if room else thread["target"])
+    target = p.delegate
+    if p.prompt.startswith("@") and not target:
+        names = [a for a in ctx.all("agent") if not a["archived"] and
+                 (not room or a["id"] in room["agents"]) and
+                 re.match("@" + re.escape(a["name"]) + r"(?=[:,\s]|$)", p.prompt, re.I)]
+        valid(len(names) == 1, "Choose a unique recipient with Delegate.")
+        target = names[0]["id"]
+    agent = available(ctx, target) if target else sender
+    if sender["id"] != agent["id"]:
+        valid("Delegation" in sender["tools"], "Delegation is off for this agent.")
+    if room:
+        valid(agent["id"] in room["agents"], "Mention an agent in this room.")
+        valid(not room["shared"] or agent["scope"] == "workspace", "Private agent.")
+    return room, sender, agent
+
+
+def attachments(ctx, item, agent):
+    files = []
+    for key in item["attachments"]:
+        attachment = ctx.get(key, "artifact")
+        valid("Attachments" in agent["tools"], "Attachments are off for this agent.")
+        valid(not attachment["room"] or attachment["room"] == item["room"],
+              "That file belongs to another room.")
+        valid(not item["room"] or attachment["scope"] == "workspace" or
+              attachment["room"] == item["room"], "Add a room copy to share this file.")
+        valid(not attachment["agent"] or attachment["agent"] == agent["id"],
+              "Choose a file available to the recipient.")
+        valid(attachment["size"] <= (5 if attachment["type"] == "Images" else 10) * 1_000_000,
+              "Chat files are limited to 10 MB or 5 MB for images.")
+        if "fileVersions" in item:
+            valid(attachment["version"] == item["fileVersions"].get(key),
+                  "An attachment changed. Review the latest file and retry.")
+        files.append(attachment)
+    return files
+
+
+def submit(ctx, p, *, retry="", schedule=""):
+    thread = ctx.get(p.thread, "thread")
+    valid(not thread["closed"], "Reopen this chat before sending.")
+    room, sender, agent = participants(ctx, thread, p)
+    shared = bool(room and room["shared"])
+    model = thread["model"] or agent["model"]
+    valid(not p.skill or p.skill in agent["skills"], "Turn on this skill before using it.")
+    valid(len(set(p.attachments)) == len(p.attachments), "Remove duplicate files.")
+    count = ctx.one("SELECT count(*) FROM entries WHERE workspace=? AND owner=? AND kind='job' "
+                    "AND json_extract(data,'$.status')='queued'", ctx.wid, ctx.actor)[0]
+    valid(count < 20, "Your queue is full. Finish or stop a run before adding another.")
+    if p.handoff:
+        prior = ctx.get(p.handoff, "job")
+        valid(prior["thread"] == p.thread and prior["status"] == "completed",
+              "Choose a completed result in this chat.")
+        valid("Delegation" in sender["tools"], "Delegation is off for this agent.")
+    job = dict(thread=p.thread, room=thread["room"], agent=agent["id"], agentName=agent["name"],
+               prompt=p.prompt, skill=p.skill, attachments=p.attachments,
+               delegatedBy=sender["id"] if agent["id"] != sender["id"] else "",
+               model=model, location=agent["location"], effort=agent["effort"],
+               permission=permission(sender, agent, shared or agent["owner"] != ctx.actor),
+               configVersion=agent["version"], senderVersion=sender["version"],
+               phase="plan", status="queued", steps=[], citations=[], wait="", question="",
+               started=0, ended=0, answer="", result="", output="", proposal=None, decision="",
+               retryOf=retry, handoff=p.handoff, schedule=schedule)
+    files = attachments(ctx, job, agent)
+    job["fileVersions"] = {f["id"]: f["version"] for f in files}
+    step(job, "Queued")
+    if job["delegatedBy"]:
+        step(job, f"{sender['name']} → {agent['name']}", "Delegate")
+    return ctx.create("job", job, thread["scope"])
+
+
+@action("job.send", Send)
+def send(ctx, p):
+    return submit(ctx, p)
+
+
+@action("job.retry", Target)
+def retry(ctx, p):
+    job = ctx.get(p.id, "job", own=True)
+    valid(job["status"] in ("denied", "cancelled", "failed"), "Only unsuccessful runs can be retried.")
+    return submit(ctx, Send(thread=job["thread"], delegate=job["agent"], prompt=job["prompt"],
+                           skill=job["skill"], attachments=job["attachments"], handoff=job["handoff"]),
+                  retry=p.id, schedule=job["schedule"])
+
+
+class Respond(Edit):
+    choice: Literal["answer", "approve", "deny", "edit"]
+    text: str = Field("", max_length=50000)
+    name: str = Field("", max_length=180)
+
+
+@action("job.respond", Respond)
+def respond(ctx, p):
+    job = ctx.get(p.id, "job", own=True, version=p.version)
+    valid(job["status"] == "waiting", "This request is no longer waiting.")
+    if p.choice == "deny":
+        job.update(decision="denied", feedback=p.text)
+        return finish(ctx, job, "denied", "Declined. No changes were made.")
+    if job["wait"] == "question":
+        valid(p.choice == "answer" and p.text, "Answer the question before continuing.")
+        job.update(answer=p.text, phase="plan")
+        step(job, "Answer received")
+    else:
+        valid(job["wait"] == "approval" and p.choice in ("approve", "edit"),
+              "Use the approval controls to decide.")
+        if p.choice == "edit":
+            valid(p.text and p.name, "Review the title and contents.")
+            job["proposal"].update(name=filename(p.name), text=p.text)
+            step(job, "Proposal edited. Awaiting a new decision.")
+            return ctx.save(job)
+        valid(not p.text and not p.name, "Save edits before approving.")
+        job.update(decision="approved", phase="apply")
+        step(job, "Approved by the requester")
+    job.update(wait="", status="queued")
+    return ctx.save(job)
+
+
+def validate_job(ctx, job):
+    """Recheck both visibility and configuration immediately before a side effect."""
+    agent = available(ctx, job["agent"])
+    valid(agent["version"] == job["configVersion"], "Agent settings changed. Please retry.")
+    sender = available(ctx, job["delegatedBy"]) if job["delegatedBy"] else agent
+    valid(sender["version"] == job["senderVersion"], "Sender settings changed. Please retry.")
+    thread = ctx.get(job["thread"], "thread")
+    room = ctx.get(job["room"], "room") if job["room"] else None
+    valid(not thread["closed"], "Chat closed.")
+    if room:
+        valid(agent["id"] in room["agents"] and sender["id"] in room["agents"],
+              "Room participants changed.")
+    for citation in job["citations"]:
+        from .brain import permitted
+        item = ctx.get(citation["id"], "knowledge")
+        valid(item["version"] == citation["version"] and permitted(ctx, item, agent["id"], room),
+              "A source changed or was withdrawn. Review the latest source before retrying.")
+    return thread, room, agent, attachments(ctx, job, agent)

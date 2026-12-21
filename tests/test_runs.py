@@ -1,0 +1,189 @@
+from datetime import datetime
+from threading import Event
+from zoneinfo import ZoneInfo
+
+from app import schedules
+from app.store import Database, now
+from app.worker import Worker
+from tests.base import Case, OTHER, rev
+
+
+class Runs(Case):
+    def setUp(self):
+        super().setUp()
+        self.restart()
+
+    def restart(self, **opts):
+        self.worker = Worker(Database(self.path), self.config, **opts)
+        self.addCleanup(self.worker.close)
+
+    def send(self, prompt, **options):
+        options.setdefault("thread", self.main["id"])
+        return self.act("job.send", prompt=prompt, **options)
+
+    def advance(self, job, ticks=2):
+        for _ in range(ticks):
+            self.worker.tick()
+        return self.get(job)
+
+    def respond(self, job, choice="approve", **opts):
+        return self.act("job.respond", **rev(job), choice=choice, **opts)
+
+    def test_delegate_question_approval_restart_receipt_and_review(self):
+        a = self.hire()
+        job = self.send("/file Example.txt", delegate=a["id"])
+        self.assertEqual(job["status"], "queued")
+        self.assertEqual(job["delegatedBy"], self.lead["id"])
+        self.assertEqual(self.advance(job, 1)["status"], "running")
+        self.restart()
+        waiting = self.advance(job, 1)
+        self.assertEqual(waiting["wait"], "question")
+        with self.denied(422):
+            self.respond(waiting)
+        self.respond(waiting, "answer", text="First version")
+        approval = self.advance(job)
+        self.assertEqual(approval["wait"], "approval")
+        self.assertEqual(self.items("artifact"), [])
+        self.restart()
+        revised = self.respond(approval, "edit", text="The revision", name="Report.txt")
+        with self.denied(409):
+            self.respond(approval)
+        self.respond(revised)
+        self.assertEqual(self.advance(job, 1)["phase"], "apply")
+        self.restart()
+        done = self.advance(job, 5)
+        self.assertEqual(done["status"], "completed")
+        self.assertTrue(done["ended"] and done["steps"])
+        file = self.get(done["output"])
+        self.assertEqual((file["text"], file["maker"], file["job"]), ("The revision", a["id"], job["id"]))
+        self.assertEqual(len(self.items("artifact")), 1)
+        self.assertEqual(self.send("/today", handoff=done["id"])["handoff"], job["id"])
+        memory = self.advance(self.send("/remember Aurora sells bicycle wheels", delegate=a["id"]), 4)
+        self.respond(memory)
+        item = self.get(self.advance(memory)["output"])
+        self.assertEqual(item["state"], "pending")
+        self.assertEqual(self.advance(self.send("/search Aurora", delegate=a["id"]))["citations"], [])
+        self.act("brain.review", **rev(item), decision="approved")
+        result = self.advance(self.send("@Specialist /search Aurora"))
+        self.assertEqual(result["citations"][0]["id"], item["id"])
+
+    def test_ordinary_yes_cannot_approve_or_overwrite(self):
+        approval = self.advance(self.send("/page Example | First"))
+        self.advance(self.send("Yes"))
+        self.assertEqual(self.get(approval)["status"], "waiting")
+        self.assertFalse(self.items("artifact"))
+        self.respond(approval)
+        self.assertEqual(self.advance(approval)["status"], "completed")
+        duplicate = self.advance(self.send("/page example | Second"))
+        self.respond(duplicate)
+        result = self.advance(duplicate)
+        self.assertEqual(result["status"], "failed")
+        self.assertIn("already exists", result["result"])
+        self.assertEqual([i["text"] for i in self.items("artifact")], ["First"])
+
+    def test_cancel_denial_retry_and_no_late_effect(self):
+        job = self.send("/draft Sample | draft")
+        self.act("job.stop", **rev(job))
+        retry = self.act("job.retry", id=job["id"])
+        self.assertEqual(retry["retryOf"], job["id"])
+        wait = self.advance(retry)
+        self.assertEqual(self.respond(wait, "deny", text="hold")["status"], "denied")
+        with self.denied(409):
+            self.respond(wait)
+        another = self.advance(self.act("job.retry", id=retry["id"]))
+        self.respond(another)
+        self.advance(another, 1)
+        self.act("job.stop", **rev(another))
+        self.assertEqual(self.advance(another)["status"], "cancelled")
+        self.assertFalse(self.items("artifact"))
+
+    def test_citation_withdrawn_after_confirmation(self):
+        memory = self.act("brain.add", text="Silver wheels have twelve spokes")
+        approval = self.advance(self.send("/brief Silver wheels"))
+        self.respond(approval)
+        self.act("source.toggle", **rev(self.get(memory["source"])), enabled=False)
+        self.assertEqual(self.advance(approval)["status"], "failed")
+        self.assertFalse(self.items("artifact"))
+
+    def test_room_access_and_loss_while_working(self):
+        self.join()
+        agent = self.hire(scope="workspace")
+        room = self.act("room.save", name="Studio", agents=[agent["id"]], members=[OTHER])
+        thread = next(t for t in self.items("thread") if t["room"])
+        wait = self.advance(self.send("/draft Shared | Details", thread=thread["id"], actor=OTHER))
+        self.assertEqual(wait["wait"], "approval")
+        with self.denied():
+            self.respond(wait)
+        self.act("people.remove", address=OTHER)
+        self.assertEqual(self.get(wait)["status"], "cancelled")
+        with self.denied(404):
+            self.get(room, OTHER)
+
+    def test_queue_and_archive(self):
+        a = self.hire()
+        first = self.send("/today", delegate=a["id"])
+        second = self.send("/today")
+        self.worker.tick()
+        self.assertEqual(self.get(first)["status"], "running")
+        self.assertEqual(self.get(second)["status"], "queued")
+        self.act("agent.archive", **rev(a), archived=True)
+        self.assertEqual(self.get(first)["status"], "cancelled")
+        self.assertEqual(self.advance(second)["status"], "completed")
+        with self.denied(422):
+            self.send("/today", delegate=a["id"])
+
+    def test_policy_cannot_be_elevated_by_delegation(self):
+        a = self.hire(permission="Just do it")
+        approval = self.advance(self.send("/page Delegated | Contents", delegate=a["id"]))
+        self.assertEqual(approval["status"], "waiting")
+        self.act("agent.change", **rev(self.lead), changes=dict(permission="Read only"))
+        self.respond(approval)
+        self.assertEqual(self.advance(approval)["status"], "failed")
+        failed = self.advance(self.send("/page Blocked | Contents", delegate=a["id"]))
+        self.assertIn("Read only", failed["result"])
+        own = self.act("thread.main", id=a["id"])
+        permitted = self.advance(self.send("/draft Local | Ok", thread=own["id"]), 3)
+        self.assertEqual(permitted["status"], "completed")
+        self.assertEqual(permitted["decision"], "policy")
+
+    def test_model_disconnect_and_cancel(self):
+        self.config["models"].append("Ollama · test")
+        self.act("agent.change", **rev(self.lead), changes=dict(model="Ollama · test"))
+        def fail(_):
+            raise ConnectionError
+        self.restart(model=fail)
+        job = self.advance(self.send("Sample question"))
+        future = self.worker._pending[job["id"]][1]
+        self.assertIsInstance(future.exception(timeout=2), ConnectionError)
+        self.assertEqual(self.advance(job, 1)["status"], "failed")
+        stop = Event()
+        self.restart(model=lambda _: (stop.wait(3), {}))
+        job = self.advance(self.send("Another question"))
+        self.act("job.stop", **rev(job))
+        stop.set()
+        self.assertEqual(self.advance(job)["status"], "cancelled")
+
+    def test_schedule_skips_pending_persists_and_disables_on_archive(self):
+        a = self.hire()
+        s = self.act("schedule.save", name="Prepare notes", prompt="/draft Notes | Review", agent=a["id"])
+        self.worker.tick(s["next"])
+        s = self.get(s)
+        self.assertEqual(self.advance(s["last"])["wait"], "approval")
+        self.restart()
+        self.worker.tick(s["next"])
+        self.assertEqual(self.get(s)["skipped"], 1)
+        self.act("agent.archive", **rev(a), archived=True)
+        self.assertFalse(self.get(s)["enabled"])
+        self.assertEqual(self.get(s["last"])["status"], "cancelled")
+
+    def test_recurrence_boundaries(self):
+        zone = ZoneInfo("America/New_York")
+        def next_run(after, **settings):
+            params = dict(name="Test", prompt="/today", agent="id", zone=zone.key, **settings)
+            upcoming = schedules.upcoming(schedules.Schedule(**params).model_dump(),
+                                          datetime.fromisoformat(after).replace(tzinfo=zone).timestamp() * 1000)
+            return datetime.fromtimestamp(upcoming / 1000, zone).strftime("%Y-%m-%d %H:%M")
+        self.assertEqual(next_run("2026-01-31T08:00", frequency="Monthly", monthDay=31), "2026-02-28 07:00")
+        self.assertEqual(next_run("2026-03-08T00:00", at="02:30"), "2026-03-08 03:30")
+        self.assertEqual(next_run("2026-11-01T01:40", at="01:30"), "2026-11-02 01:30")
+        self.assertEqual(next_run("2026-04-03T08:00", frequency="Weekdays"), "2026-04-06 07:00")

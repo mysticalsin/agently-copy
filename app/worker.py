@@ -1,0 +1,157 @@
+"""Single local dispatcher per database. SQLite is the queue, never process memory."""
+
+import fcntl
+import logging
+import threading
+from concurrent.futures import ThreadPoolExecutor
+
+import httpx
+from fastapi import HTTPException
+
+from . import jobs, runner, schedules
+from .store import Context, now, uid, valid
+
+LOG = logging.getLogger("agently.worker")
+
+
+def local_model(payload):
+    # Only the local, explicitly configured Ollama chat API. No arbitrary URLs
+    # or redirects, tool execution, model management, or remote fallback.
+    with httpx.Client(trust_env=False, timeout=90) as client:
+        response = client.post("http://127.0.0.1:11434/api/chat", json=payload)
+        response.raise_for_status()
+        data = response.json()
+        reply = data["message"]["content"]
+        if not isinstance(reply, str) or not reply.strip():
+            raise ValueError("Missing response")
+        return reply[:100000], {k: data.get(k, 0) for k in ("prompt_eval_count", "eval_count", "total_duration")}
+
+
+class Worker:
+    def __init__(self, store, config, model=local_model):
+        self.store = store
+        self.config = config
+        self.model = model
+        self.executor = ThreadPoolExecutor(max_workers=6, thread_name_prefix="model")
+        self.stop = threading.Event()
+        self.loop = None
+        self._due = 0
+        self._pending = {}
+        self._locked = False
+
+    def start(self):
+        self.loop = threading.Thread(target=self._run, daemon=True, name="local-dispatch")
+        self.loop.start()
+
+    def close(self):
+        self.stop.set()
+        if self.loop:
+            self.loop.join(timeout=10)
+        self.executor.shutdown(wait=False, cancel_futures=True)
+
+    def _run(self):
+        with open(str(self.store.path) + ".worker", "a") as lock:
+            while not self.stop.is_set():
+                if not self._locked:
+                    try:
+                        fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        self._locked = True
+                    except BlockingIOError:
+                        self.stop.wait(0.5)
+                        continue
+                try:
+                    active = self.tick()
+                    self.stop.wait(0.075 if active else 0.22)
+                except Exception:
+                    LOG.exception("Dispatcher paused after a local error")
+                    self.stop.wait(1)
+
+    def tick(self, stamp=None):
+        stamp = now() if stamp is None else stamp
+        if stamp >= self._due:
+            with self.store.connect(True) as db:
+                schedules.due(db, self.config, stamp)
+            self._due = stamp + 1000
+        with self.store.connect(False) as db:
+            rows = list(db.execute("SELECT id,owner,workspace FROM entries WHERE kind='job' AND "
+                                   "json_extract(data,'$.status') IN ('running','queued') "
+                                   "ORDER BY created,rowid"))
+        # The executor may outlive a cancelled request. Forget its reply.
+        live = {r["id"] for r in rows}
+        for key in set(self._pending) - live:
+            self._pending.pop(key)[1].cancel()
+        for row in rows:
+            self.advance(row)
+        return bool(rows)
+
+    def advance(self, row):
+        request = None
+        with self.store.connect(True) as db:
+            if not db.execute("SELECT 1 FROM members WHERE workspace=? AND address=?",
+                              (row["workspace"], row["owner"])).fetchone():
+                return
+            ctx = Context(db, row["workspace"], row["owner"], self.config)
+            job = ctx._load(row["id"])
+            if not job or job["status"] not in ("queued", "running") or not ctx.visible(job):
+                return
+            db.execute("SAVEPOINT phase")
+            try:
+                if job["status"] == "queued":
+                    self.start_if_free(ctx, job)
+                elif job.get("claim"):
+                    self.complete_model(ctx, job)
+                elif job["phase"] == "apply":
+                    runner.apply(ctx, job)
+                else:
+                    result = runner.prepare(ctx, job)
+                    if "messages" in result:
+                        token = uid()
+                        job["claim"] = token
+                        ctx.save(job)
+                        request = (job["id"], token, result)
+            except Exception as exc:
+                db.execute("ROLLBACK TO phase")
+                job = ctx.get(row["id"], "job")
+                if isinstance(exc, HTTPException):
+                    message = exc.detail
+                else:
+                    LOG.error("Worker stopped a run (%s)", type(exc).__name__)
+                    message = "The local tool could not complete this request."
+                jobs.finish(ctx, job, "failed", message)
+            finally:
+                db.execute("RELEASE phase")
+        if request:
+            key, token, payload = request
+            self._pending[key] = token, self.executor.submit(self.model, payload)
+
+    @staticmethod
+    def start_if_free(ctx, job):
+        running = ctx.many("SELECT owner,json_extract(data,'$.thread') AS thread,"
+                           "json_extract(data,'$.room') AS room FROM entries WHERE kind='job' "
+                           "AND workspace=? AND json_extract(data,'$.status')='running'", ctx.wid)
+        same = [j for j in running if j["owner"] == ctx.actor]
+        if len(same) >= min(3, ctx.options.get("parallel", 3)):
+            return
+        if any(j["thread"] == job["thread"] or job["room"] and job["room"] == j["room"]
+               for j in running):
+            return
+        job.update(status="running", started=job["started"] or now())
+        jobs.step(job, "Thinking" if job["phase"] == "plan" else "Checking before saving")
+        ctx.save(job)
+
+    def complete_model(self, ctx, job):
+        pending = self._pending.get(job["id"])
+        valid(pending and pending[0] == job["claim"],
+              "The model connection was interrupted by restart. Review and retry.")
+        future = pending[1]
+        if not future.done():
+            return
+        self._pending.pop(job["id"])
+        jobs.validate_job(ctx, job)
+        try:
+            reply, usage = future.result()
+        except Exception:
+            valid(False, "No response from the selected local model. Check the connection and retry.")
+        job.update(usage=usage)
+        jobs.step(job, "Received a reply", "Local model")
+        jobs.finish(ctx, job, "completed", reply)
