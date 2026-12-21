@@ -66,13 +66,13 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | Q-page | [Side chat as a full page](examples/Q-page.png) |
 | A-overview | [Company writer · settings](examples/A-overview.png) |
 | A-runs-on | [Company writer · Runs on](examples/A-runs-on.png) |
-| A-model | [Company writer · models configured on this server](examples/A-model.png) |
+| A-model | [Company writer · synthetic configured names, no provider contact](examples/A-model.png) |
 | A-thinking | [Company writer · Thinking](examples/A-thinking.png) |
 | A-permission | [Company writer · Permission](examples/A-permission.png) |
 | L-usage | [Usage · seven days with no metered activity](examples/L-usage.png) |
 | L-overview | [Research partner · settings](examples/L-overview.png) |
 | L-runs-on | [Research partner · Runs on](examples/L-runs-on.png) |
-| L-model | [Research partner · models configured on this server](examples/L-model.png) |
+| L-model | [Research partner · synthetic configured names, no provider contact](examples/L-model.png) |
 | L-thinking | [Research partner · Thinking](examples/L-thinking.png) |
 | L-permission | [Research partner · Permission](examples/L-permission.png) |
 | T-profile | [Settings · Profile](examples/T-profile.png) |
@@ -128,3 +128,4 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | T-notch-on | [Responsive notch previews and active size sliders](examples/T-notch-on.png) |
 | U-notch-card | [Explicit local preview over the card preferences](examples/U-notch-card.png) |
 | N-empty | [Empty Rooms page with New room action](examples/N-empty.png) |
+| A-expanded | [Company writer · expanded model list with synthetic names](examples/A-expanded.png) |

@@ -75,13 +75,21 @@
 .runner-settings .segment {align-self:stretch}
 .runner-settings .card {padding:6px 10px;border-radius:8px;color:var(--text)}
 .runner-settings .btn {color:var(--text)}
-.model-picker .dialog-body {padding:23px 24px 16px;gap:12px}
-.model-picker .dialog-title+.form-error+p {margin-top:-8px}
-.model-picker .form-end {margin:15px -24px 0;border-top:1px solid var(--line);padding:16px 24px 0;justify-content:space-between}
-.model-picker .models {max-height:min(486px,45vh);overflow:auto}
-.model-picker .search-field {height:32px}
-.model-picker .models .menu-item {padding-left:24px}
-.model-picker .models .line {padding:3px 6px 5px}
+.model-picker {top:var(--notch-space,0px);max-height:calc(100dvh - 36px - var(--notch-space,0px))}
+.model-picker .dialog-body {padding:24px 24px 16px;gap:0}
+.model-picker .dialog-title h2 {font-size:1.43rem;line-height:28px;letter-spacing:-.03em}
+.model-picker .dialog-hint {line-height:1.43rem;margin-top:3px}
+.model-picker .form-error {margin-top:8px}
+.model-picker .form-end {margin:24px -24px 0;border-top:1px solid var(--line);padding:16px 24px 0;justify-content:space-between}
+.model-picker .form-end button {padding-inline:12px}
+.model-picker .models {max-height:min(520px,52vh);overflow:auto;padding:0 4px}
+.model-picker .search-field {height:32px;margin:23px 4px 0}
+.model-picker .models .menu-item,.model-picker .models .quiet {padding:5px 8px 5px 28px}
+.model-picker .models .menu-item {min-height:32px;color:var(--soft);font-size:1rem}
+.model-picker .models .quiet {min-height:24px;font-size:.86rem;gap:4px}
+.model-picker .models .line {min-height:32px;padding:0 4px;font-size:.86rem;gap:5px}
+.model-picker .models .line span {display:inline-flex;align-items:center;gap:8px}
+.model-picker .no-model {padding:6px 28px;color:var(--muted);font-size:.93rem}
 .usage {padding-top:15px}
 .usage h1 {font-size:2.05rem}
 .usage>small {display:block;margin-top:5px}

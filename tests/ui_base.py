@@ -21,10 +21,11 @@ CHROMIUM = os.environ.get("CHROMIUM") or shutil.which("chromium") or shutil.whic
 
 
 class Loopback:
-    def __init__(self, path, actor=OWNER, extra=()):
+    def __init__(self, path, actor=OWNER, extra=(), *, models=()):
         self.db = path
         self.actor = actor
         self.extra = extra
+        self.models = models
         self.process = None
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
@@ -33,7 +34,7 @@ class Loopback:
         self.api = httpx.Client(base_url=self.url + "api/", headers={"x-agently": "local"}, trust_env=False)
 
     def start(self):
-        env = dict(os.environ, AGENTLY_OLLAMA_MODELS="")
+        env = dict(os.environ, AGENTLY_OLLAMA_MODELS=",".join(self.models))
         self.process = subprocess.Popen(
             [sys.executable, "-m", "app", "--user", self.actor, "--db", str(self.db),
              "--port", str(self.port), *self.extra], cwd=ROOT, env=env,

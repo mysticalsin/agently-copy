@@ -26,7 +26,7 @@ MAC_BAR = dict(WIDE, height=1117)
 
 
 class Studio:
-    def __init__(self, stack, native, public):
+    def __init__(self, stack, native, public, *, models=()):
         self.native, self.public = native, public
         self.captures = []
         self.errors = []
@@ -35,10 +35,10 @@ class Studio:
         # real worker a phase at a time lets us capture otherwise short states.
         lock = stack.enter_context(open(str(db) + ".worker", "a"))
         fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
-        self.server = Loopback(db)
+        self.server = Loopback(db, models=models)
         stack.callback(self.server.close)
         self.server.start()
-        self.worker = Worker(Database(db), configuration())
+        self.worker = Worker(Database(db), configuration(models))
         stack.callback(self.worker.close)
         self.wid = self.server.post("workspaces", name="My Workspace")["id"]
         self.prefs(name="Test", setup=True, dock=False)
@@ -292,8 +292,11 @@ class Studio:
                 p.locator("button.agent-setting").filter(has_text=setting).first.click()
                 if setting == "Model":
                     if code == "L":
-                        p.get_by_role("searchbox", name="Search models").fill("local")
-                    self.shot(code + "-model", name + " · models configured on this server")
+                        p.get_by_role("searchbox", name="Search models").fill("cedar")
+                    self.shot(code + "-model", name + " · synthetic configured names, no provider contact")
+                    if code == "A":
+                        self.click("Show all 14", "dialog")
+                        self.shot("A-expanded", name + " · expanded model list with synthetic names")
                     self.click("Cancel", "dialog")
                 else:
                     if setting == "Permission":
@@ -522,7 +525,12 @@ def main():
     # A selected group must have the same preconditions as a full run.
     for method in args.scenes or SCENES:
         with ExitStack() as stack:
-            studio = Studio(stack, args.native, not args.private_only)
+            # Synthetic names exercise the list and filter without touching a
+            # model server. No jobs or availability checks run in this scene.
+            names = ("sample-brief", "cedar-a", "cedar-b", "cedar-c", "cedar-d",
+                     *(f"sample-local-{i}" for i in range(1, 9)))
+            studio = Studio(stack, args.native, not args.private_only,
+                            models=names if method == "agent_settings" else ())
             getattr(studio, method)()
             if studio.errors:
                 raise RuntimeError(studio.errors)

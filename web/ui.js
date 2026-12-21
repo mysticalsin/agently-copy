@@ -121,7 +121,7 @@ export function menu(el,html,{align='start',width=220,above=false,side=false,at=
 }
 let modalSequence=0
 let opener
-export function dialog(title,html,{cls='',width=460,submit,init,form=true,close=true,header=true}={}) {
+export function dialog(title,html,{cls='',width=460,submit,init,form=true,close=true,header=true,showClose=true}={}) {
   closeMenu()
   const dlg=$('#dialog')
   const sequence=++modalSequence
@@ -131,14 +131,15 @@ export function dialog(title,html,{cls='',width=460,submit,init,form=true,close=
   dlg.style.width=width+'px'
   dlg.innerHTML=`<${tag} class="dialog-body">
     <div class="${header?'dialog-title':'sr'}"><h2 id="dialog-title">${h(title)}</h2>
-    ${close && header ? ib('X','Close','dismiss'):''}</div>
+    ${close && header && showClose ? ib('X','Close','dismiss'):''}</div>
     <div class="form-error" role="alert" hidden></div>${html}</${tag}>`
   const box=dlg.firstElementChild
   if (form) box.onsubmit=guard(async event=>{
     event.preventDefault()
     if (!submit || box.matches('[aria-busy=true]')) return
-    box.setAttribute('aria-busy','true')
     const primary=$('[type="submit"]',box)
+    if(primary?.disabled)return
+    box.setAttribute('aria-busy','true')
     if (primary) primary.disabled=true
     try {
       const stay=await submit(fields(box),box)

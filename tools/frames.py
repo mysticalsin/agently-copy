@@ -72,6 +72,7 @@ SAMPLES = {
     "A-overview": (10.82, PANEL),
     "A-runs-on": (11.75, PANEL),
     "A-model": (14.15, MODELS),
+    "A-expanded": (14.9, MODELS),
     "A-thinking": (16.98, PANEL),
     "A-permission": (19.85, PANEL),
     "L-usage": (3.2, TALL_PANEL),

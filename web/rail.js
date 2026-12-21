@@ -1,9 +1,10 @@
+import './model-picker.js'
 import './resize.js'
 import {browser} from './reader.js'
 import {skillRail} from './skills.js'
 import {s,all,get,mine,needsAction,agents,current,action,refresh,mainThread,draft,draw,navigate,path} from './state.js'
 import {api} from './api.js'
-import {$,$$,on,h,ib,button,menu,row,dialog,dismiss,field,area,footer,date,disabled,rev,guard,toast,relative,selected,empty,confirmAction,fields,segment} from './ui.js'
+import {$,on,h,ib,button,menu,row,dialog,dismiss,field,area,footer,date,disabled,rev,guard,toast,relative,selected,empty,confirmAction,fields,segment} from './ui.js'
 import {icon,face} from './icons.js'
 import {targetAgent,messages,composer,focusComposer} from './conversation.js'
 
@@ -272,41 +273,6 @@ on('thinking',effort=>{
   const agent=targetAgent(current())
   if(!mine(agent)) return toast('Only the agent owner can change this setting.')
   return action('agent.change',{...rev(agent),changes:{effort}})
-})
-on('model',key=>{
-  const [type,id]=key.split('|')
-  const obj=get(id), thread=type==='thread'
-  const title=thread?'Model for this chat':'Model for '+obj.name
-  const can=mine(obj)||(thread && mine(get(obj.room)))
-  const available=s.session.capabilities.models
-  let value=obj.model,expanded=false
-  const form=dialog(title,`<p class="dialog-hint">${thread?'A chat selection takes priority over the agent’s default.':'Choose a local runner. A chat’s own pick still wins. Applies from its next run.'}</p>
-    <label class="search-field">${icon('Search',14)}<input autofocus placeholder="Search models" aria-label="Search models" type="search"></label>
-    <div class="models"></div>${footer('Save','Cancel','disabled')}`,{
-      width:386,cls:'model-picker',submit:()=>action(type+'.change',{...rev(obj),changes:{model:value}})
-    })
-  const area=$('.models',form), input=$('input',form)
-  function display(){
-    const matches=available.filter(item=>item.toLowerCase().includes(input.value.trim().toLowerCase()))
-    const showAll=expanded || input.value.trim()
-    const choice=(key,label)=>`<button type="button" data-model="${h(key)}" aria-pressed="${value===key}" class="menu-item" ${disabled(!can)}><span>${h(label)}</span>${value===key?icon('Check',14):''}</button>`
-    area.innerHTML=`<div class="line"><small>On this computer</small><small>${available.length} available</small></div>
-      ${thread&&!input.value?choice('','Agent default'):''}
-      ${matches.slice(0,showAll?matches.length:3).map(name=>choice(name,name)).join('') || '<small>No matching models</small>'}
-      ${!input.value&&available.length>3?`<button type="button" class="quiet" data-expand>${expanded?'Show fewer':'Show all '+available.length}</button>`:''}
-      <hr>${button('Plans and keys','go','settings/plans','quiet')}`
-    $('[type=submit]',form).disabled=!can || value===obj.model
-  }
-  area.onclick=e=>{
-    const model=e.target.closest('[data-model]')
-    if (model) value=model.dataset.model
-    else if (e.target.closest('[data-expand]')) expanded=!expanded
-    else return
-    display()
-    $$('[data-model]',area).find(b=>b.dataset.model===value)?.focus()
-  }
-  input.oninput=display
-  display()
 })
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape' && s.rail && !e.defaultPrevented && !$('#dialog[open]') && !s.float && !s.notch) {
