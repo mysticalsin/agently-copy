@@ -18,7 +18,7 @@ from .store import valid
 
 def parse(text, agent):
     """Small, documented command language. Conservative about implicit writes."""
-    text = re.sub("^@" + re.escape(agent["name"]) + r"[:,\s]*", "", text, flags=re.I).strip()
+    text = skills.directed(text, agent)
     if text.startswith("/"):
         parts = text.split(maxsplit=1)
         return parts[0][1:].lower(), parts[1] if len(parts) > 1 else ""

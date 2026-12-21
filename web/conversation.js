@@ -11,9 +11,10 @@ import {workCards} from './workflows.js'
 import {suggestion} from './discovery-view.js'
 import {firstCard} from './first-run.js'
 import {proposalCard,setupCard} from './teams.js'
-import {activeSkill} from './skills.js'
+import {activeSkill,slug,selectedSkill} from './skills.js'
+import {installOptions,availableRecipients,localCommands} from './composer-options.js'
 import {icon,face} from './icons.js'
-import {s,all,agents,action,get,mine,jobs,draft,draw,deferred,afterDraw,refresh} from './state.js'
+import {s,all,action,get,mine,jobs,draft,draw,deferred,afterDraw,refresh} from './state.js'
 import {api,upload} from './api.js'
 import {$,$$,on,fire,h,ib,button,menu,row,dialog,dismiss,field,date,clock,disabled,rev,guard,toast} from './ui.js'
 
@@ -370,11 +371,11 @@ const recipient=id=>get(draft(id).delegate)||actorFor(get(id))
 on('compose-plus',(id,el)=>{
   const a=recipient(id)
   menu(el,`${row('Paperclip','Attach files','attach',id)}${row('Folder','From Artifacts','from-library',id)}
-  ${row('UsersRound','Delegate','delegate',id)}${saveChoice(id,a)}${browseChoice(id)}
+  ${actorFor(get(id)).tools.includes('Delegation')?row('UsersRound','Delegate','delegate',id):''}${saveChoice(id,a)}${browseChoice(id)}
   ${!get(id).room && !draft(id).delegate && mine(a) && a.tools.includes('Drafts') && a.permission!=='Read only'?row('Mail','Prepare email draft','mail-new',id):''}
   ${a.skills.some(activeSkill)?row('WandSparkles','Use a skill','use-skill',id):''}
   ${threadHasWorkflow(id)?row('ListChecks','Run workflow','prefill',id+'|work'):''}
-  <hr><small>Local tools</small>${[['Search','Search Brain','search'],['FileText','Prepare a page','page'],['Mail','Write a draft','draft'],['File','Create text file','file'],['Shield','Plan a file in chat','check-file'],...(a.lead?[['UsersRound','Plan a room','room']]:[]),['Brain','Suggest a memory','remember'],['BookOpen','Sourced brief','brief'],['List','Summarize','summary'],['ListChecks','Extract action items','actions'],['CalendarDays','Brief me on today','today'],['CircleHelp','List commands','help']].map(([glyph,name,tool])=>row(glyph,name,'prefill',id+'|'+tool)).join('')}`,{above:true,width:240})
+  <hr><small>Local tools</small>${localCommands(a).map(([glyph,name,tool])=>row(glyph,name,'prefill',id+'|'+tool)).join('')}`,{above:true,width:240})
 })
 on('prefill',key=>{
   const [id,tool]=key.split('|')
@@ -384,8 +385,8 @@ on('prefill',key=>{
 on('handoff',id=>delegates(get(id).thread,id))
 on('delegate',id=>delegates(id))
 function delegates(id,prior=''){
-  const thread=get(id), room=get(thread.room)
-  const list=agents().filter(a=>!room||room.agents.includes(a.id))
+  const list=availableRecipients(get(id))
+  if(!list.length)return toast('Delegation is off for this agent.',true)
   const source=get(prior)
   const details=source?`<div class="card"><small>Result from ${h(source.agentName)}</small><p>${h(source.result.slice(0,280))}${source.result.length>280?'…':''}</p></div>`:''
   dialog('Delegate',`<p class="dialog-hint">Share your next message${source?', this result':''} and the files you select. The agent can use its own approved sources. The result returns here.</p>
@@ -401,10 +402,14 @@ on('from-library',id=>{
     (!x.agent||x.agent===(draft(id).delegate||actorFor(t).id)))
   dialog('From Artifacts',files.map(x=>row('Paperclip',x.name,'pick-chip',id+'|file|'+x.id)).join('') || '<p class="muted">No available files in this conversation.</p>',{form:false})
 })
-function chip(encoded,remove=false) {
+function chip(encoded,remove=false,kindOfChat='main') {
   const [id,kind,value,prior]=encoded.split('|'), d=draft(id)
   if(kind==='file'&&!remove&&d.attachments.length>=20&&!d.attachments.includes(value))
     return toast('Attach up to 20 files to one message.',true)
+  if(kind==='skill'&&remove){
+    const code='/'+slug(selectedSkill(value).name)
+    if(d.text.split(/\s/)[0]===code)d.text=d.text.slice(code.length).trimStart()
+  }
   if(kind==='file') d.attachments=remove?d.attachments.filter(x=>x!==value):[...new Set([...d.attachments,value])]
   else d[kind]=remove?'':value
   if(kind==='delegate'){
@@ -415,10 +420,15 @@ function chip(encoded,remove=false) {
   signalDraft(id)
   dismiss()
   draw()
-  focusComposer(id)
+  focusComposer(id,kindOfChat)
 }
 on('pick-chip',key=>chip(key))
-on('remove-chip',key=>chip(key,true))
+on('remove-chip',(key,el)=>chip(key,true,el.form?.dataset.context))
+installOptions((item,id,kind)=>{
+  if(item.type==='local')return focusComposer(id,kind,'/'+item.id+' ')
+  draft(id).text=item.type==='skill'&&item.info!=='/'?item.info+' ':''
+  chip(id+'|'+item.type+'|'+item.id,false,kind)
+})
 async function attach(id, files) {
   const t=get(id), wid=s.ws.id
   if(files.length+draft(id).attachments.length>20)return toast('Attach up to 20 files to one message.',true)

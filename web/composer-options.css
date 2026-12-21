@@ -1,0 +1,15 @@
+
+.compose-wrap {position:relative}
+.composer-options {
+  position:absolute;left:0;bottom:calc(100% + 7px);z-index:6;
+  width:min(100%,430px);overflow:auto;overscroll-behavior:contain;
+  padding:5px;border-radius:14px;background:var(--pop);
+  border:1px solid var(--edge);box-shadow:0 12px 42px #0004;
+}
+.composer-options [role=option] {display:flex;align-items:center;gap:10px;
+  min-height:38px;cursor:pointer;padding:6px 10px;border-radius:8px}
+.composer-options [role=option]:hover {background:var(--hover)}
+.composer-options [role=option][aria-selected=true] {background:var(--selected);box-shadow:inset 0 0 0 1px var(--border)}
+.composer-options [role=option]>small {max-width:48%;color:var(--muted)}
+.composer-options [role=option]>.ico,.composer-options [role=option]>.face {flex:none}
+@media(forced-colors:active){.composer-options [aria-selected=true]{outline:2px solid Highlight}}

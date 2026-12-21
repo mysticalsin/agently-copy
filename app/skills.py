@@ -57,8 +57,13 @@ def slug(name):
     return re.sub(r"[^\w]+", "-", name.lower()).strip("-")
 
 
+def directed(prompt, agent):
+    return re.sub("^@" + re.escape(agent["name"]) + r"[:,\s]*", "", prompt, flags=re.I).strip()
+
+
 def select(ctx, agent, prompt, selected):
     """Only explicit selection or an assigned slash command activates a skill."""
+    prompt = directed(prompt, agent)
     if not selected and prompt.startswith("/"):
         command = prompt.split()[0][1:].lower()
         matches = [key for key in agent["skills"] if slug(resolve(ctx, key)["name"]) == command]

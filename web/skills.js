@@ -7,7 +7,7 @@ import {$,$$,on,h,button,ib,segment,dialog,dismiss,field,area,select,checked,dis
 export const selectedSkill=key=>get(key)||{id:key,name:key,instructions:s.catalog.skills[key],scope:'workspace',builtin:true}
 export const activeSkill=key=>all('activation').some(v=>v.key===key&&v.enabled)
 const canChange=item=>item.scope==='workspace'?s.ws.admin:mine(item)
-const slug=name=>name.toLowerCase().replace(/[^\p{L}\p{N}_]+/gu,'-').replace(/^-|-$/g,'')
+export const slug=name=>name.toLowerCase().replace(/[^\p{L}\p{N}_]+/gu,'-').replace(/^-|-$/g,'')
 export function catalogSkills(){
   return [...Object.keys(s.catalog.skills).map(selectedSkill),...all('skill')]
 }
