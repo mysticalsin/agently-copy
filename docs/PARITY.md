@@ -42,7 +42,7 @@ Each row is a reference target or an explicitly unverified requirement. Routes a
 | Send | `#agents` | [D](https://agently.dev/help/app/chat-preferences) | Return sends, Shift-Return newline, optional ⌘Return, show steps, links | personal setting | Open | Pending · Chat |
 | Model | `#agents` | H [D](https://agently.dev/help/app/model-choice) | Model for this thread, OpenCode selected in sample, plan, fallback, quotas and location | configured model | Open | Pending · Runner |
 | RunPlace | `#agents/agent` | [D](https://agently.dev/help/app/agent-location) | This Mac, Cloud computer or Agently cloud, paid with plan, key or credits | runtime availability | Open | Pending · Runner |
-| Effort | `#agents/agent` | [D](https://agently.dev/help/app/new-agent-defaults) | Thinking and defaults, Auto, Low, Medium, High | model supports effort | Open | Pending · Runner |
+| Effort | `#agents/agent` | A16 [D](https://agently.dev/help/app/new-agent-defaults) | Thinking and defaults, Auto, Low, Medium, High | model supports effort | Open | Pending · Runner |
 | Permission | `#agents/agent` | H [D](https://agently.dev/help/app/manage-agents) | Read only, Ask me first, Just do it owner only, shared constraints | runner policy | Open | Pending · Policy |
 | Handoff | `#agents` | [D](https://agently.dev/guides/agents-in-a-room) | Direct, Linus delegation, member mention, task context, progress and report | agent scope | Open | Pending · Delegation |
 | Split | `#agents` | [D](https://agently.dev/help/app/new-task) | Drag a row, modifier-click, context menu, up to eight, close or open alone | wide layout | Open | Pending · Chat |
@@ -61,7 +61,7 @@ Each row is a reference target or an explicitly unverified requirement. Routes a
 | Computer | `#agents/computer` | V [D](https://agently.dev/help/app/cloud-computer) | Screen, Use this Mac off, folder, quota, awake, sleep, take over and hand back, terminal | Mac or cloud host | Open | Pending · Native |
 | Files | `#agents/files` | V [D](https://agently.dev/help/app/pages) | Show in Finder, empty state, kind chips, newest first, next, previous and Escape | agent or room | Open | Pending · Artifacts |
 | Drafts | `#agents/drafts` | H [D](https://agently.dev/help/app/email-sent) | Draft list, one by one, whole draft, edit, dismiss, sending and unconfirmed states | delivery service | Open | Pending · Drafts |
-| Side | `#agents/side` | H U | Bubble icon, independent side conversations, promote, sync with floating and full chat | thread | Open | Pending · Chat |
+| Side | `#agents/side` | H Q10 | Bubble icon, independent side conversations, promote, sync with floating and full chat | thread | Open | Pending · Chat |
 | Schedules | `#agents/schedules` | H [D](https://agently.dev/help/app/schedules) | Recurring icon, create, owner, time zone, once, hourly, weekday, monthly, room scope | worker clock | Open | Pending · Schedules |
 | ScheduleRun | `#agents/schedules` | [D](https://agently.dev/help/app/manage-schedule) | Pause, change, run now, last and next run, skip while waiting, recent receipts, retry | worker clock | Open | Pending · Schedules |
 | CalendarFeed | `#settings/run` | [D](https://agently.dev/help/app/schedules-calendar) | 60 day read-only calendar subscription, copy and reset private feed | separate link secret | Open | Pending · Schedules |
@@ -74,6 +74,11 @@ Each row is a reference target or an explicitly unverified requirement. Routes a
 | DockOS | `#settings/dock` | [D](https://agently.dev/help/app/agent-dock) | Above all apps and desktops, display choice, fall back when detached | native display | Open | Pending · Native |
 | Notch | `#settings/notch` | [D](https://agently.dev/guides/set-up-the-notch) | Hover or Option-Space, working, count, Review, Dismiss, temporary success or longer failure, pause | attention | Open | Pending · Dock |
 | NotchOS | `#settings/notch` | [D](https://agently.dev/help/app/notch-settings) | 80–130 width, 100–125 height, reset, idle, live, cards, haptics, hide details while sharing | system surfaces | Open | Pending · Native |
+| SideStart | `#agents/side` | R6 Q10 | New or Start a side chat, snapshot at stated time, list back, independent composer | branch context | Open | Pending · Chat |
+| SideOpen | `#agents/side` | Q11 Q13 | Ellipsis, Open as a page, Close, full width chat without Main chat selector, return to main | thread identity | Open | Pending · Chat |
+| SchedulePrefill | `#agents/schedules` | Q3 | New schedule inserts Set up a schedule to and focuses, no submission | composer | Open | Pending · Schedules |
+| Tell | `#agents/memory` | Q7 | Tell it something, Back, Title and Text, disabled Save, Cancel, no saved outcome | agent scope | Open | Pending · Brain |
+| DraftEmpty | `#agents/drafts` | R4 R5 | Loading card to nothing waiting message | held items | Open | Pending · Drafts |
 | AgentSettings | `#agents/settings` | A10 | Runs on, Model, Thinking, Permission, two Soon rows, Share, Plan, Archive and X | owner | Open | Pending · Agents |
 | AgentPlace | `#agents/settings` | A11 | Runs on opens subpage with Back, local indicated, per-chat override and schedule context | host | Open | Pending · Runner |
 | ModelSheet | `#agents/settings` | A13 | Search, three initial options, Show all 14, Show fewer, no limits reported, disabled Save, Cancel | device-specific discovery | Open | Pending · Runner |
