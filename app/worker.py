@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 import httpx
 from fastapi import HTTPException
 
-from . import jobs, runner, schedules
+from . import imports, jobs, runner, schedules
 from .store import Context, now, uid, valid
 
 LOG = logging.getLogger("agently.worker")
@@ -37,6 +37,7 @@ class Worker:
         self.loop = None
         self._due = 0
         self._pending = {}
+        self._import_due = 0
         self._locked = False
 
     def start(self):
@@ -72,6 +73,10 @@ class Worker:
             with self.store.connect(True) as db:
                 schedules.due(db, self.config, stamp)
             self._due = stamp + 1000
+        if stamp >= self._import_due:
+            with self.store.connect(True) as db:
+                importing = imports.step(db)
+            self._import_due = stamp + (220 if importing else 500)
         with self.store.connect(False) as db:
             rows = list(db.execute("SELECT id,owner,workspace FROM entries WHERE kind='job' AND "
                                    "json_extract(data,'$.status') IN ('running','queued') "

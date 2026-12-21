@@ -2,6 +2,7 @@ from io import BytesIO
 
 from PIL import Image
 
+from app import imports
 from app.brain import search
 from app.extract import inspect
 from app.library import Audience, store_upload, versions, export
@@ -49,6 +50,50 @@ class Knowledge(Case):
             self.assertEqual(len(search(ctx, "", a["id"], room)), 2)
         self.act("room.leave", OTHER, **rev(room))
         self.assertEqual([k["title"] for k in self.items("knowledge", OTHER)], ["Shared"])
+
+    def test_durable_import_pause_recovery_access_and_cancel(self):
+        self.join()
+        memories = [f"Decision {n}" for n in range(124)] + ["Decision 0"]
+        pending = self.act("import.begin", memories=memories, scope="workspace")
+        with self.denied(404):
+            self.get(pending, OTHER)
+        with self.open() as ctx:
+            self.assertTrue(imports.step(ctx.db))
+        self.assertEqual(self.get(pending)["processed"], 100)
+        self.act("import.control", id=pending["id"], operation="pause")
+        with self.open() as ctx:
+            self.assertFalse(imports.step(ctx.db))
+            self.assertEqual(search(ctx, "Decision"), [])
+        self.act("import.control", id=pending["id"], operation="resume")
+        with self.open() as ctx:
+            self.assertTrue(imports.step(ctx.db))
+            self.assertIsNone(ctx.one("SELECT * FROM import_chunks"))
+        result = self.get(pending)
+        self.assertEqual((result["status"], result["added"], result["skipped"]), ("completed", 124, 1))
+        self.assertEqual(len(self.items("knowledge", OTHER)), 124)
+        pending = self.act("import.begin", memories=memories)
+        self.act("import.control", id=pending["id"], operation="cancel")
+        with self.open() as ctx:
+            self.assertIsNone(ctx.one("SELECT * FROM import_chunks"))
+            self.assertFalse(imports.step(ctx.db))
+
+    def test_file_access_tracks_knowledge_and_requires_another_review(self):
+        self.join()
+        data = b"Budget review"
+        with self.open() as ctx:
+            item = store_upload(ctx, Audience(), "report.txt", data, inspect("report.txt", data, "brain"))
+        memory = self.act("brain.add", artifact=item["id"], sourceType="File")
+        self.act("brain.review", **rev(memory), decision="approved")
+        source = self.get(memory["source"])
+        shared = self.act("source.access", **rev(source), scope="workspace")
+        self.assertEqual(self.get(item, OTHER)["scope"], "workspace")
+        self.assertEqual(self.get(memory, OTHER)["state"], "pending")
+        with self.denied():
+            self.act("source.access", OTHER, **rev(shared), scope="private")
+        self.act("source.access", **rev(shared), scope="private")
+        for target in (item, memory, source):
+            with self.denied(404):
+                self.get(target, OTHER)
 
     def test_deduplicate_import(self):
         data = ["Insight", "insight", "Another"]

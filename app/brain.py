@@ -186,3 +186,30 @@ def search(ctx, query, agent="", room=None, limit=6):
             found.append((score, item["updated"], dict(id=item["id"], version=item["version"],
                          source=item["source"], title=item["title"], excerpt=snippet)))
     return [r[2] for r in sorted(found, key=lambda r: r[:2], reverse=True)[:limit]]
+
+
+class Access(Audience, Edit):
+    pass
+
+
+@action("source.access", Access)
+def change_access(ctx, p):
+    """A file and its knowledge must always agree on their audience."""
+    source = ctx.get(p.id, "source", own=True, version=p.version)
+    check_audience(ctx, p)
+    valid(source["room"] == p.room, "Room knowledge must stay in its room.")
+    items = [i for i in ctx.all("knowledge") if i["source"] == p.id]
+    if source["artifact"]:
+        others = ctx.one("SELECT 1 FROM entries WHERE workspace=? AND kind='source' AND id!=? "
+                         "AND json_extract(data,'$.artifact')=?", ctx.wid, p.id, source["artifact"])
+        valid(not others, "Multiple sources use this file. Make an independent copy first.")
+        file = ctx.get(source["artifact"], "artifact", own=True)
+        file.update(scope=p.scope, agent=p.agent)
+        ctx.save(file)
+    for item in items:
+        if item["inferred"]:
+            item.update(state="pending", reviewed=0, reviewer="")
+        item.update(scope=p.scope, agent=p.agent)
+        ctx.save(item, history=True)
+    source.update(scope=p.scope, agent=p.agent)
+    return ctx.save(source, history=True)

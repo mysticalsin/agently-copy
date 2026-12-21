@@ -13,7 +13,7 @@ RefreshCw RotateCw RotateCcw TriangleAlert CircleAlert Info CircleHelp Hash Fold
 FileImage FileMusic FileVideo FileCode CodeXml Music Video Image Images Braces StickyNote Upload Download Trash2 Archive ArchiveRestore
 Eye EyeOff Pencil SquarePen BookOpen Bookmark Share2 ExternalLink Pause Play Clock3 CircleCheck CircleX CircleDot Dot
 Filter CheckSquare SquareCheck SquareDashed ListTodo FileSearch Send Paperclip AlignLeft Pin PinOff UserRoundCog
-Sun Moon SunMedium Volume2 VolumeX AudioLines AudioWaveform Phone Smartphone Link Link2 Unlink Cable LaptopMinimal
+Lightbulb House Files CaseSensitive UserRoundSearch ScanText Notebook FolderSync Heading WrapText Sun Moon SunMedium Volume2 VolumeX AudioLines AudioWaveform Phone Smartphone Link Link2 Unlink Cable LaptopMinimal
 Radio Bluetooth Server Cloud WifiOff Wifi ArrowLeftRight MoveHorizontal MoveVertical MoveUp MoveDown Move
 Boxes Box Blocks Database DatabaseZap MapPin Contact Network MessageSquare MessagesSquare BotMessageSquare MousePointerClick
 Calendar Table2 ChartNoAxesColumn ChartNoAxesCombined ChartPie Presentation GitBranch GitFork ScrollText
