@@ -14,8 +14,9 @@ class Room(Input):
     id: str = ""
     version: int = 0
     name: str = Field(min_length=1, max_length=100)
-    agents: list[str] = Field(min_length=1, max_length=50)
-    members: list[str] = Field(default_factory=list, max_length=500)
+    agents: list[str] = Field(min_length=1, max_length=12)
+    members: list[str] = Field(default_factory=list, max_length=49)
+    shareAgents: list[Edit] = Field(default_factory=list, max_length=12)
     lead: str = ""
     goal: str = Field("", max_length=4000)
     rules: str = Field("", max_length=10000)
@@ -34,8 +35,23 @@ def save_room(ctx, p):
     valid(not p.lead or p.lead in p.agents, "Choose a room participant as lead.")
     valid(ctx.actor not in p.members and all(ctx.member(x) for x in p.members),
           "Choose teammates from this workspace.")
+    valid(len(set(p.members)) == len(p.members), "Remove duplicate people.")
+    valid(1 + len(p.agents) + len(p.members) <= 50, "Choose up to 50 people and agents, including yourself.")
     shared = p.shared or bool(p.members)
     valid(not shared or p.permission != "Just do it", "Shared rooms require review before saving.")
+    # Sharing a room never implicitly publishes a specialist. Explicit selections
+    # include the version of the instructions reviewed in the room form. These
+    # edits commit or roll back together with the room and its membership.
+    if p.shareAgents:
+        from .agents import Change, change
+        require(ctx.admin)
+        selected = {item.id for item in p.shareAgents}
+        valid(shared and selected <= set(p.agents) and len(selected) == len(p.shareAgents),
+              "Review the agents being added to the shared room.")
+        for item in p.shareAgents:
+            agent = ctx.get(item.id, "agent", own=True, version=item.version)
+            valid(not agent["lead"] and agent["scope"] == "private", "Choose a private specialist.")
+            change(ctx, Change(id=item.id, version=item.version, changes=dict(scope="workspace")))
     for key in p.agents:
         agent = available(ctx, key)
         valid(not shared or agent["scope"] == "workspace",
@@ -45,7 +61,7 @@ def save_room(ctx, p):
         valid(not room and "roomPlan" in job and job["status"] == "completed", "Choose a room plan.")
         valid(not any(item["job"] == p.plan for item in ctx.all("roomSetup")),
               "This plan was already used.")
-    data = p.model_dump(exclude={"id", "version", "plan"})
+    data = p.model_dump(exclude={"id", "version", "plan", "shareAgents"})
     data.update(members=list(dict.fromkeys(p.members)), shared=shared, lead=p.lead or p.agents[0])
     if room:
         if any(room.get(k) != data[k] for k in (

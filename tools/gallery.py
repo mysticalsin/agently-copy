@@ -826,6 +826,48 @@ class Studio:
         self.prefs(notch=visible)
         self.p.set_viewport_size(MAC_BAR if visible else WIDE)
 
+    def room_roster(self):
+        from tests.base import OTHER
+        p = self.p
+        self.act("people.invite", address=OTHER)
+        peer = Loopback(self.server.db, OTHER)
+        peer.start()
+        try:
+            peer.post(f"invitations/{self.wid}", accept=True)
+            self.chat("Linus")
+            p.keyboard.press("Control+k")
+            p.get_by_role("searchbox").fill("Invite people")
+            self.shot("U-search-invite", "Search shows Ask and the admin invitation action")
+            p.get_by_role("searchbox").fill("New room")
+            p.keyboard.press("ArrowDown")
+            p.keyboard.press("ArrowDown")
+            p.keyboard.press("Enter")
+            p.get_by_role("textbox", name="Room name").fill("Trail planning")
+            for name in ["Company writer", "Research partner"]:
+                p.get_by_role("checkbox", name=name+" Agent").check()
+            self.click("Create room", "dialog")
+            expect(p.locator(".heading-agent")).to_have_text("Trail planning")
+            self.click("Members")
+            self.click("Members and settings")
+            p.locator(f"dialog input[value='{OTHER}']").check()
+            expect(p.locator('dialog [type="submit"]')).to_be_disabled()
+            p.locator("dialog [type=submit]").scroll_into_view_if_needed()
+            self.shot("U-room-private", "The owner reviews private agents before sharing")
+            for name in ["Linus", "Research partner"]:
+                self.click("Take out " + name)
+            p.locator(".room-review:visible summary").click()
+            p.locator(".room-review:visible input").check()
+            p.locator("dialog [type=submit]").scroll_into_view_if_needed()
+            self.shot("U-room-publication", "Explicit choice to share one specialist when the room is saved")
+            self.click("Save", "dialog")
+            expect(p.locator("dialog[open]")).to_have_count(0)
+            self.click("Members")
+            expect(p.locator("dialog")).to_contain_text(OTHER)
+            self.shot("U-room-shared", "A shared room with one lead and two people")
+            assert len([v for v in peer.get(f"w/{self.wid}")["entries"] if v["kind"]=="room"]) == 1
+        finally:
+            peer.close()
+
     def creation(self):
         self.chat()
         self.run("/today")
@@ -1636,7 +1678,7 @@ class Studio:
         self.esc()
 
 
-SCENES = ("reference", "catalogs", "creation", "panels", "loading", "agent_settings", "settings", "profile", "sessions",
+SCENES = ("reference", "catalogs", "creation", "room_roster", "panels", "loading", "agent_settings", "settings", "profile", "sessions",
           "floating", "dock_activity", "notch_activity", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "account_removal", "queue", "attention", "todos", "schedules", "review", "corrections", "note_chat", "page_chat", "web_sources", "agent_browser", "onboarding", "find_agents", "documents", "text_reader", "folders", "folder_output")
 
 

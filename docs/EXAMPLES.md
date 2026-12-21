@@ -319,3 +319,7 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-notch-dismiss | [Dismissed here, still waiting on Canvas](examples/U-notch-dismiss.png) | Local only | [NotchDismiss](PARITY.md#notchdismiss) |
 | U-notch-restore | [Private restoration for this version of the request](examples/U-notch-restore.png) | Local only | [NotchDismiss](PARITY.md#notchdismiss) |
 | U-notch-review | [Review opens the original request before a decision](examples/U-notch-review.png) | Local only | [NotchDismiss](PARITY.md#notchdismiss) |
+| U-search-invite | [Search shows Ask and the admin invitation action](examples/U-search-invite.png) | Local only | [PaletteActions](PARITY.md#paletteactions) |
+| U-room-private | [The owner reviews private agents before sharing](examples/U-room-private.png) | Local only | [RoomShareReview](PARITY.md#roomsharereview) |
+| U-room-publication | [Explicit choice to share one specialist when the room is saved](examples/U-room-publication.png) | Local only | [RoomShareReview](PARITY.md#roomsharereview) |
+| U-room-shared | [A shared room with one lead and two people](examples/U-room-shared.png) | Local only | [RoomShareReview](PARITY.md#roomsharereview) |

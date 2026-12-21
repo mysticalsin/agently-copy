@@ -1,9 +1,10 @@
 import {suggestion} from './discovery-view.js'
-import {byActivity,visibleAgents} from './roster.js'
+import {visibleAgents} from './roster.js'
+import './room-editor.js'
 import {paneThread} from './panes.js'
 import {icon,face} from './icons.js'
 import {s,all,lead,needsAction,waiting,current,action,get,mine,jobs,active,mainThread,draw,preference,navigate,afterDraw} from './state.js'
-import {$,$$,on,fire,h,ib,button,menu,row,dialog,field,area,footer,checked,disabled,rev,guard,relative,selected,empty,confirmAction,select,checkbox} from './ui.js'
+import {$,$$,on,fire,h,ib,button,menu,row,dialog,field,footer,disabled,rev,guard,relative,selected,empty,confirmAction} from './ui.js'
 import {frame} from './shell.js'
 import {messages,composer,targetAgent} from './conversation.js'
 import './rooms.js'
@@ -102,38 +103,6 @@ on('room-details',id=>{
     <small>${h(r.permission||'Ask me first')} · ${h(r.location)}</small>
     ${button('Status','room-status',id,'btn')+button('Workflows','flows',id,'btn')}
     ${mine(r)?button('Members and settings','room-form',id,'btn')+button('Delete room','room-delete',id,'quiet danger'):button('Leave room','room-leave',id,'quiet danger')}`,{form:false})
-})
-on('room-form',key=>{
-  const plan=key?.startsWith('plan|')?get(key.slice(5)):null
-  const r=get(key), initial=r?.agents||[lead().id]
-  const agentsList=byActivity()
-  const list=agentsList.map(a=>`<label class="participant">${face(a,28)}<span class="fill">${h(a.name)}<small>Agent</small></span><input type="checkbox" name="agents" value="${a.id}" ${checked(initial.includes(a.id))}></label>`).join('')
-  const team=s.ws.members.filter(m=>m.address!==s.ws.actor)
-  dialog(r?'Room settings':'New room',`<input type="text" name="name" required maxlength="100" value="${h(r?.name||plan?.roomPlan)}" aria-label="Room name" placeholder="What’s it for? e.g. Larkspur deal" autofocus>
-    <div><small>Who’s in it</small><div class="participant-list">${list}</div></div>
-    ${r||plan?`${select('lead','Lead',agentsList.map(a=>[a.id,a.name]),r?.lead||initial[0])}
-      <div class="field-row">
-        ${select('location','Where it works',['Agent default','Local'],r?.location)}
-        ${select('permission','Room access',r?.shared?['Ask me first','Read only']:['Ask me first','Read only','Just do it'],r?.permission)}
-      </div>
-      <small>Local runs on this computer. When selected, other members need your approval for each run. Agent default uses each agent’s configured location.</small>
-      ${area('goal','Goal',r?.goal,'maxlength="4000"')}${area('rules','Rules',r?.rules,'maxlength="10000"')}
-      ${select('reports','Reports to',[['','No manager'],...s.ws.members.map(m=>[m.address,m.name])],r?.reports)}
-      ${checkbox('shared','People in the workspace you add',r?.shared)}
-      <p class="dialog-hint">Sharing gives these people access to the room history and files. Remove private agents, including personal Linus, before sharing. Changes stop outstanding jobs.</p>
-      ${team.map(m=>checkbox('members',h(m.name+' · '+m.address),r?.members.includes(m.address),m.address)).join('')}`:''}
-    ${footer(r?'Save':'Create room')}`,{
-    cls:'room-form',width:522,init:box=>{
-      box.oninput=()=>{$('[type=submit]',box).disabled=!box.elements.name.value.trim()||!$('input[name=agents]:checked',box)}
-      box.oninput()
-    },submit:async (data,box)=>{
-      const input=new FormData(box)
-      const ids=input.getAll('agents')
-      const saved=await action('room.save',{...data,agents:ids,members:input.getAll('members'),shared:!!data.shared,plan:plan?.id||'',
-        lead:ids.includes(data.lead)?data.lead:ids[0],...(r?rev(r):{})})
-      navigate('agents/'+saved.id)
-    }
-  })
 })
 on('room-delete',id=>{
   const r=get(id)

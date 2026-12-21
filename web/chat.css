@@ -202,3 +202,9 @@
 .closed-draft p:last-child {margin-top:10px;padding-top:10px;border-top:1px solid var(--edge)}
 .draft-address p {color:var(--muted);font-size:.94rem}
 .draft-queue .request pre,.request[aria-label="Email draft"] pre {font:inherit}
+
+.room-checks {padding:14px;background:var(--base);border:1px solid var(--line);border-radius:14px}
+.room-review {padding:10px 0 2px;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.room-review summary {font-weight:500}
+.room-review details>*+* {margin-top:8px}
+.room-review details .check {padding:10px;background:var(--raised);border-radius:8px}
