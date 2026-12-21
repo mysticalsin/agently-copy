@@ -12,7 +12,7 @@ from pydantic import Field, ValidationError
 
 from . import (agent_imports, agents, brain, discovery, exports, first_run, folder_io, folder_sync, folders,
                library, local_tools, mail, model_status, note_checks, org, outside, previews, rooms,
-               schedule_log, schedules, settings, shared_brain, tool_protocol, transcription, updates, web, workspaces)
+               schedule_log, schedules, settings, shared_brain, storage, tool_protocol, transcription, updates, web, workspaces)
 from .actions import Edit, Input, execute
 from .catalog import CATALOG
 from .extract import inspect
@@ -209,6 +209,11 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
     def state(wid: str):
         with store.connect(False) as db:
             return snapshot(context(db, wid))
+
+    @app.get("/api/w/{wid}/storage")
+    def storage_usage(wid: str):
+        with store.connect(False) as db:
+            return storage.measure(context(db, wid), store.path)
 
     @app.get("/api/w/{wid}/brain-client")
     def client_access(wid: str):

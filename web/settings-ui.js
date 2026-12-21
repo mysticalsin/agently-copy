@@ -10,6 +10,8 @@ export const setting=(label,desc,control='',cls='',glyph='')=>
   `<div class="setting-row ${cls}">${glyph?`<span class="symbol">${icon(glyph)}</span>`:''}<div class="fill"><h4>${h(label)}</h4>${desc?`<p>${h(desc)}</p>`:''}</div>${control}</div>`
 export const muted=(value)=>`<span class="setting-value">${h(value)}</span>`
 export const open=(text,cmd,key='',arrow=false)=>button(h(text)+(arrow?icon('ChevronRight',14):''),cmd,key,'quiet')
+export const inactiveSwitch=label=>
+  `<button type="button" class="switch" role="switch" disabled aria-label="${h(label)}" aria-checked="false"><i></i></button>`
 export const toggle=(key,label,group='personal')=>{
   const current=s.ws[group][key]
   return button('<i></i>','setting',group+'|'+key+'|'+!current,'switch',`role="switch" data-focus="switch-${group}-${key}" aria-label="${h(label)}" aria-checked="${current}"`)

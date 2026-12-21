@@ -206,6 +206,11 @@ class Studio:
         expect(status).to_have_text("Synced with skips")
         p.locator(".folder-skips summary").click()
         self.shot("U-folder-sync", "Private copies awaiting review after a local sync")
+        self.navigate("settings/devices", ".storage-list")
+        self.shot("U-device-folder", "The active folder count on an explicitly configured local server")
+        self.click("Manage folders")
+        p.locator(".folder-hub [data-cmd=go]").filter(has_text="Board").first.click()
+        expect(status).to_have_text("Synced with skips")
         self.click("Folder menu")
         self.shot("U-folder-menu", "Connected folder controls")
         p.get_by_role("menuitem", name="Pause").click()
@@ -580,7 +585,11 @@ class Studio:
         self.shot("U-shared-brain", "Preview the scope of the local read-only Brain client")
 
     def settings(self):
-        self.navigate("settings/profile", ".setting-block")
+        self.chat()
+        self.click("Browser")
+        expect(self.p.locator(".browser-empty")).to_be_visible()
+        self.click("Settings")
+        self.p.wait_for_selector(".setting-block")
         p = self.p
         for title in ("Profile", "Notifications", "Devices", "Privacy", "Linus", "Notch",
                       "Plans and keys", "How agents run", "Connected agents", "Agent dock",
@@ -601,6 +610,12 @@ class Studio:
                 self.esc()
                 p.locator(".setting-scroll").evaluate("el=>el.scrollTop=el.scrollHeight")
                 self.shot("T-sounds", "Per-agent overrides and local sound controls")
+            elif title == "Devices":
+                self.click("Storage on this computer")
+                self.p.locator(".storage-list").wait_for()
+                self.p.locator(".storage-list").evaluate(
+                    "e=>e.closest('.setting-block').scrollIntoView({block:'center',behavior:'instant'})")
+                self.shot("U-storage", "Measured visible records by kind, disk space and inactive cleanup controls")
             elif title == "Privacy":
                 p.keyboard.press("/")
                 p.get_by_role("searchbox", name="Search settings").fill("Show steps")
@@ -965,6 +980,19 @@ class Studio:
 
     def web_sources(self):
         p = self.p
+        self.chat()
+        self.click("Browser")
+        field = p.get_by_label("Website address")
+        field.fill(self.website.origin + "/page")
+        field.press("Enter")
+        expect(p.locator(".web-reader")).to_contain_text("Thursday")
+        self.click("Settings")
+        self.click("Privacy", ".settings-menu")
+        self.shot("U-browser-data", "One isolated text history, only the host is listed")
+        self.click("Clear history", ".setting-row:has-text('Research partner')")
+        self.shot("U-browser-clear", "Clear only one browser and retain saved sources")
+        self.click("Clear", "dialog")
+        expect(p.locator(".settings-page")).not_to_contain_text("127.0.0.1")
         self.navigate("brain/sources", ".brain-upkeep")
         self.click("Add a source")
         p.locator("[data-key='||Webpage']").click()

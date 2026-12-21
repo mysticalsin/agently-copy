@@ -12,6 +12,8 @@ The table pairs 84 native frames across all eleven user recordings with screensh
 
 ## Findings
 
+- Matching the 64, 70 and 90 point rows and section gaps moved T-agent-dock from 8.114 to 6.230 and T-devices from 8.897 to 8.706. T-privacy moved from 9.895 to 7.898 after accounting for used browsers and section alignment. The local host cannot reproduce Mac permissions or sign-ins. N-empty changed from 8.241 to 4.615 with adjusted placement and wrapping.
+
 - Matching Marketplace card heights and spacing reduced regional error from 14.892 to 7.914 for M-browse and from 12.045 to 6.487 for M-specialists. N-card moved from 9.181 to 5.890, N-sign-in from 9.534 to 6.026 and A-model from 9.227 to 7.067. Labels, symbols, sign-in availability and model choices still differ.
 - Correcting the sheet header, label wrapping, scroll gutter and account rows reduced P-opencode from 12.474 to 8.984, P-chatgpt from 9.618 to 7.217 and P-key from 9.901 to 8.651. The free model description and Ollama row now occupy 130 and 71 points. The signed-out screen does not establish how a successful connection works. No credentials were created or submitted.
 - Eight loading samples in R and A cover pending panels. The test harness holds a real API read open. The measurements only address the captured phase. Focus, animated opacity and time to usable content are separate checks.
@@ -55,7 +57,7 @@ python3 -m tools.frames --renders "$OUTPUT" --private-output "$OVERLAYS" \
 | <a name="m-people"></a>[M-people](examples/M-people.png) | 11.44 | (562, 78, 1462, 525) | 3.060 | 4.313 | 2.85% | 1.73% |
 | <a name="n-room"></a>[N-room](examples/N-room.png) | 0.95 | (603, 354, 1125, 730) | 2.329 | 7.022 | 5.34% | 2.99% |
 | <a name="n-participants"></a>[N-participants](examples/N-participants.png) | 1.95 | (603, 354, 1125, 730) | 2.202 | 5.876 | 3.95% | 1.98% |
-| <a name="n-empty"></a>[N-empty](examples/N-empty.png) | 3.40 | (836, 460, 1180, 650) | 2.699 | 8.241 | 5.82% | 4.28% |
+| <a name="n-empty"></a>[N-empty](examples/N-empty.png) | 3.40 | (836, 460, 1180, 650) | 2.573 | 4.615 | 3.61% | 1.84% |
 | <a name="n-hire"></a>[N-hire](examples/N-hire.png) | 4.72 | (573, 403, 1155, 681) | 2.154 | 6.211 | 4.65% | 2.42% |
 | <a name="n-preset"></a>[N-preset](examples/N-preset.png) | 7.00 | (573, 442, 1155, 642) | 1.981 | 5.012 | 2.40% | 0.78% |
 | <a name="n-outside"></a>[N-outside](examples/N-outside.png) | 15.30 | (64, 324, 470, 458) | 2.795 | 6.404 | 6.43% | 1.63% |
@@ -63,12 +65,12 @@ python3 -m tools.frames --renders "$OUTPUT" --private-output "$OVERLAYS" \
 | <a name="n-methods"></a>[N-methods](examples/N-methods.png) | 18.93 | (639, 602, 1089, 854) | 3.086 | 7.427 | 5.58% | 2.07% |
 | <a name="n-sign-in"></a>[N-sign-in](examples/N-sign-in.png) | 20.00 | (639, 205, 1089, 880) | 2.962 | 6.026 | 6.20% | 2.61% |
 | <a name="t-notifications"></a>[T-notifications](examples/T-notifications.png) | 2.40 | (668, 96, 1348, 1054) | 4.667 | 7.856 | 6.16% | 3.34% |
-| <a name="t-devices"></a>[T-devices](examples/T-devices.png) | 4.60 | (668, 96, 1348, 1054) | 5.030 | 8.897 | 7.32% | 4.24% |
-| <a name="t-privacy"></a>[T-privacy](examples/T-privacy.png) | 6.10 | (668, 96, 1348, 1054) | 5.376 | 9.895 | 7.60% | 4.42% |
+| <a name="t-devices"></a>[T-devices](examples/T-devices.png) | 4.60 | (668, 96, 1348, 1054) | 4.964 | 8.706 | 7.34% | 4.20% |
+| <a name="t-privacy"></a>[T-privacy](examples/T-privacy.png) | 6.10 | (668, 96, 1348, 1054) | 4.832 | 7.898 | 6.34% | 3.76% |
 | <a name="t-plans-and-keys"></a>[T-plans-and-keys](examples/T-plans-and-keys.png) | 9.50 | (668, 96, 1348, 1054) | 4.743 | 8.070 | 5.93% | 3.70% |
 | <a name="t-how-agents-run"></a>[T-how-agents-run](examples/T-how-agents-run.png) | 10.60 | (668, 96, 1348, 1054) | 4.665 | 7.850 | 6.74% | 3.58% |
 | <a name="t-connected-agents"></a>[T-connected-agents](examples/T-connected-agents.png) | 12.18 | (668, 96, 1348, 1054) | 4.535 | 7.469 | 5.36% | 3.26% |
-| <a name="t-agent-dock"></a>[T-agent-dock](examples/T-agent-dock.png) | 13.00 | (668, 96, 1348, 1054) | 4.825 | 8.114 | 5.77% | 3.12% |
+| <a name="t-agent-dock"></a>[T-agent-dock](examples/T-agent-dock.png) | 13.00 | (668, 96, 1348, 1054) | 4.309 | 6.230 | 3.40% | 2.15% |
 | <a name="t-connections"></a>[T-connections](examples/T-connections.png) | 14.00 | (668, 96, 1348, 1054) | 4.830 | 8.322 | 6.88% | 3.98% |
 | <a name="p-opencode"></a>[P-opencode](examples/P-opencode.png) | 2.78 | (1268, 45, 1718, 1105) | 4.857 | 8.984 | 7.22% | 4.56% |
 | <a name="p-key"></a>[P-key](examples/P-key.png) | 5.07 | (1268, 45, 1718, 1105) | 4.760 | 8.651 | 7.09% | 4.37% |

@@ -260,3 +260,7 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-folder-receipt | [Receipt and linked synced copy after creation](examples/U-folder-receipt.png) | Local only | [FolderProof](PARITY.md#folderproof) |
 | U-folder-created | [Saved from chat and waiting for Brain review](examples/U-folder-created.png) | Local only | [FolderWrite](PARITY.md#folderwrite) |
 | U-folder-exists | [The existing file was preserved](examples/U-folder-exists.png) | Local only | [FolderProof](PARITY.md#folderproof) |
+| U-device-folder | [The active folder count on an explicitly configured local server](examples/U-device-folder.png) | Local only | [DeviceFiles](PARITY.md#devicefiles) |
+| U-browser-data | [One isolated text history, only the host is listed](examples/U-browser-data.png) | Local only | [BrowserData](PARITY.md#browserdata) |
+| U-browser-clear | [Clear only one browser and retain saved sources](examples/U-browser-clear.png) | Local only | [BrowserData](PARITY.md#browserdata) |
+| U-storage | [Measured visible records by kind, disk space and inactive cleanup controls](examples/U-storage.png) | Local only | [Storage](PARITY.md#storage) |

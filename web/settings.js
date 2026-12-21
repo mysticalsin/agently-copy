@@ -1,17 +1,19 @@
 import {registerSettings} from './settings-search.js'
 import {exportSetting} from './export-data.js'
-import {s,lead,get,all,agents,refresh,path,mine} from './state.js'
+import {s,lead,get,all,agents,path,mine} from './state.js'
 import {working,frame,settingsMap,accents,appIcons} from './shell.js'
 import {supported as canDetach} from './companion.js'
 import {pins} from './dock.js'
 import {icon,face,mark} from './icons.js'
 import {$,on,h,ib,button,menu,row,dialog,field,footer,disabled,toast,selected,select} from './ui.js'
-import {block,setting,open,toggle,range,selectPref,choicesPref,change,imageInput,muted} from './settings-ui.js'
+import {block,setting,open,toggle,inactiveSwitch,range,selectPref,choicesPref,change,imageInput,muted} from './settings-ui.js'
 import {workspaceSettings} from './people.js'
 import {plans} from './providers.js'
 import {connected,connections,billing} from './connections.js'
 
-import {notificationSettings,bannerStatus} from './notifications.js'
+import {browserData} from './reader.js'
+import {devices} from './devices.js'
+import {notificationSettings} from './notifications.js'
 import {notchSettings} from './notch.js'
 
 const settingIcons={profile:'UserRound',appearance:'Palette',notifications:'Bell',devices:'Monitor',privacy:'Shield',linus:'Mic',notch:'Monitor',plans:'Sparkles',run:'SlidersHorizontal',connected:'Plug',dock:'Laptop',workspace:'Building2',billing:'CreditCard',connections:'Plug'}
@@ -99,11 +101,11 @@ function dockSettings(){
     setting('Screen edge','',choicesPref('edge','Screen edge',['Left','Right']))+
     setting('Dock size','60 to 160%',selectPref('dockSize','Dock size',sizes.sort((a,b)=>a-b).map(v=>[v,v+'%'])))+
     setting('Hide when not in use','Move the pointer to the edge to show it.',toggle('hideDock','Hide when not in use'))+
-    setting('Show a strip at the edge','It appears while the dock is hidden.',p.hideDock?toggle('strip','Show a strip at the edge'):
+    setting('Show a strip at the edge','It warms while an agent waits for you.',p.hideDock?toggle('strip','Show a strip at the edge'):
       '<button type="button" role="switch" aria-label="Show a strip at the edge" aria-checked="false" class="switch" disabled><i></i></button>',p.hideDock?'':'dimmed')+
     setting('Mark new replies','',toggle('dots','Mark new replies'))+
     setting('Show agents with new messages','',toggle('transient','Show agents with new messages')),'','','dock-controls')+
-    block('Agents on the dock',`<div class="setting-row">${face(lead(),28)}<div class="fill"><h4>Linus</h4><p>Always first</p></div>${muted('Pinned')}</div>`+
+    block('Agents on the dock',`<div class="setting-row">${face(lead(),16)}<div class="fill"><h4>Linus</h4><p>Always first</p></div>${muted('Pinned')}</div>`+
       (list.length?list.map((key,i)=>`<div class="setting-row">${face(get(key),26)}<div class="fill">${h(get(key).name)}</div>
         ${ib('ArrowUp','Move up','dock-up',key,'',16,disabled(!i))}${ib('ArrowDown','Move down','dock-down',key,'',16,disabled(i===list.length-1))}
         ${ib('PinOff','Remove from dock','dock-pin',key)}</div>`).join(''):setting('No other agents yet','Press + on the dock to add one.')),'each workspace has its own',ib('Plus','Add an agent to dock','dock-add'))+
@@ -125,39 +127,28 @@ function runDefaults(){
     block('Schedules',setting('In your calendar','Download a read-only copy of the next 60 days.',
       `<a class="btn" href="/api/${path()}/schedules.ics" download>Export .ics</a>`))
 }
+function browserSettings(){
+  return [...agents(),...all('room')].map(item=>{
+    const used=browserData(item.id)
+    if(!item.lead&&!used)return ''
+    const prefix=item.kind==='room'?'Room · ':''
+    const status=used?.count?`${used.count} ${used.count===1?'page':'pages'} · ${used.hosts.join(', ')}`:'No cookies kept'
+    return setting(item.name,prefix+status,
+      button('Clear history','browser-clear',item.id,'quiet',disabled(!used?.canClear)),'','Globe')
+  }).join('')
+}
 function privacy(){
   const policies=agents().filter(a=>a.permission==='Just do it'&&mine(a))
   return block('Always allowed',
     (policies.length?policies.map(a=>setting(a.name,'Private local writes',open('Ask me first','agent-permission',a.id+'|Ask me first'))).join(''):
       setting('Nothing yet','No automatic local saves are enabled. Review each proposal to save a page, a file, a draft or a suggested memory. If you allow automatic saves for a private agent, you can return to Ask me first here. Local permission changes affect future runs. Connected tools require a separate review for each call. Website checks follow the settings you choose.')),
     'local writes in private chats')+
-    block('Agent browsers',[...agents(),...all('room')].map(a=>setting(a.name,
-      (a.kind==='room'?'Room · ':'')+'No website cookies are kept.',
-      open('Clear history','browser-clear',a.id),'','Globe')).join(''),'each history stays separate in this window')+
+    block('Agent browsers',browserSettings(),'each agent and room has separate history here, with no sign-ins')+
     block('Your data',exportSetting()+
-      setting('Analytics cookies','No tracking cookies in this build.',muted('Off'))+setting('Usage analytics','No analytics service is connected. Local records and the activity visible in your workspace stay on this server.',muted('Off')))+
+      setting('Analytics cookies','No tracking cookies in this build.',inactiveSwitch('Analytics cookies'))+
+      setting('Usage analytics','No analytics service is connected. Local records and the activity visible in your workspace stay on this server.',inactiveSwitch('Usage analytics')))+
     block('Danger zone',setting('Delete your account','There is no external account. Owners can remove a local workspace from its settings.',open('Workspace','go','settings/workspace',true)))
 }
-function devices(){
-  const items=all('artifact').filter(mine)
-  const size=items.reduce((sum,item)=>sum+item.size,0)
-  return block('This computer',setting('Open when you log in','Starting at login requires a native app.',muted('Unavailable'))+
-    setting('Keep this computer awake','The server cannot override sleep.',muted('Off'))+
-    setting('Ask before quitting','Warn before leaving this page while jobs are active.',toggle('quitWarning','Ask before quitting')),'browser session')+
-    block('Permissions',[
-      ['MousePointerClick','Accessibility','Point to elements in other apps.'],
-      ['Mic','Microphone','Talk to Linus using a connected dictation service.'],
-      ['Monitor','Screen Recording','Share a screen with an agent.'],
-      ['HardDrive','Use files outside uploads','Only files you explicitly add are available. This browser cannot grant general access to your files. No folders are watched in the background. If a file changes on your computer, choose the new version before using it with your agents.'],
-      ['Bell','System notifications','For notices outside this window.']
-    ].map(([glyph,key,detail])=>setting(key,detail,muted(glyph==='Bell'?bannerStatus():'No app access'),'',glyph)).join('')+
-      setting('Local service','Check the connection to the local workspace.',open('Check again','check-service')),'this browser and local service')+
-    block('Updates',setting('Local build','Update manually from the Git project.',muted('No automatic downloads')))+
-    block('Storage on this computer',setting('Your files',items.length+' items · '+(size/1000000).toFixed(2)+' MB',open('Open','go','artifacts',true)))+
-    block('Your phone',setting('Pair a device','Requires a connected service.',muted('Unavailable')))+
-    block('Signed in on',setting('This computer',s.ws.actor,muted('Local only')))
-}
-on('check-service',async()=>{await refresh(true);toast('Local server reachable')})
 window.addEventListener('beforeunload',e=>{
   if(s.ws?.personal.quitWarning && working().some(mine)){e.preventDefault();e.returnValue=true}
 })

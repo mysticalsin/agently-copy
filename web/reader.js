@@ -6,6 +6,17 @@ import {$,on,fire,h,ib,button,dialog,dismiss,confirmAction,disabled,fields,guard
 const sessionKey=id=>'browser-'+id
 const session=id=>s.filters[sessionKey(id)] ||= {url:'',entries:[],index:-1,busy:false,revision:0}
 
+// Privacy lists only browsers used in this window, plus the lead. Never expose
+// another window’s URL, a path, a query or data from a different workspace.
+export function browserData(id){
+  const b=s.filters[sessionKey(id)]
+  return b && {
+    count:b.entries.length,
+    hosts:[...new Set(b.entries.map(page=>new URL(page.url).host))],
+    canClear:!!(b.entries.length||b.url||b.busy||b.error)
+  }
+}
+
 function article(page,id,index){
   const links=page.links||[]
   return `<article class="web-reader" data-scroll="page-${id}-${index}">

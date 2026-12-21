@@ -43,7 +43,7 @@ function roster(){
 function rooms(){
   const list=all('room')
   if(!list.length)return `<div class="rooms-empty">
-    <p>Put agents and people in one room. Everyone in it reads the conversation. Use @ to ask one agent.</p>
+    <p>Put agents and people in one room. Everyone in it reads the conversation. @ asks one of them.</p>
     ${button(icon('Plus',15)+' New room','room-form','','primary')}</div>`
   return `<header class="chat-title">${ib('PanelLeft','Toggle sidebar','toggle-list')}<h3>Rooms</h3><div class="fill"></div>${button('New room','room-form','','btn')}</header>
     <div class="rooms-page">${list.map(listRow).join('')}</div>`

@@ -197,7 +197,17 @@ button.setting-row {width:100%;border-radius:0}
 .section-intro {color:var(--muted);font-size:.93rem;line-height:1.43rem;margin:-4px 0 12px}
 .settings-page header .primary {align-self:flex-start}
 .settings-page[data-section=connected] header p {max-width:580px}
-.settings-page[data-section=dock] .dock-controls .setting-row {min-height:66px}
+.settings-page[data-section=dock] header {margin-bottom:41px}
+.dock-controls .setting-row {min-height:64px}
+.dock-controls .setting-row+.setting-row {border-top:none;box-shadow:inset 0 1px var(--line)}
+.dock-controls .setting-row .segment {font-size:.93rem}
+.dock-controls .setting-row .segment button {min-height:28px;padding:4px 10px}
+.settings-page:is([data-section=dock],[data-section=devices],[data-section=privacy]) .setting-block+.setting-block {margin-top:42px}
+.settings-page:is([data-section=dock],[data-section=devices],[data-section=privacy]) .setting-row:has(p) {min-height:70px}
+.settings-page:is([data-section=dock],[data-section=devices],[data-section=privacy]) .setting-row p {line-height:1.43rem}
+.settings-page[data-section=dock] .setting-row:nth-child(3):has(p) {min-height:90px}
+.settings-page[data-section=devices] .setting-value {color:var(--muted)}
+.settings-page[data-section=devices] .setting-row select {height:32px}
 .dock-controls .dimmed {opacity:.55}
 .dock-controls .dimmed button {opacity:1}
 .settings-page[data-section=run] .setting-row .fill p {max-width:478px}
@@ -222,3 +232,8 @@ button.setting-row {width:100%;border-radius:0}
 .settings-page[data-section=dock] .dock-controls .setting-row:nth-child(3) .fill p {max-width:400px}
 .settings-page[data-section=dock] select {height:32px;min-width:86px}
 .settings-page[data-section=run] .setting-block+.setting-block {margin-top:39px}
+
+.storage-list {padding:14px 0;border-block:1px solid var(--line);font-size:.93rem}
+.storage-list .line {font-variant-numeric:tabular-nums;line-height:1.7}
+.storage-list .line span+span {white-space:nowrap}
+.storage-list p {color:var(--muted);margin-top:10px;line-height:1.5}

@@ -108,7 +108,7 @@
 .participant input[type=checkbox]:checked::after {content:"";width:10px;height:5px;border-left:2px solid;border-bottom:2px solid;transform:translateY(-1px) rotate(-45deg)}
 @media (forced-colors:active){.participant input[type=checkbox]{appearance:auto}}
 .room-form .participant {font-size:1rem;gap:12px}
-.rooms-empty {margin:auto;text-align:center;width:min(320px,90%);color:var(--muted);font-size:.93rem;line-height:20px}
+.rooms-empty {margin:auto;position:relative;top:-2px;text-align:center;width:min(320px,90%);color:var(--muted);font-size:.93rem;line-height:20px}
 .rooms-empty .primary {margin:16px auto 0;min-width:108px}
 .hire-prompt textarea:focus-visible,.room-form input[name=name]:focus-visible {outline:3px solid var(--line);outline-offset:0}
 .hire-prompt .dialog-body:has(.hire-examples[hidden]) {gap:20px}

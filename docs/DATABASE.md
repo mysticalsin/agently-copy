@@ -62,3 +62,14 @@ python3 -m unittest -v tests.test_migrations
 ```
 
 The tests initialize one file concurrently, upgrade a version 1 fixture twice, force a script to fail partway through, check integrity, and reject a newer schema.
+
+## Measure storage
+
+Settings → Devices → Storage on this computer shows the current member’s visible data in this workspace. Measure again reads a new SQLite snapshot. The change notice follows workspace revisions, so even a teammate’s edit may prompt a new measurement.
+
+* Original uploads counts stored binary bytes. Pages, drafts and file details includes authored text and extracted text.
+* Record sizes use the stored UTF-8 payload, including references and generated run details. Previous versions and pending import chunks are separate.
+* A removed room member’s former contributions in that room are excluded. Shared records owned by other people are also excluded.
+* Free space comes from the volume containing the local database. A missing reading says Unknown. These groups omit SQLite overhead, account data, personal ZIP exports and unrelated files on the device.
+
+The local app does not manage installed runners, keep server log files or cache previews on disk. Both Clear controls remain unavailable. This screen has no file deletion endpoint.

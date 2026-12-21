@@ -71,6 +71,27 @@ class Geometry(BrowserCase):
         self.box(".looks .setting-box", (668, 232, 680, 182))
         self.box(".colours .setting-box", (668, 486, 680, 424))
 
+    def test_settings_sections_and_dock_dividers(self):
+        self.click("Browser")
+        expect(self.p.locator(".browser-empty")).to_be_visible()
+        self.click("Settings")
+        self.click("Agent dock")
+        rows = self.p.locator(".dock-controls .setting-row")
+        expect(rows).to_have_count(9)
+        for index, (top, height) in enumerate(zip(
+                (200, 264, 328, 418, 482, 552, 622, 692, 756),
+                (64, 64, 90, 64, 70, 70, 70, 64, 64)), 1):
+            self.box(f".dock-controls .setting-row:nth-child({index})", (688, top, 640, height), 1.5)
+        self.box(".dock-controls+.setting-block .setting-box", (668, 894, 680, 140), 1.5)
+        self.click("Devices")
+        expect(self.p.locator(".storage-list")).to_be_visible()
+        self.box(".settings-page .setting-block:first-of-type .setting-box", (668, 286, 680, 210), 2)
+        self.box(".settings-page .setting-block:nth-of-type(2) .setting-box", (668, 570, 680, None), 2)
+        self.click("Privacy")
+        expect(self.p.locator("[data-section=privacy]")).to_be_visible()
+        self.box(".settings-page .setting-block:nth-of-type(2) .setting-box", (668, 490, 680, 140), 2)
+        self.box(".settings-page .setting-block:nth-of-type(3) .setting-box", (668, 704, 680, 230), 2)
+
     def test_v_transition_samples_and_first_frame_geometry(self):
         # Sample the computed browser animation at V's actual relative timestamps.
         # Seeking makes this deterministic under contention. This measures the

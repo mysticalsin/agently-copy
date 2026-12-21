@@ -15,7 +15,7 @@ Eye EyeOff Pencil SquarePen BookOpen Bookmark Share2 ExternalLink Pause Play Clo
 Filter CheckSquare SquareCheck SquareDashed ListTodo FileSearch Send Paperclip AlignLeft Pin PinOff UserRoundCog
 Briefcase Workflow Lightbulb House Files CaseSensitive UserRoundSearch ScanText Notebook FolderSync Heading WrapText Sun Moon SunMedium Volume2 VolumeX AudioLines AudioWaveform Phone Smartphone Link Link2 Unlink Cable LaptopMinimal
 Radio Bluetooth Server Cloud WifiOff Wifi ArrowLeftRight MoveHorizontal MoveVertical MoveUp MoveDown Move
-Boxes Box Blocks Database DatabaseZap MapPin Contact Network MessageSquare MessagesSquare BotMessageSquare MousePointerClick
+Boxes Box Blocks Database DatabaseZap MapPin Contact Network MessageSquare MessagesSquare BotMessageSquare MousePointerClick MousePointer2
 Calendar Table2 ChartNoAxesColumn ChartNoAxesCombined ChartPie Presentation GitBranch GitFork ScrollText
 ReceiptText NotebookText Target Megaphone BadgeCheck BriefcaseBusiness HandCoins Landmark BookMarked Headphones
 Smile Zap Star Wand2 KeyRound GlobeLock ShieldCheck CloudOff HardDrive Radar History BadgeDollarSign BadgeHelp
