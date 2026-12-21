@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 from fastapi import HTTPException
 from pydantic import Field
 
+from . import schedule_review
 from .actions import Edit, Input, action
 from .agents import available, main
 from .jobs import ACTIVE, Send, submit
@@ -95,7 +96,8 @@ def fire(ctx, item, when, automatic=False):
     from .workflows import paused
     paused_room = paused(ctx, item["room"])
     previous = ctx.get(item["last"], "job") if item["last"] else None
-    blocked = previous and previous["status"] in ACTIVE
+    fresh_review = automatic and schedule_review.eligible(previous, item)
+    blocked = previous and previous["status"] in ACTIVE and not fresh_review
     if paused_room:
         valid(automatic, "The room owner has paused standing work.")
         item.update(reason="Skipped while standing work was paused.", skipped=item["skipped"] + 1)
@@ -105,6 +107,12 @@ def fire(ctx, item, when, automatic=False):
     else:
         job = submit(ctx, Send(thread=item["thread"], prompt=item["prompt"], delegate=item["agent"]),
                      schedule=item["id"])
+        if fresh_review:
+            job["previousAsk"] = previous["id"]
+            # A pending decision must never turn into an automatic save.
+            if job["permission"] == "Just do it":
+                job["permission"] = "Ask me first"
+            ctx.save(job)
         item.update(last=job["id"], reason="")
     if automatic:
         item.update(next=upcoming(item, when))
@@ -138,6 +146,7 @@ def remove(ctx, p):
 
 
 def due(db, config, when):
+    schedule_review.expire(db, config, when)
     rows = db.execute("SELECT id,workspace,owner FROM entries WHERE kind='schedule' "
                       "AND json_extract(data,'$.enabled')=1 AND json_extract(data,'$.next')<=? "
                       "ORDER BY json_extract(data,'$.next') LIMIT 50", (when,)).fetchall()

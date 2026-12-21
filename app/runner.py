@@ -8,7 +8,7 @@ import re
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from . import brain, history, plans, skills, workflows
+from . import brain, history, plans, schedule_review, skills, workflows
 from .catalog import TEAMS
 from .extract import filename
 from .jobs import finish, step, validate_job
@@ -37,6 +37,8 @@ def parse(text, agent):
 
 
 def waiting(ctx, job, kind, title):
+    if kind == "approval" and job["schedule"]:
+        schedule_review.requested(ctx, job)
     job.update(status="waiting", wait=kind, question=title)
     step(job, "Waiting for " + ("an answer" if kind == "question" else "approval"))
     return ctx.save(job)

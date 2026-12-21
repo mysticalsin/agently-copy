@@ -212,7 +212,9 @@ class Runs(Case):
         s = self.act("schedule.save", name="Prepare notes", prompt="/draft Notes | Review", agent=a["id"])
         self.worker.tick(s["next"])
         s = self.get(s)
-        self.assertEqual(self.advance(s["last"])["wait"], "approval")
+        card = self.advance(s["last"])
+        self.assertEqual(card["wait"], "approval")
+        self.respond(card, "edit", name="Keep me", text="Changes under review")
         self.restart()
         self.worker.tick(s["next"])
         self.assertEqual(self.get(s)["skipped"], 1)
@@ -299,4 +301,64 @@ class Runs(Case):
         self.act("agent.change", **rev(self.get(self.lead)), changes={"permission": "Read only"})
         locked = self.advance(self.send('Create a draft with "Contents"'))
         self.assertEqual(locked["status"], "failed")
+        self.assertFalse(self.items("artifact"))
+
+    def test_redirect_is_one_off_atomic_and_never_approves_previous_request(self):
+        scheduled = self.act("schedule.save", agent=self.lead["id"], name="Daily draft",
+                             prompt="/draft First | Draft")
+        run = self.act("schedule.run", **rev(scheduled))
+        first = self.advance(run["last"])
+        with self.denied(422):
+            self.act("job.redirect", **rev(first), text=" ")
+        self.assertEqual(self.get(first)["status"], "waiting")
+        old = self.act("job.redirect", **rev(first), text="/page Instead | Second")
+        with self.denied(409):
+            self.respond(first)
+        self.assertEqual((old["status"], old["decision"]), ("cancelled", "redirected"))
+        change = self.advance(old["replacedBy"])
+        self.assertEqual((change["revises"], change["wait"], change["schedule"]),
+                         (old["id"], "approval", ""))
+        self.assertEqual(self.get(run)["prompt"], scheduled["prompt"])
+        self.assertFalse(self.items("artifact"))
+        self.respond(change)
+        self.advance(change)
+        self.assertEqual([a["name"] for a in self.items("artifact")], ["Instead"])
+
+    def test_identical_scheduled_approval_is_replaced_once_new_card_is_ready(self):
+        item = self.act("schedule.save", agent=self.lead["id"], name="Repeat",
+                        prompt="/draft Note | Review")
+        self.worker.tick(item["next"])
+        first = self.advance(self.get(item)["last"])
+        self.restart()
+        self.worker.tick(self.get(item)["next"])
+        self.assertEqual(self.get(first)["status"], "waiting")
+        second = self.advance(self.get(item)["last"])
+        self.assertEqual(second["supersedes"], first["id"])
+        self.assertEqual(second["wait"], "approval")
+        older = self.get(first)
+        self.assertEqual((older["decision"], older["replacedBy"]), ("superseded", second["id"]))
+        with self.denied(409):
+            self.respond(first)
+        self.respond(second)
+        self.advance(second)
+        self.assertEqual(len(self.items("artifact")), 1)
+
+    def test_scheduled_approval_expiry_survives_pause_and_restart_keeps_manual_requests(self):
+        from unittest.mock import patch
+        item = self.act("schedule.save", agent=self.lead["id"], name="Time limit",
+                        prompt="/page Expiry | Needs review")
+        run = self.act("schedule.run", **rev(item))
+        automatic = self.advance(run["last"])
+        manual = self.advance(self.send("/page Current | Notes"))
+        self.act("schedule.enable", **rev(run), enabled=False)
+        self.restart()
+        with patch("app.schedule_review.now", return_value=automatic["askUntil"]), self.denied(422):
+            self.respond(automatic)
+        self.worker.tick(automatic["askUntil"] - 1)
+        self.assertEqual(self.get(automatic)["status"], "waiting")
+        self.restart()
+        self.worker.tick(automatic["askUntil"])
+        ended = self.get(automatic)
+        self.assertEqual((ended["decision"], ended["status"]), ("expired", "cancelled"))
+        self.assertEqual(self.get(manual)["status"], "waiting")
         self.assertFalse(self.items("artifact"))

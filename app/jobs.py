@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import Field
 
-from . import history, skills
+from . import history, schedule_review, skills
 from .actions import Edit, Input, Target, action
 from .agents import available
 from .extract import filename
@@ -189,6 +189,7 @@ def respond(ctx, p):
         return ctx.save(job)
     require(job["owner"] == ctx.actor)
     valid(job["status"] == "waiting", "This request is no longer waiting.")
+    schedule_review.check_deadline(job)
     if p.choice == "deny":
         job.update(decision="denied", feedback=p.text)
         return finish(ctx, job, "denied", "Declined. No changes were made.")
@@ -212,6 +213,30 @@ def respond(ctx, p):
         step(job, "Approved by the requester")
     job.update(wait="", status="queued")
     return ctx.save(job)
+
+
+class Redirect(Edit):
+    text: str = Field(min_length=1, max_length=32000)
+
+
+@action("job.redirect", Redirect)
+def redirect(ctx, p):
+    """Replace a proposal with an explicit one-off instruction, never consent."""
+    job = ctx.get(p.id, "job", own=True, version=p.version)
+    valid(job["status"] == "waiting" and job["wait"] == "approval",
+          "Choose a pending proposal.")
+    schedule_review.check_deadline(job)
+    validate_job(ctx, job)
+    # Sending can fail, for instance when the room changed. The entire
+    # transaction rolls back, leaving the original card available.
+    follow = submit(ctx, Send(thread=job["thread"], prompt=p.text, delegate=job["agent"]))
+    follow["revises"] = job["id"]
+    if follow["permission"] == "Just do it":
+        follow["permission"] = "Ask me first"
+    ctx.save(follow)
+    job.update(decision="redirected", feedback=p.text, replacedBy=follow["id"])
+    step(job, "Requester asked for a different action")
+    return finish(ctx, job, "cancelled", "Replaced by your new request. This proposal was not saved.")
 
 
 def validate_job(ctx, job):
