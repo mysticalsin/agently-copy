@@ -6,21 +6,26 @@ import {requestCard,observeRequests} from './decisions.js'
 const awaiting=j=>j?.status==='waiting'&&mine(j)&&['draft','email'].includes(j.proposal?.tool)
 const pending=(agent,room)=>runs().filter(j=>awaiting(j)&&(room?j.room===room:!j.room&&j.agent===agent))
 const addresses=raw=>raw.trim()?raw.split(',').map(value=>value.trim()):[]
-function editor(thread,current,replace=false){
+function editor(thread,current,replace=false,promise=null){
   const spec=current?.proposal
-  const title=replace?'Replace draft':spec?'Edit email draft':'Prepare email draft'
-  const message=replace?'This starts with your latest edits. The previous version will close unsent when you replace it.':
+  const follow=promise?{
+    name:('Following up · '+promise.title).slice(0,180),
+    text:`Hello,\n\nI’m following up on “${promise.title}”, due ${promise.due}. Could you share an update and let me know when to expect it?\n\nThank you`
+  }:null
+  const title=promise?'Follow up':replace?'Replace draft':spec?'Edit email draft':'Prepare email draft'
+  const message=promise?'A local draft based on your reminder. Review the address and message. Delivery is disconnected.':replace?'This starts with your latest edits. The previous version will close unsent when you replace it.':
     'Enter addresses separated by commas. Delivery is disconnected. Save a local draft after review.'
   const nonce=crypto.randomUUID(), workspace=s.ws.id
   const box=dialog(title,`<p class="dialog-hint">${message}</p>
     ${field('to','To',spec?.to.join(', '),'type="email" multiple required autocomplete="off" autofocus')}
     ${field('cc','Cc',spec?.cc.join(', '),'type="email" multiple autocomplete="off"')}
-    ${field('subject','Subject',spec?.name,'required maxlength="180" autocomplete="off"')}
-    ${area('text','Message',spec?.text,'required rows="9" maxlength="50000"')}
+    ${field('subject','Subject',spec?.name||follow?.name,'required maxlength="180" autocomplete="off"')}
+    ${area('text','Message',spec?.text||follow?.text,'required rows="9" maxlength="50000"')}
     ${footer(replace?'Replace draft':spec?'Save edits':'Review in chat')}`,{
     width:550,submit:async values=>{
       const fields={...values,to:addresses(values.to),cc:addresses(values.cc)}
-      const job=spec?await action(replace?'mail.replace':'mail.edit',{...rev(current),...fields}):
+      const job=promise?await action('todo.followup',{...rev(promise),...fields},{nonce}):
+        spec?await action(replace?'mail.replace':'mail.edit',{...rev(current),...fields}):
         await action('mail.prepare',{thread,...fields},{nonce})
       if(box.isConnected&&s.ws?.id===workspace){
         if(spec)review(job.id)
@@ -30,8 +35,15 @@ function editor(thread,current,replace=false){
   })
   box.dataset.mailThread=thread
   if(current)box.dataset.mailKey=current.id
+  if(promise)box.dataset.promise=promise.id
 }
 on('mail-new',id=>editor(id))
+on('followup-promise',key=>{
+  const [id,version]=key.split('|')
+  const item=get(id)
+  if(!item?.available||item.state!=='open'||item.version!==+version)return toast('Check the latest promise.',true)
+  editor(item.thread,null,false,item)
+})
 function change(key,replace=false){
   const [id,version]=key.split('|')
   const item=get(id)
@@ -43,7 +55,8 @@ on('mail-replace',key=>change(key,true))
 afterDraw(()=>{
   const form=$('#dialog[open] [data-mail-thread]')
   if(!form||form.matches('[aria-busy=true]'))return
-  if(!get(form.dataset.mailThread)||form.dataset.mailKey&&!awaiting(get(form.dataset.mailKey))){
+  if(!get(form.dataset.mailThread)||form.dataset.mailKey&&!awaiting(get(form.dataset.mailKey))||
+     form.dataset.promise&&!get(form.dataset.promise)?.available){
     dismiss()
     toast('This draft is no longer available.')
   }

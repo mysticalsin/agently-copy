@@ -302,3 +302,16 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-other-sign-out | [Review exactly which other sessions would close](examples/U-other-sign-out.png) | Local only | [LocalSessions](PARITY.md#localsessions) |
 | U-sign-out | [Local sign-out explains the effect on all tabs](examples/U-sign-out.png) | Local only | [SignOut](PARITY.md#signout) |
 | U-signed-out | [Access ended with the database retained](examples/U-signed-out.png) | Local only | [SignOut](PARITY.md#signout) |
+| U-todo-form | [Private to-do with an optional due date](examples/U-todo-form.png) | Local only | [Triage](PARITY.md#triage) |
+| U-todo-options | [Actions on a to-do in Needs you](examples/U-todo-options.png) | Local only | [Triage](PARITY.md#triage) |
+| U-snoozed | [A snoozed to-do with a local return time and Restore](examples/U-snoozed.png) | Local only | [Triage](PARITY.md#triage) |
+| U-todo-assign | [Delegate the to-do and written instructions to Linus](examples/U-todo-assign.png) | Local only | [TaskAssignment](PARITY.md#taskassignment) |
+| U-todo-review | [Linus asks to save the checklist before creating a page](examples/U-todo-review.png) | Local only | [TaskAssignment](PARITY.md#taskassignment) |
+| U-todo-return | [A declined page returns the to-do to Needs you](examples/U-todo-return.png) | Local only | [TaskAssignment](PARITY.md#taskassignment) |
+| U-promise | [Link a dated promise to a reviewed private note](examples/U-promise.png) | Local only | [Commitment](PARITY.md#commitment) |
+| U-promise-card | [A past-due promise in the private Linus conversation](examples/U-promise-card.png) | Local only | [Commitment](PARITY.md#commitment) |
+| U-followup | [Review and edit a local follow-up before preparing a draft](examples/U-followup.png) | Local only | [FollowUp](PARITY.md#followup) |
+| U-followup-review | [An unsent follow-up waiting for individual review](examples/U-followup-review.png) | Local only | [FollowUp](PARITY.md#followup) |
+| U-todo-clear | [Clear only the listed to-dos while preserving the draft and promise](examples/U-todo-clear.png) | Local only | [NeedsClear](PARITY.md#needsclear) |
+| U-todo-protected | [The promise and draft remain on Canvas after clearing to-dos](examples/U-todo-protected.png) | Local only | [NeedsClear](PARITY.md#needsclear) |
+| U-followup-stale | [Source withdrawal removes the option to save the old draft](examples/U-followup-stale.png) | Local only | [FollowUp](PARITY.md#followup) |

@@ -1,0 +1,17 @@
+.todo-card {display:flex;flex-direction:column;align-items:flex-start;width:min(100%,460px);margin:10px 0;gap:9px;background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:14px 16px;overflow-wrap:anywhere}
+.todo-card h3 {font-weight:600}
+.todo-card .line {width:100%}
+.todo-card .line .ib {height:22px;margin-right:-6px}
+.todo-card p {font-size:.97rem;white-space:pre-wrap;color:var(--soft);line-height:1.46}
+.todo-card .link,.promise-record .line {max-width:100%;white-space:normal;text-align:left}
+.todo-card .quiet {color:var(--soft);padding:6px;font-size:.92rem}
+.todo-ticket {gap:8px}
+.todo-ticket .task-open {flex:1;gap:10px;text-align:left;justify-content:flex-start}
+.todo-ticket .task-open .fill {min-width:0}
+.todo-ticket .task-open small {font-size:.88rem}
+.todo-ticket .task-open .fill span {margin-top:3px}
+.todo-ticket+.todo-ticket {margin-top:3px}
+.promise-record {display:grid;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.promise-record .quiet {justify-self:start}
+.promise-record .line {padding:6px 0;gap:10px}
+.promise-record .line small {flex-shrink:0}

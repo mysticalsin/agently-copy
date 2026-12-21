@@ -109,7 +109,7 @@ export function shouldNotify(job){
   }
   return job.status==='failed'||(job.status==='completed' && level==='Everything')
 }
-const noticeTarget=job=>job.kind==='workflowProposal'?'flow-plan':job.kind==='noteCheck'?'note-check':'job'
+const noticeTarget=job=>job.kind==='todo'?'task-chat':job.kind==='workflowProposal'?'flow-plan':job.kind==='noteCheck'?'note-check':'job'
 const notices=new Map()
 function closeNotice(id){
   const entry=notices.get(id)
@@ -148,8 +148,8 @@ document.addEventListener('job-state',e=>{
   if(!shouldNotify(job)||quietNow(p))return
   const decision=needsAction(job)
   const plan=get(job.schedule)
-  const subject=job.kind==='noteCheck'?'Out-of-date note':job.kind==='workflowProposal'?job.spec.name:plan?plan.name+' · '+(job.result||job.question):job.prompt
-  const title=decision?'A decision needs your attention':job.status==='failed'?'An agent needs help':'An agent finished'
+  const subject=job.kind==='todo'?job.title:job.kind==='noteCheck'?'Out-of-date note':job.kind==='workflowProposal'?job.spec.name:plan?plan.name+' · '+(job.result||job.question):job.prompt
+  const title=job.kind==='todo'?'A reminder is due':decision?'A decision needs your attention':job.status==='failed'?'An agent needs help':'An agent finished'
   const text=p.detailed?title+' · '+subject.slice(0,64):title
   if(!document.hasFocus()){
     if(job.ended)chime(p.finishSound)

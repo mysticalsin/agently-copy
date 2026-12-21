@@ -19,6 +19,7 @@ export const runs=()=>all('job').filter(j=>!j.parentJob)
 // A shared run can be visible to many people. Only the current decision maker
 // sees it in their attention count. The conversation still explains who can act.
 export function needsAction(item){
+  if(item.kind==='todo')return item.available&&mine(item)&&item.state==='open'
   if(item.kind==='noteCheck')return mine(item)
   if(item.kind==='workflowProposal')return item.state==='pending' && mine(get(item.room))
   return item.status==='waiting' && (item.wait==='room'?item.roomApprover===s.ws.actor:mine(item))
@@ -103,6 +104,13 @@ async function install(wid, reset=false, background=false) {
       announce(j.agentName+' '+(j.wait||j.status))
       document.dispatchEvent(new CustomEvent('job-state',{detail:j}))
     }
+    for(const item of all('todo')){
+      const prior=old.get(item.id)
+      if(prior&&needsAction(item)&&!needsAction(prior)){
+        announce('A reminder is due')
+        document.dispatchEvent(new CustomEvent('job-state',{detail:item}))
+      }
+    }
     for(const check of all('noteCheck'))if(!old.has(check.id)){
       announce('Out-of-date note')
       document.dispatchEvent(new CustomEvent('job-state',{detail:check}))
@@ -183,7 +191,8 @@ export function openJob(job) {
   if (!t) return toast('This conversation is unavailable.',true)
   navigate(t.type==='page'&&get(t.page)?'pages/'+t.page:'agents/'+t.target+'/'+t.id)
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    const card=$('[data-job="'+job.id+'"]')
+    const attr=job.kind==='todo'?'data-todo':'data-job'
+    const card=$('['+attr+'="'+job.id+'"]')
     card?.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'})
     card?.focus({preventScroll:true})
   }))

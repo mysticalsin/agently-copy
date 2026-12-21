@@ -12,7 +12,7 @@ from pydantic import Field, ValidationError
 
 from . import (account_removal, agent_imports, agents, attention, brain, discovery, exports, first_run, folder_io, folder_sync, folders,
                library, local_sessions, local_tools, mail, model_status, note_checks, org, outside, previews, queueing, read_markers, rooms,
-               schedule_log, schedules, settings, shared_brain, storage, tool_protocol, transcription, updates, web, workspaces)
+               schedule_log, schedules, settings, shared_brain, storage, todos, tool_protocol, transcription, updates, web, workspaces)
 from .actions import Edit, Input, execute
 from .catalog import CATALOG
 from .extract import inspect
@@ -80,6 +80,8 @@ def snapshot(ctx):
         if item["kind"] == "toolServer":
             item["available"] = (ctx.actor == ctx.config.get("tool_user")
                                  and item["url"] in ctx.config.get("tool_urls", ()))
+        if item["kind"] == "todo":
+            item["available"] = todos.current(ctx, item)
         if item["kind"] == "job":
             item.pop("claim", None)
     members = ctx.many("SELECT m.address,m.role,m.manager,a.name,json_extract(a.prefs,'$.title') AS title "
@@ -294,7 +296,8 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
         with store.connect(True) as db:
             ctx = context(db, wid)
             nonce = request.headers.get("x-request-id")
-            replay = {"job.send": "job", "tool.review": "job", "mail.prepare": "job", "agent.import": "agentImport"}.get(op)
+            replay = {"job.send": "job", "tool.review": "job", "mail.prepare": "job", "agent.import": "agentImport",
+                      "todo.create": "todo", "todo.delegate": "job", "todo.followup": "job"}.get(op)
             if replay and nonce:
                 valid(re.fullmatch("[a-zA-Z0-9-]{10,80}", nonce), "Invalid request ID.")
                 if replay != "job":

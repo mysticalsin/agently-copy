@@ -60,14 +60,15 @@ on('notch-review',async id=>{
   s.notch=false
   draw()
   if(id==='preview')return fire('go','canvas')
+  if(item?.kind==='todo')return fire('task-chat',id)
   if(item?.kind==='noteCheck')return fire('note-check',id)
   if(item)return fire(item.kind==='workflowProposal'?'flow-plan':'job',id)
 })
 function card(job,automatic=false){
   const preview=job==='preview',plan=job?.kind==='workflowProposal'
   const a=preview?lead():get(plan?job.lead:job.agent)
-  const title=job?.kind==='noteCheck'?'Out-of-date note':preview?'Test notification':plan?'Review workflow':job.agentName
-  const body=job?.kind==='noteCheck'?job.field:preview?'Review opens Canvas. No task has been created.':plan?job.spec.name:(job.wait||job.status)+' · '+job.prompt.slice(0,56)
+  const title=job?.kind==='todo'?'Needs you':job?.kind==='noteCheck'?'Out-of-date note':preview?'Test notification':plan?'Review workflow':job.agentName
+  const body=job?.kind==='todo'?job.title:job?.kind==='noteCheck'?job.field:preview?'Review opens Canvas. No task has been created.':plan?job.spec.name:(job.wait||job.status)+' · '+job.prompt.slice(0,56)
   const label=preview||needsAction(job)?'Review':'Open'
   return `<div class="notch-row">${face(a,24)}<div class="fill"><strong>${h(title)}</strong><small>${h(body)}</small></div>
     ${button(label,'notch-review',preview?'preview':job.id,'btn')}

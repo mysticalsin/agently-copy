@@ -1,3 +1,4 @@
+import {taskTicket,hiddenTasks,canClear} from './todos.js'
 import {movable} from './priority.js'
 import {noteTicket} from './note-checks.js'
 import {s,waiting,get,runs,afterDraw,action,refresh,active,deferred} from './state.js'
@@ -5,6 +6,7 @@ import {$,on,h,button,ib,row,empty,menu,dialog,clock,segment,toast,announce} fro
 import {face,icon} from './icons.js'
 
 export function ticket(j,stamp) {
+  if(j.kind==='todo')return taskTicket(j)
   if(j.kind==='noteCheck')return noteTicket(j)
   if(j.kind==='workflowProposal')return button(face(get(j.lead),24)+`<span class="fill"><strong>${h(get(j.room)?.name)} · Workflows</strong>
     <span class="clip">${h(j.intent)} · ${h(j.spec.name)}</span></span>`+icon('ChevronRight',14),'flow-plan',j.id,'ticket')
@@ -50,6 +52,8 @@ export function attention(title){
 }
 on('attention-menu',(_,el)=>menu(el,
   row('RefreshCw','Check now','check-attention')+
+  row('Plus','Add a to-do','add-task')+
+  (canClear()?row('ListChecks','Clear all','clear-tasks'):'')+
   row('Inbox','All','attention-list','all')+
   row('ArrowDown','Change order','attention-list','reorder')+
   row('ListFilter','How it ranks','attention-rank')+
@@ -64,13 +68,13 @@ on('attention-rank',()=>dialog('How it ranks',`
   <p>Recent direct requests come first. Scheduled and older items follow. Drag a row or use Alt and the arrow keys to rearrange the list for a day. Moving a request up or down also adjusts its agent’s priority within each group. Newer items break ties.</p>
   ${button('Change order','attention-list','reorder','btn')}
   <p>Approvals stay until you decide or the request closes. Choosing Not now on a draft closes it unsent in all windows. Restore it to return it to review.</p>
-  <small>Only your decisions in this workspace appear. No inbox or external activity is connected.</small>
+  <small>To-dos and past-due promises appear here too. Snoozed items return at 9 am. Clear all dismisses active to-dos only. No external inbox is connected.</small>
   ${button('Filtered, snoozed and handled'+icon('ChevronRight',15),'attention-list','later','btn')}`,{form:false}))
 
 const views=[['all','All'],['by-agent','By agent'],['later','Deferred'],['handled','Handled'],['reorder','Order']]
 function body(mode){
   const pending=waiting()
-  const list=mode==='later'?deferredList():
+  const list=mode==='later'?[...deferredList(),...hiddenTasks()]:
     mode==='handled'?runs().filter(j=>!active(j)&&!deferred(j)).sort((a,b)=>b.ended-a.ended).slice(0,60):pending
   if(mode==='reorder')return orderView(list)
   if(!list.length)return `<p class="dialog-hint">${mode==='later'?'No drafts set aside.':mode==='handled'?'Nothing handled yet.':'Nothing needs you yet.'}</p>`
@@ -85,7 +89,7 @@ function body(mode){
       <h3 class="flex">${face(get(id),22)}${h(get(id)?.name||'Workspace')}<small>${jobs.length}</small></h3>
       ${jobs.map(j=>ticket(j)).join('')}</section>`).join('')
   }
-  if(mode==='later')return list.map(j=>`<div class="line">
+  if(mode==='later')return list.map(j=>j.kind==='todo'?taskTicket(j,true):`<div class="line">
     <div class="fill">${button(face(get(j.agent),20)+h(j.proposal.name),'job',j.id,'ticket')}<small>${h(j.agentName)} · Not sent</small></div>${button('Restore','restore-decision',j.id+'|'+j.version,'quiet')}</div>`).join('')
   return (mode==='handled'?'<small>Most recent runs · up to 60</small>':'')+list.map(j=>ticket(j)).join('')
 }

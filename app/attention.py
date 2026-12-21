@@ -4,7 +4,7 @@ import json
 
 from pydantic import Field
 
-from . import note_checks
+from . import note_checks, todos
 from .actions import Input, action
 from .store import now, stale, valid
 
@@ -14,6 +14,8 @@ DAY = 86_400_000
 def decisions(ctx, entries):
     owned = {i["id"] for i in entries if i["kind"] == "room" and i["owner"] == ctx.actor}
     for item in entries:
+        if item["kind"] == "todo" and todos.ready(ctx, item):
+            yield item
         if item["kind"] == "noteCheck" and item["owner"] == ctx.actor:
             yield item
         if item["kind"] == "workflowProposal" and item["room"] in owned and item["state"] == "pending":
@@ -42,7 +44,7 @@ def order(ctx, entries, settings, stamp):
     rank = {key: n for n, key in enumerate(positions)}
 
     def priority(item):
-        direct = not item.get("schedule") and item["created"] >= stamp - DAY
+        direct = item["kind"] != "todo" and not item.get("schedule") and item["created"] >= stamp - DAY
         return (rank.get(item["id"], len(rank)), not direct,
                 -weights.get(source(item), 0), -item["updated"])
 
@@ -109,9 +111,34 @@ def reset(ctx, p):
 
 
 def expire(db, stamp):
+    todos.wake(db, stamp)
     rows = db.execute("SELECT workspace,actor FROM attention_order WHERE expires>0 AND expires<=?",
                       (stamp,)).fetchall()
     for wid, actor in rows:
         db.execute("UPDATE attention_order SET positions='[]', expires=0, version=version+1 "
                    "WHERE workspace=? AND actor=?", (wid, actor))
         db.execute("UPDATE workspaces SET revision=revision+1 WHERE id=?", (wid,))
+
+
+def brief(ctx, job):
+    """Summarize the current member's queue without copying other chat bodies."""
+    entries = ctx.all()
+    entries.extend(note_checks.notices(ctx, entries))
+    pending = order(ctx, entries, state(ctx), now())
+    job["inboxReport"] = True
+    if not pending:
+        return "Nothing needs you yet."
+    labels = {
+        "draft": "Email draft", "room": "Room access", "approval": "Approval", "question": "Question",
+        "browser": "Browser",
+    }
+    lines = []
+    for item in pending[:20]:
+        if item["kind"] == "todo":
+            label = "To-do" if item["type"] == "todo" else "A promise is past due"
+            lines.append(label + " · " + item["title"])
+        elif item["kind"] == "job":
+            lines.append(labels.get(item["wait"], "Review") + " · " + item["agentName"])
+        else:
+            lines.append("Check a note" if item["kind"] == "noteCheck" else "Review a workflow")
+    return f"{len(pending)} waiting on you\n\n" + "\n".join(f"{n}. {label}" for n, label in enumerate(lines, 1))

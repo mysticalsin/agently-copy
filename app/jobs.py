@@ -26,6 +26,9 @@ def finish(ctx, job, status, text):
             for key in (card["work"], card["review"]):
                 if key:
                     interrupt(ctx, ctx.get(key, "job"), "The parent workflow stopped.")
+    if status != "completed" and job.get("todo"):
+        from .todos import failed
+        failed(ctx, job)
     job.update(status=status, result=text, ended=now(), wait="", phase="done")
     job.pop("claim", None)
     step(job, status.capitalize())
@@ -174,6 +177,9 @@ def retry(ctx, p):
     if job.get("toolCall"):
         from .local_tools import propose, ToolCall
         return propose(ctx, ToolCall.model_validate(job["toolCall"]), retry=p.id)
+    if job.get("todo"):
+        from .todos import retry as retry_todo
+        return retry_todo(ctx, job)
     schedule = None
     if job["schedule"]:
         from . import schedules
@@ -332,6 +338,12 @@ def validate_job(ctx, job):
                   "The room owner must approve this run.")
         valid(agent["id"] in room["agents"] and sender["id"] in room["agents"],
               "Room participants changed.")
+    if job.get("followupFor"):
+        from .mail import check_followup
+        check_followup(ctx, job)
+    if job.get("todo"):
+        from .todos import assigned
+        assigned(ctx, job)
     skills.validate(ctx, job)
     valid(history.allowed(ctx, job.get("evidence", {}), agent, room),
           "An input from an earlier message changed or became unavailable. Start again with current inputs.")

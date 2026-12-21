@@ -1,7 +1,7 @@
 import {reading,discoveryStatus} from './discovery.js'
 import {atPosition} from './roster.js'
 import {api,download} from './api.js'
-import {s,action,all,runs,waiting,agents,lead,get,mainThread,navigate,switchWorkspace} from './state.js'
+import {s,action,all,runs,waiting,afterDraw,agents,lead,get,mainThread,navigate,switchWorkspace} from './state.js'
 import {$,$$,dialog,dismiss,footer,h,button,ib,field,area,row,menu,guard,on,fire,searchField,selected,empty} from './ui.js'
 import {icon,mark,face} from './icons.js'
 
@@ -122,25 +122,36 @@ function searchable() {
     ...all('thread').filter(t=>t.type!=='main').map(t=>[t.type==='page'?'Page chat · '+(get(t.page)?.name||t.name):t.name,'show-thread',t.id,'MessageCircle']),
     ...all('artifact').map(a=>[a.name,'preview',a.id,'File',a.type]),
     ...all('knowledge').filter(k=>k.state==='approved' && get(k.source)?.enabled).map(k=>[k.title,'knowledge',k.id,'Brain',k.text]),
+    ...all('todo').map(t=>[t.title,'task-chat',t.id,'ListChecks',t.text]),
     ...all('schedule').map(a=>[a.name,'schedule',a.id,'Repeat',a.prompt]),
     ...runs().reverse().map(j=>[j.prompt.slice(0,80),'job',j.id,'MessageCircle',j.prompt+' '+j.result])
   ]
   return targets
 }
 on('search',()=>{
-  const targets=searchable()
   const box=dialog('Search or ask Linus',searchField('Search or ask Linus','autofocus name="term"')+'<div class="matches"></div>',{
     cls:'palette',header:false,width:590,form:false
   })
   const input=$('input',box), list=$('.matches',box)
-  function match(){
+  function match(keep=false){
+    const targets=searchable()
     const q=input.value.toLocaleLowerCase().trim()
-    list.innerHTML=(q?row('Sparkles','Ask Linus about “'+input.value.slice(0,100)+'”','ask-search'):'')+targets
+    const html=(q?row('Sparkles','Ask Linus about “'+input.value.slice(0,100)+'”','ask-search'):'')+targets
       .filter(([name,,,glyph,context])=>(name+' '+(context||'')).toLocaleLowerCase().includes(q))
       .slice(0,40).map(([label,cmd,id,glyph])=>row(glyph,label,cmd,id)).join('')
-    list.scrollTop=0
+    if(keep&&list.rendered===html)return
+    const active=keep&&$('button:focus',list)
+    const top=list.scrollTop
+    list.innerHTML=html
+    list.rendered=html
+    list.scrollTop=keep?top:0
+    if(active){
+      const next=$$('button',list).find(el=>el.dataset.cmd===active.dataset.cmd&&el.dataset.key===active.dataset.key)
+      ;(next||input).focus()
+    }
   }
-  input.oninput=match
+  input.oninput=()=>match()
+  list.updateMatches=()=>match(true)
   box.addEventListener('keydown',e=>{
     if(e.key==='Escape'){
       e.preventDefault()
@@ -159,6 +170,7 @@ on('search',()=>{
   })
   match()
 })
+afterDraw(() => $('#dialog[open] .matches')?.updateMatches?.())
 on('ask-search',async ()=>{
   const prompt=$('#dialog [name=term]').value.trim()
   const agent=lead(), target=mainThread(agent.id)

@@ -6,6 +6,11 @@ import {h,button,dialog,area,footer,rev} from './ui.js'
 
 export function review(j){
   if(!j.proposal)return null
+  if(j.followupFor){
+    const item=get(j.followupFor)
+    if(!item?.available||item.version!==j.followupVersion||item.state!=='open'||item.followup!==j.id)
+      return {stale:true,extra:'<p role="status">This promise changed. Dismiss this draft and open the current promise.</p>'}
+  }
   if(j.folderTarget)return folderReview(j)
   if(j.pageTarget&&j.proposal.tool==='revise'){
     const pin=j.pageTarget, page=get(pin.id)

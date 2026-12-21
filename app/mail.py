@@ -66,8 +66,10 @@ def prepare(ctx, p):
 
 def retry(ctx, job):
     c = job["proposal"]
-    return begin(ctx, Prepare(thread=job["thread"], to=c["to"], cc=c["cc"],
-                              subject=c["name"], text=c["text"]), retry=job["id"])
+    item = check_followup(ctx, job) if job.get("followupFor") else None
+    next_job = begin(ctx, Prepare(thread=job["thread"], to=c["to"], cc=c["cc"],
+                                  subject=c["name"], text=c["text"]), retry=job["id"])
+    return link(ctx, next_job, item) if item else next_job
 
 
 def pending(ctx, p):
@@ -91,7 +93,10 @@ def replace(ctx, p):
     args = p.model_dump(exclude={"id", "version"})
     new = begin(ctx, Prepare(thread=old["thread"], **args))
     new["revises"] = old["id"]
-    ctx.save(new)
+    if old.get("followupFor"):
+        link(ctx, new, check_followup(ctx, old))
+    else:
+        ctx.save(new)
     old.update(decision="replaced", replacedBy=new["id"])
     jobs.finish(ctx, old, "cancelled", "Replaced by a newer draft. Not sent.")
     return new
@@ -156,3 +161,35 @@ def encode(item):
     msg["Subject"] = item["mail"]["subject"]
     msg.set_content(item["text"], subtype="plain", charset="utf-8")
     return msg.as_bytes()
+
+
+class FollowUp(Message, Edit):
+    pass
+
+
+@action("todo.followup", FollowUp)
+def follow_up(ctx, p):
+    """An editable review in the owner's chat, without any delivery capability."""
+    from .todos import live
+    item = live(ctx, p)
+    valid(item["type"] == "theirs" and item["state"] == "open", "Choose an overdue promise to you.")
+    prior = ctx._load(item.get("followup", ""))
+    valid(not prior or prior["status"] not in jobs.ACTIVE, "Review the existing draft first.")
+    job = begin(ctx, Prepare(thread=item["thread"], to=p.to, cc=p.cc, subject=p.subject, text=p.text))
+    return link(ctx, job, item)
+
+
+def link(ctx, job, item):
+    item["followup"] = job["id"]
+    ctx.save(item)
+    job.update(followupFor=item["id"], followupVersion=item["version"])
+    return ctx.save(job)
+
+
+def check_followup(ctx, job):
+    from .todos import current
+    item = ctx.get(job["followupFor"], "todo", own=True)
+    valid(item["version"] == job["followupVersion"] and item["state"] == "open"
+          and item["followup"] == job["id"] and current(ctx, item),
+          "This promise changed. Dismiss the old draft and start again from the current card.")
+    return item

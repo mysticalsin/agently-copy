@@ -1,3 +1,4 @@
+import {taskCard} from './todos.js'
 import {browseChoice,browseProgress,browserReceipt} from './browser-run.js'
 import {saveChoice} from './save-file.js'
 import {isScheduledAsk} from './schedule-language.js'
@@ -160,6 +161,8 @@ function runCard(j,kind) {
   const canReply=thread?.type==='main' && !get(thread.target)?.archived
   const response=j.result?`<div class="bubble response ${failed?'danger':''}">${responseText(j)}${plan?planLink(j,compact):''}</div>`:''
   return `<article class="turn${plan?' file-plan':''}" data-job="${j.id}" data-focus="turn-${kind}-${j.id}" tabindex="-1" aria-label="${h(j.agentName)} · ${j.status}">
+    ${j.todo&&get(j.todo)?button(icon('ListChecks',14)+h(get(j.todo).title),'task-chat',j.todo,'link'):''}
+    ${j.inboxReport?button('Open Needs you','attention-list','all','link'):''}
     ${j.schedule?`<small>${icon('Repeat',13)} ${h(get(j.schedule)?.name||'Scheduled run')}</small>`:''}
     ${j.room?`<small class="sender">${h(mine(j)?'You':j.owner)}</small>`:''}
     <div class="bubble sent" title="${h(clock(j.created))}">${h(j.prompt)}</div>
@@ -180,7 +183,7 @@ function runCard(j,kind) {
     ${!running && !compact ?`<div class="run-actions flex">
       ${button(icon('ReceiptText',13)+' Receipt','receipt',j.id,'quiet')}
       ${canReply?button('Thread','job-thread',j.id,'quiet'):''}
-      ${j.status==='completed' && canReply && !j.toolCall && !j.pageTarget && !j.folderTarget && !['remember','email','correct','forget'].includes(j.proposal?.tool)?button('Hand off','handoff',j.id,'quiet'):''}
+      ${j.status==='completed' && canReply && !j.todo && !j.inboxReport && !j.toolCall && !j.pageTarget && !j.folderTarget && !['remember','email','correct','forget'].includes(j.proposal?.tool)?button('Hand off','handoff',j.id,'quiet'):''}
       ${j.status==='waiting' && mine(j)?button('Stop','stop',j.id,'quiet'):''}
       ${!deferred(j) && !j.unconfirmed && !j.replacedBy && ['failed','denied','cancelled'].includes(j.status) && mine(j)?
         (j.toolCall&&get(j.toolCall.id)?.version!==j.toolCall.version?button('Review connections','go','settings/connections','quiet'):
@@ -195,11 +198,15 @@ function runCard(j,kind) {
 export function messages(thread,kind='main') {
   const target=get(thread.target)
   let last=dayLabel(target.created)
-  const history=jobs(thread.id).map(j=>{
+  const records=all('todo').filter(t=>t.thread===thread.id)
+  const turns=jobs(thread.id)
+  if(records.length)turns.push(...records)
+  if(records.length)turns.sort((a,b)=>a.created-b.created)
+  const history=turns.map(j=>{
     const now=dayLabel(j.created)
     const separator=last!==now?`<div class="day">${now}</div>`:''
     last=now
-    return separator+runCard(j,kind)
+    return separator+(j.kind==='todo'?taskCard(j,kind):runCard(j,kind))
   }).join('')
   const partial=kind!=='main'
   const source=kind==='page'&&get(thread.fork?.[0])

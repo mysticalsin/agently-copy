@@ -2,7 +2,7 @@
 
 An independent, local implementation of the Agently desktop workflows. The public example gallery uses a temporary database, synthetic people and original UI artwork. This is a work in progress.
 
-[290 example screenshots](docs/EXAMPLES.md) · [Parity matrix](docs/PARITY.md) · [Reference ledger](docs/REFERENCE.md) · [Visual comparisons](docs/COMPARISONS.md)
+[303 example screenshots](docs/EXAMPLES.md) · [Parity matrix](docs/PARITY.md) · [Reference ledger](docs/REFERENCE.md) · [Visual comparisons](docs/COMPARISONS.md)
 
 [![Graphite workspace with the Browser panel open](docs/examples/B.png)](docs/EXAMPLES.md)
 
@@ -17,6 +17,8 @@ python3 -m app
 Open [127.0.0.1:4173](http://127.0.0.1:4173), create a workspace, and try `/today`, `/room` or `/page Field notes` with Linus. The page command asks for text and then a separate review. Approved output appears in Artifacts. The local tools perform explicit operations. Open-ended model chat requires a compatible provider that you already run and opt into.
 
 This development server trusts the operator's local identity and stores SQLite data under the home directory. It provides no remote sign-in. Keep it on loopback, avoid real secrets and do not publish the data or original reference captures.
+
+See [Needs you and personal to-dos](docs/TRIAGE.md) for Canvas actions, linked promises and unsent follow-ups.
 
 See [storage, upgrades and recovery](docs/DATABASE.md) before opening an existing database. See [how the queue works](docs/QUEUE.md) for concurrency across workspaces. The [scheduling guide](docs/SCHEDULES.md) covers recurrence, missed times, access and notifications.
 

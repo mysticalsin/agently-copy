@@ -1,3 +1,4 @@
+import {promiseStatus} from './todos.js'
 import {readingButton,byline} from './transcription.js'
 import {ValidationError} from './validation.js'
 import {s,get,mine,action,all,who,afterDraw} from './state.js'
@@ -77,6 +78,7 @@ on('knowledge',key=>{
     <p class="knowledge-copy">${h(k.text)}</p>
     ${reason(k)}${reviewTag(k)}${src?byline(src):''}
     ${metadata(k)}
+    ${promiseStatus(k)}
     ${src?line(sourceIcons[src.type],src.title,'Source · '+src.type,'source',src.id,icon('ChevronRight')):''}
     ${reviewButtons(k)}
     ${mine(k)||mayManage(k)?`<div class="line">

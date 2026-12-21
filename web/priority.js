@@ -8,7 +8,7 @@ const rows=()=>s.ws.inbox.ids
 const order=()=>({version:s.ws.inbox.version,previous:rows()})
 
 export function movable(item,content,index,total,buttons=false){
-  const label=item.question||item.agentName||item.spec?.name||item.field||'Request'
+  const label=item.question||item.title||item.agentName||item.spec?.name||item.field||'Request'
   const tools=buttons?`<div class="flex">
     ${ib('ArrowUp','Move up '+label,'move-up',item.id,'',16,disabled(!index))}
     ${ib('ArrowDown','Move down '+label,'move-down',item.id,'',16,disabled(index===total-1))}</div>`:''

@@ -8,7 +8,7 @@ import re
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from . import brain, browsing, folder_output, history, note_requests, page_chats, page_edits, plans, schedule_review, skills, workflows
+from . import attention, brain, browsing, folder_output, history, note_requests, page_chats, page_edits, plans, schedule_review, skills, todos, workflows
 from .catalog import TEAMS
 from .extract import filename
 from .jobs import finish, step, validate_job
@@ -23,6 +23,7 @@ def parse(text, agent):
         parts = text.split(maxsplit=1)
         return parts[0][1:].lower(), parts[1] if len(parts) > 1 else ""
     for pattern, tool in (
+        (r"^what needs me\??$", "needs"),
         (r"^(?:please )?(?:plan|set up|create) a room(?: named| called)?\b", "room"),
         (r"^(?:please )?remember(?: that)?\s+", "remember"),
         (r"^(?:brief me on today|today['’]s brief|daily briefing|what(?:'s| is) on today)\b", "today"),
@@ -142,6 +143,10 @@ def prepare(ctx, job):
     if tool == "browse":
         return browsing.begin(ctx, job, arg)
     docs = []
+    if job.get("todo"):
+        item = todos.assigned(ctx, job)
+        docs.append(item["title"] + "\n" + item["text"])
+        step(job, "Read the delegated to-do", "Needs you")
     if files:
         docs = [f"{f['name']}\n{f['text']}" for f in files if f["text"]]
         step(job, f"Read {len(docs)} of {len(files)} attachments as text", "Attachments")
@@ -198,13 +203,17 @@ def prepare(ctx, job):
         job["teamProposal"] = team["name"]
         step(job, "Prepared a team proposal", "Marketplace")
         return finish(ctx, job, "completed", team["purpose"] + " Review the roles before hiring.")
+    if tool == "needs":
+        valid(agent["lead"] and agent["owner"] == ctx.actor and not room and not job["schedule"],
+              "Ask Linus in your private chat.")
+        return finish(ctx, job, "completed", attention.brief(ctx, job))
     if tool == "today":
         return finish(ctx, job, "completed", today(ctx, job))
     if tool in ("page", "draft", "file", "remember", "brief"):
         return propose(ctx, job, agent, room, tool, arg, docs)
     if tool == "help":
         return finish(ctx, job, "completed",
-                      "Local tools\n/search topic\n/today\n/summary\n/actions\n/brief topic\n"
+                      "Local tools\n/search topic\n/today\n/needs (Linus)\n/summary\n/actions\n/brief topic\n"
                       "/page title | body\n/replace exact text | new text (after a page)\n/draft title | body\n/file name.txt | contents\n"
                       "/save Folder | name.txt | contents (requires an enabled destination)\n"
                       "/browse public-page-url another-url | phrase (requires Browser and an enabled site)\n"
@@ -217,7 +226,7 @@ def prepare(ctx, job):
     material = "\n\n".join(docs)
     if tool == "chat" and job["model"] != "Local tools":
         return model_request(ctx, job, thread, agent, room, material, skill)
-    if tool in ("summary", "actions") or (tool == "chat" and (files or job["handoff"])):
+    if tool in ("summary", "actions") or (tool == "chat" and (files or job["handoff"] or job.get("todo"))):
         valid(material, "No readable input. Attach a document or supply an approved source.")
         actions = tool == "actions" or (tool == "chat" and agent["task"] == "actions")
         step(job, "Selected relevant passages", "Extract actions" if actions else "Extract summary")
