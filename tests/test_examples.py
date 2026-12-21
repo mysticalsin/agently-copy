@@ -1,0 +1,36 @@
+"""Check the public reproductions and their index without any private reference files."""
+
+import re
+import struct
+import unittest
+from pathlib import Path
+
+DOCS = Path(__file__).resolve().parents[1] / "docs"
+
+
+class GitExamples(unittest.TestCase):
+    def test_reference_scenes_are_listed_with_original_build_images(self):
+        md = (DOCS / "EXAMPLES.md").read_text()
+        rows = re.findall(r"^\| ([\w-]+) \| \[.+?\]\(examples/([\w-]+)\.png\) \|$", md, re.M)
+        self.assertEqual(len(rows), len(dict(rows)))
+        files = {f.stem: f for f in (DOCS / "examples").glob("*.png")}
+        self.assertEqual({key for key, _ in rows}, files.keys())
+        self.assertTrue(set("HBCSKMTALPNQRVFXWU") <= {key.split("-")[0] for key in files})
+        self.assertTrue({"X-chat", "X-thinking", "F-detail", "U-report", "U-denied"} <= files.keys())
+        self.assertIn(f"[{len(files)} example screenshots]", (DOCS.parent / "README.md").read_text())
+        for key, name in rows:
+            self.assertEqual(key, name)
+            data = files[key].read_bytes()
+            self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n")
+            dims = struct.unpack(">II", data[16:24])
+            self.assertIn(dims, [(621, 785)] if key == "F-detail" else [(1728, 1084), (1728, 1117)])
+            # No EXIF, annotations, browser metadata or additional data after IEND.
+            pos = 8
+            tags = []
+            while pos < len(data):
+                tags.append(data[pos + 4:pos + 8])
+                size = int.from_bytes(data[pos:pos + 4], "big")
+                pos += size + 12
+            self.assertEqual(len(data), pos)
+            self.assertEqual(tags[-1], b"IEND")
+            self.assertFalse(set(tags) & {b"eXIf", b"tEXt", b"zTXt", b"iTXt"})

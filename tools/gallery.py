@@ -345,9 +345,62 @@ class Studio:
         self.esc()
         self.bar(False)
 
+    def workflows(self):
+        """Document local decisions beyond the end of the supplied chat clip."""
+        agent = self.agents
+        room = self.act("room.save", name="Trail journal", goal="Check trail reports",
+                        agents=[agent["Linus"], agent["Research partner"], agent["Company writer"]])
+        self.act("brain.add", area="Business", text="The Ridge trail opens on Friday. Bring extra water.",
+                 title="Ridge trail notes", scope="room", room=room["id"])
+        self.navigate("agents/" + room["id"], ".conversation")
+        p = self.p
+        self.click("Workflows")
+        self.click("Set up")
+        p.select_option("dialog [name=reviewer]", agent["Company writer"])
+        p.select_option("dialog [name=delivery]", "Review a page")
+        p.select_option("dialog [name=parallel]", "2")
+        self.shot("U-workflow", "Local workflow setup with two parallel cards and a second reviewer")
+        self.click("Review changes")
+        expect(p.locator("dialog")).to_contain_text("Yes, start")
+        self.shot("U-proposal", "Room owner reviews the workflow before any work starts")
+        self.click("Yes, start")
+        expect(p.locator("dialog")).to_contain_text("Prepare request")
+        self.esc()
+        job = self.run("/work Ridge trail\nWater", 4)
+        expect(p.locator(".work-cards")).to_contain_text("Work · running")
+        self.shot("U-cards", "Two tasks assigned by the lead, both running")
+        result = self.advance(job["id"], 7)
+        assert result["wait"] == "approval"
+        self.shot("U-review", "Combined report and a separate page approval")
+        p.locator(".work-cards button").last.click()
+        expect(p.locator("dialog")).to_contain_text("Verbatim check")
+        self.shot("U-check", "Reviewer receipt with the scope of its check and a citation")
+        self.esc()
+        with p.expect_response(lambda res: res.url.endswith("/action/job.respond")):
+            self.click("Save page")
+        result = self.advance(job["id"], 2)
+        assert result["status"] == "completed"
+        p.locator(".turn").last.locator(".document-chip").first.click()
+        expect(p.locator("dialog")).to_contain_text("Ridge")
+        self.shot("U-report", "Saved page opened from its job")
+        self.esc()
+        job = self.run("/draft Trail report | The trail is open.")
+        assert job["wait"] == "approval"
+        self.click("No", ".request")
+        expect(p.locator(".turn").last).to_contain_text("Tell the room why")
+        self.shot("U-denied", "Declined draft, retry and feedback choices")
+        self.click("Tell the room why")
+        p.locator("dialog textarea").fill("Include the opening date in each report.")
+        self.click("Save to room memory")
+        expect(p.locator(".turn").last).to_contain_text("Room feedback")
+        self.click("Status")
+        expect(p.locator("dialog")).to_contain_text("Include the opening date")
+        self.shot("U-feedback", "Room status with a private room’s saved feedback")
+        self.esc()
+
 
 SCENES = ("reference", "catalogs", "creation", "panels", "agent_settings", "settings",
-          "floating", "conversation")
+          "floating", "conversation", "workflows")
 
 
 def index(captures):
@@ -404,8 +457,13 @@ def main():
             getattr(studio, method)()
         if studio.errors:
             raise RuntimeError(studio.errors)
-        if not args.scenes and not args.private_only:
-            index(studio.captures)
+        if not args.private_only:
+            captures = {}
+            previous = EXAMPLES.parent / "EXAMPLES.md"
+            if args.scenes and previous.exists():
+                captures.update(re.findall(r"^\| ([A-Za-z0-9-]+) \| \[(.+?)\]\(examples/", previous.read_text(), re.M))
+            captures.update(studio.captures)
+            index(captures.items())
 
 
 if __name__ == "__main__":

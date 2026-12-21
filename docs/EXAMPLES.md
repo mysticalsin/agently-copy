@@ -113,3 +113,11 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-result | [Durable artifact created after approval](examples/U-result.png) |
 | U-receipt | [Local receipt with steps and output link](examples/U-receipt.png) |
 | U-preview | [Text preview opened from the receipt](examples/U-preview.png) |
+| U-workflow | [Local workflow setup with two parallel cards and a second reviewer](examples/U-workflow.png) |
+| U-proposal | [Room owner reviews the workflow before any work starts](examples/U-proposal.png) |
+| U-cards | [Two tasks assigned by the lead, both running](examples/U-cards.png) |
+| U-review | [Combined report and a separate page approval](examples/U-review.png) |
+| U-check | [Reviewer receipt with the scope of its check and a citation](examples/U-check.png) |
+| U-report | [Saved page opened from its job](examples/U-report.png) |
+| U-denied | [Declined draft, retry and feedback choices](examples/U-denied.png) |
+| U-feedback | [Room status with a private room’s saved feedback](examples/U-feedback.png) |
