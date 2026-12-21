@@ -2,7 +2,7 @@
 
 An independent, local implementation of the Agently desktop workflows. The public example gallery uses a temporary database, synthetic people and original UI artwork. This is a work in progress.
 
-[152 example screenshots](docs/EXAMPLES.md) · [Parity matrix](docs/PARITY.md) · [Reference ledger](docs/REFERENCE.md) · [Visual comparisons](docs/COMPARISONS.md)
+[160 example screenshots](docs/EXAMPLES.md) · [Parity matrix](docs/PARITY.md) · [Reference ledger](docs/REFERENCE.md) · [Visual comparisons](docs/COMPARISONS.md)
 
 [![Graphite workspace with the Browser panel open](docs/examples/B.png)](docs/EXAMPLES.md)
 

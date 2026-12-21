@@ -160,6 +160,9 @@ def retry(ctx, p):
     job = ctx.get(p.id, "job", own=True)
     valid(not job.get("parentJob"), "Retry the whole workflow from the lead’s receipt.")
     valid(job["status"] in ("denied", "cancelled", "failed"), "Only unsuccessful runs can be retried.")
+    if (job.get("proposal") or {}).get("tool") == "email":
+        from .mail import retry as retry_draft
+        return retry_draft(ctx, job)
     if job.get("toolCall"):
         from .local_tools import propose, ToolCall
         return propose(ctx, ToolCall.model_validate(job["toolCall"]), retry=p.id)
@@ -198,14 +201,19 @@ def respond(ctx, p):
     schedule_review.check_deadline(job)
     if p.choice == "deny":
         job.update(decision="denied", feedback=p.text)
+        if job["wait"] == "draft":
+            return finish(ctx, job, "denied", "Not sent.")
         return finish(ctx, job, "denied", "Declined. No changes were made.")
     if job["wait"] == "question":
         valid(p.choice == "answer" and p.text, "Answer the question before continuing.")
         job.update(answer=p.text, asked=job["question"], phase="plan")
         step(job, "Answer received")
     else:
-        valid(job["wait"] == "approval" and p.choice in ("approve", "edit"),
+        valid(job["wait"] in ("approval", "draft") and p.choice in ("approve", "edit"),
               "Use the approval controls to decide.")
+        if job["wait"] == "draft":
+            valid(p.choice == "approve", "Use the full draft editor to make changes.")
+            validate_job(ctx, job)
         if job.get("toolCall"):
             valid(p.choice == "approve", "Decline first and review a new tool request to change the arguments.")
             from .local_tools import check_call, ToolCall

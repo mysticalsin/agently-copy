@@ -30,19 +30,44 @@ function title(name,extra=''){
 function ticket(j) {
   if(j.kind==='workflowProposal')return button(face(get(j.lead),24)+`<span class="fill"><strong>${h(get(j.room)?.name)} · Workflows</strong>
     <span class="clip">${h(j.intent)} · ${h(j.spec.name)}</span></span>`+icon('ChevronRight',14),'flow-plan',j.id,'ticket')
+  if(j.wait==='draft'){
+    return `<div class="ticket draft-ticket">${face(get(j.agent),24)}
+      <div class="fill"><strong class="clip">${h(j.proposal.name)}</strong><span class="clip">${h(j.agentName)} · ${h(j.proposal.to.join(', '))}</span></div>
+      ${button('Review','review-draft',j.id,'btn')}
+      ${ib('Ellipsis','Draft options','draft-options',j.id,'',15,'aria-haspopup="menu"')}</div>`
+  }
   const review=!!j.schedule&&j.status==='waiting'
   return button(`${face(get(j.agent),24)}<span class="fill"><strong class="clip">${h(j.agentName)} · ${h(j.wait||j.status)}</strong><span class="clip">${h(j.question&&j.status==='waiting'?j.question:j.prompt)}</span></span>
      <small>${review?'Review':clock(j.updated)}</small>${icon('ChevronRight',14)}`,review?'review-scheduled':active(j)?'job':'receipt',j.id,'ticket')
 }
+on('draft-options',(id,el)=>menu(el,row('Clock3','Not now','draft-later',id)+row('MessageCircle','Open chat','job',id),
+  {align:'end',label:'Draft options'}))
+on('draft-later',id=>{
+  const item=get(id)
+  if(!item||item.wait!=='draft')return
+  s.filters.later ||= {}
+  s.filters.later[id]=item.version
+  draw()
+  $('[data-cmd="show-later"]')?.focus()
+})
+on('show-later',()=>{
+  delete s.filters.later
+  draw()
+  $('.draft-ticket button')?.focus()
+})
 function rankedDecisions(){
   const since=Date.now()-86400000
   const urgent=j=>!j.schedule&&j.created>=since?1:0
   return waiting().sort((a,b)=>urgent(b)-urgent(a)||b.updated-a.updated)
 }
 function jobWidget(name,list,glyph,label,body) {
-  return title(name,list.length?`<small>${list.length}</small>`:'')+(list.length?
+  const before=list.length
+  if(name==='Needs you'&&s.filters.later)list=list.filter(j=>s.filters.later[j.id]!==j.version)
+  const hidden=before-list.length
+  const later=hidden?button('Show '+hidden+' deferred','show-later','','quiet'):''
+  return title(name,later+(list.length?`<small>${list.length}</small>`:''))+(list.length?
     `<div class="tickets" data-scroll="tickets-${name}">${list.map(ticket).join('')}</div>`:
-    empty(glyph,label,body))
+    hidden?empty('Mail','Drafts set aside','Show deferred drafts to review them here. They also stay in Drafts.'):empty(glyph,label,body))
 }
 function site(){
   const site=s.ws.workspace.website

@@ -26,7 +26,9 @@ function previewBody(f) {
     case 'Video': return `<video controls playsinline preload="metadata" src="${src}" aria-label="${h(f.name)}"></video>`
     case 'Audio': return `<audio controls preload="metadata" src="${src}" aria-label="${h(f.name)}"></audio>`
     case 'Pages': return renderPage(f.text)
-    case 'Drafts': return `<article class="page-text">${prose(f.text)}</article>`
+    case 'Drafts': return f.mail?`<article class="page-text">
+      <h3>${h(f.mail.subject)}</h3><p>To · ${h(f.mail.to.join(', '))}</p>${f.mail.cc.length?`<p>Cc · ${h(f.mail.cc.join(', '))}</p>`:''}
+      <small>Stored locally · Not sent</small><hr><p class="prewrap">${h(f.text)}</p></article>`:`<article class="page-text">${prose(f.text)}</article>`
     default: return f.text?`<pre>${h(f.text)}</pre>`:''
   }
 }
@@ -37,9 +39,9 @@ function toolbar(f){
   const scope=edit&&page&&!f.room?button(icon(f.scope==='workspace'?'UsersRound':'Lock',14)+h(scopeLabel(f))+icon('ChevronDown',13),'file-sharing',f.id,'btn'):`<span class="pill">${h(scopeLabel(f))}</span>`
   return `<div class="flex wrap file-tools">${scope}
     ${edit?button(icon('Pencil',14)+(f.uploaded?'Rename':'Edit'),'file-editor',f.id,'btn'):`<span class="pill">Read-only</span>`}
-    ${edit&&f.type==='Drafts'?button('Save as page','file-promote',f.id,'btn'):''}
+    ${edit&&f.type==='Drafts'?button(f.mail?'Copy body to a page':'Save as page','file-promote',f.id,'btn'):''}
     ${edit?button('Earlier versions','history',f.id,'quiet'):''}
-    <div class="fill"></div>${page?button('Export'+icon('ChevronDown',14),'file-export',f.id,'btn'):saveLink(f,'original','Download')}
+    <div class="fill"></div>${page?button('Export'+icon('ChevronDown',14),'file-export',f.id,'btn'):saveLink(f,'original',f.mail?'Download .eml':'Download')}
     ${edit?ib('Copy','Make a copy','file-copy',f.id):''}
     ${edit?ib('Trash2',page?'Delete page':'Delete file','delete-file',f.id):''}</div>`
 }
@@ -146,8 +148,8 @@ on('delete-file',key=>{
   },true)
 })
 on('file-promote',async key=>{
-  await action('draft.promote',rev(get(key)))
-  await fire('preview',key)
+  const output=await action('draft.promote',rev(get(key)))
+  await fire('preview',output.id)
 })
 function editor(f,type){
   const existing=!!f.id

@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import Field, ValidationError
 
-from . import (agent_imports, agents, brain, library, local_tools, model_status, org, outside, rooms,
+from . import (agent_imports, agents, brain, library, local_tools, mail, model_status, org, outside, rooms,
                schedules, settings, shared_brain, tool_protocol, updates, web, workspaces)
 from .actions import Edit, Input, execute
 from .catalog import CATALOG
@@ -231,7 +231,7 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
         with store.connect(True) as db:
             ctx = context(db, wid)
             nonce = request.headers.get("x-request-id")
-            replay = {"job.send": "job", "tool.review": "job", "agent.import": "agentImport"}.get(op)
+            replay = {"job.send": "job", "tool.review": "job", "mail.prepare": "job", "agent.import": "agentImport"}.get(op)
             if replay and nonce:
                 valid(re.fullmatch("[a-zA-Z0-9-]{10,80}", nonce), "Invalid request ID.")
                 if replay != "job":

@@ -114,7 +114,16 @@ function links(j) {
     button(`[${index+1}] ${h(c.title)}${get(c.id).version===c.version?'':' · updated'}`,'knowledge',c.id,'link source-link')
     :`<small>[${index+1}] Source unavailable</small>`).join('')
 }
-const responseText=j=>j.toolCall?`<span class="prewrap">${h(j.result)}</span>`:prose(j.result)
+function responseText(j){
+  const c=j.proposal
+  if(j.toolCall)return `<span class="prewrap">${h(j.result)}</span>`
+  if(c?.tool==='email'&&['replaced','denied'].includes(j.decision)){
+    return `<details class="closed-draft"><summary>${h(c.name)} · ${h(j.result)}</summary>
+      <p>To · ${h(c.to.join(', '))}</p>${c.cc.length?`<p>Cc · ${h(c.cc.join(', '))}</p>`:''}
+      <p class="prewrap">${h(c.text)}</p></details>`
+  }
+  return prose(j.result)
+}
 export function runCard(j,compact=false) {
   const running=['queued','running'].includes(j.status)
   const failed=j.status==='failed'
@@ -142,7 +151,7 @@ export function runCard(j,compact=false) {
     ${!running && !compact ?`<div class="run-actions flex">
       ${button(icon('ReceiptText',13)+' Receipt','receipt',j.id,'quiet')}
       ${canReply?button('Thread','job-thread',j.id,'quiet'):''}
-      ${j.status==='completed' && canReply && !j.toolCall && j.proposal?.tool!=='remember'?button('Hand off','handoff',j.id,'quiet'):''}
+      ${j.status==='completed' && canReply && !j.toolCall && !['remember','email'].includes(j.proposal?.tool)?button('Hand off','handoff',j.id,'quiet'):''}
       ${j.status==='waiting' && mine(j)?button('Stop','stop',j.id,'quiet'):''}
       ${!j.replacedBy && ['failed','denied','cancelled'].includes(j.status) && mine(j)?
         (j.toolCall&&get(j.toolCall.id)?.version!==j.toolCall.version?button('Review connections','go','settings/connections','quiet'):
@@ -278,7 +287,7 @@ on('receipt',id=>{
     <p>${h(j.prompt)}</p><small>${date(j.created)} · ${clock(j.created)} · ${h(j.model)} · ${h(j.location)} · ${h(j.permission)}</small>
     ${j.answer?`<p>Answer · ${h(j.answer)}</p>`:''}
     ${j.steps.map(st=>`<div class="flex"><small>${clock(st.at)}</small> ${h(st.tool)} ${h(st.text)}</div>`).join('')}
-    ${j.proposal?`<details><summary>${h(j.proposal.name)} · ${h(j.decision||'pending')}</summary><pre>${h(j.proposal.text)}</pre></details>`:''}
+    ${j.proposal?`<details><summary>${h(j.proposal.name)} · ${h(j.decision||'pending')}</summary>${j.proposal.to?`<p>To · ${h(j.proposal.to.join(', '))}</p>${j.proposal.cc.length?`<p>Cc · ${h(j.proposal.cc.join(', '))}</p>`:''}`:''}<pre>${h(j.proposal.text)}</pre></details>`:''}
     ${j.usage?`<small>Prompt tokens ${h(j.usage.prompt_eval_count)} · Reply tokens ${h(j.usage.eval_count)}</small>`:''}
     ${workCards(j)}<div>${responseText(j)}</div>${outputLink(j)}${links(j)}
     ${j.handoff && get(j.handoff)?button('Handed-off result','receipt',j.handoff,'btn'):''}
@@ -306,6 +315,7 @@ on('compose-plus',(id,el)=>{
   const a=recipient(id)
   menu(el,`${row('Paperclip','Attach files','attach',id)}${row('Folder','From Artifacts','from-library',id)}
   ${row('UsersRound','Delegate','delegate',id)}
+  ${!get(id).room && !draft(id).delegate && mine(a) && a.tools.includes('Drafts') && a.permission!=='Read only'?row('Mail','Prepare email draft','mail-new',id):''}
   ${a.skills.some(activeSkill)?row('WandSparkles','Use a skill','use-skill',id):''}
   ${threadHasWorkflow(id)?row('ListChecks','Run workflow','prefill',id+'|work'):''}
   <hr><small>Local tools</small>${[['Search','Search Brain','search'],['FileText','Prepare a page','page'],['Mail','Write a draft','draft'],['File','Create text file','file'],['Shield','Plan a file in chat','check-file'],...(a.lead?[['UsersRound','Plan a room','room']]:[]),['Brain','Suggest a memory','remember'],['BookOpen','Sourced brief','brief'],['List','Summarize','summary'],['ListChecks','Extract action items','actions'],['CalendarDays','Brief me on today','today'],['CircleHelp','List commands','help']].map(([glyph,name,tool])=>row(glyph,name,'prefill',id+'|'+tool)).join('')}`,{above:true,width:240})

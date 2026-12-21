@@ -164,3 +164,11 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-tool-review | [One-time tool approval before dispatch](examples/U-tool-review.png) | Local only | [CustomReview](PARITY.md#customreview) |
 | U-tool-receipt | [Receipt for the approved read with reviewed arguments](examples/U-tool-receipt.png) | Local only | [CustomReview](PARITY.md#customreview) |
 | U-tool-error | [A failed refresh disables the listed tools](examples/U-tool-error.png) | Local only | [CustomFailure](PARITY.md#customfailure) |
+| U-mail-compose | [Compose a private local email draft with To and Cc](examples/U-mail-compose.png) | Local only | [MailCompose](PARITY.md#mailcompose) |
+| U-mail-chat | [Email review in chat with delivery disconnected](examples/U-mail-chat.png) | Local only | [MailCompose](PARITY.md#mailcompose) |
+| U-mail-rail | [Two waiting drafts in Company writer’s rail](examples/U-mail-rail.png) | Local only | [MailReview](PARITY.md#mailreview) |
+| U-mail-review | [One by one with the full draft and disconnection notice](examples/U-mail-review.png) | Local only | [MailReview](PARITY.md#mailreview) |
+| U-mail-replace | [Replace a draft starting with its current contents](examples/U-mail-replace.png) | Local only | [MailReplace](PARITY.md#mailreplace) |
+| U-mail-canvas | [Needs you links to the same pending drafts](examples/U-mail-canvas.png) | Local only | [MailCanvas](PARITY.md#mailcanvas) |
+| U-mail-defer | [One deferred draft, with a way back to review](examples/U-mail-defer.png) | Local only | [MailCanvas](PARITY.md#mailcanvas) |
+| U-mail-file | [Unsent email file with headers, source and local download](examples/U-mail-file.png) | Local only | [MailExport](PARITY.md#mailexport) |

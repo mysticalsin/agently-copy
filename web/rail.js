@@ -3,6 +3,7 @@ import {showThread} from './panes.js'
 import {panelLoading} from './panel-loading.js'
 import './resize.js'
 import {browser} from './reader.js'
+import {draftRail} from './mail.js'
 import {toolRail} from './local-tools.js'
 import {skillRail} from './skills.js'
 import {s,all,get,mine,needsAction,agents,current,action,refresh,mainThread,draft,draw,navigate,path} from './state.js'
@@ -112,8 +113,7 @@ function panelBody(target,t,a){
     }
     case 'Drafts': {
       const files=items('artifact').filter(i=>i.type==='Drafts')
-      return files.length?files.map(f=>row('Mail',f.name,'preview',f.id)).join(''):
-        `<p class="muted small-copy">Nothing waiting. ${h(a.name)} never sends on its own.</p>`
+      return draftRail(a,room,files)
     }
     case 'Side chat': return side(target)
     case 'Memory':{

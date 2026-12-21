@@ -7,6 +7,7 @@ import {$,$$,on,fire,h,ib,button,menu,row,dialog,dismiss,field,area,footer,date,
 function verdict(j) {
   if(j.wait==='room')return 'Run once'
   const tool=j.proposal?.tool
+  if(tool==='email')return 'Save locally'
   if(j.toolCall)return 'Allow once'
   if(tool==='remember')return 'Submit for review'
   return tool==='brief'?'Save brief':'Save '+tool
@@ -18,22 +19,22 @@ function current(key){
   if(job?.status==='waiting'&&job.version===Number(version)&&needsAction(job))return job
   toast('This request changed. Review the latest card.',true)
 }
-export function requestCard(j,full=false) {
+export function requestCard(j,full=false,queue=false) {
   const room=j.wait==='room', c=j.proposal, can=needsAction(j)
-  const key=identity(j)
-  const label=room?'Room approval required':c?'Approval required':'Question'
+  const key=identity(j), mail=c?.tool==='email'
+  const label=mail?'Email draft':room?'Room approval required':c?'Approval required':'Question'
   const more=can&&c&&!j.toolCall?ib('Ellipsis','More options for this request','request-menu',key,'',17,'aria-haspopup="menu"'):''
-  const extra=j.toolCall?'<p>Only these arguments go to the local tool. The result stays in this chat. Check that the service and inputs are safe.</p>':room?`<p>${h(j.owner)} · ${h(j.agentName)} · ${h(j.model)}. This allows one run. Any proposed write still requires its own decision.</p>`:''
+  const extra=mail?`<div class="draft-address"><p>To · ${h(c.to.join(', '))}</p>${c.cc.length?`<p>Cc · ${h(c.cc.join(', '))}</p>`:''}</div>`:j.toolCall?'<p>Only these arguments go to the local tool. The result stays in this chat. Check that the service and inputs are safe.</p>':room?`<p>${h(j.owner)} · ${h(j.agentName)} · ${h(j.model)}. This allows one run. Any proposed write still requires its own decision.</p>`:''
   const text=c?.text || (room?j.prompt:'')
-  const prompt=c?`<p class="muted">${h(j.agentName)} · ${j.room?'Room':'Private'} · Local ${h(c.tool)}</p>`:''
+  const prompt=mail?'<small>Gmail and Outlook are disconnected. This saves a private .eml draft and sends nothing.</small>':c?`<p class="muted">${h(j.agentName)} · ${j.room?'Room':'Private'} · Local ${h(c.tool)}</p>`:''
   const until=j.askUntil?`<small>Expires ${date(j.askUntil)} · ${clock(j.askUntil)}</small>`:''
-  const buttons=button('No','deny',key,'quiet','aria-keyshortcuts="Escape"')+
+  const buttons=button(queue?'Dismiss':'No','deny',key,'quiet','aria-keyshortcuts="Escape"')+
     (c&&!j.toolCall?button('Edit','edit-request',key,'btn'):'')+
-    (text?button('Show all','show-request',key,'primary','hidden')+
+    (text?button(mail?'Show whole draft':'Show all','show-request',key,'primary','hidden')+
           button(h(verdict(j)),'approve',key,'primary','disabled aria-keyshortcuts="Meta+Enter Control+Enter"')
       :button('Answer','answer',key,'primary'))
   return `<section class="request${full?' full-request':''}" tabindex="-1" aria-label="${label}" data-decision="${key}">
-    <div class="line"><div class="flex">${icon(c||room?'Shield':'MessageCircle',18)}<strong>${h(j.question)}</strong></div>${more}</div>
+    <div class="line"><div class="flex">${icon(mail?'Mail':c||room?'Shield':'MessageCircle',18)}<strong>${h(j.question)}</strong></div>${more}</div>
     ${extra}${prompt}
     ${text?`<pre tabindex="0" aria-label="${room?'Requested prompt':'Proposed contents'}" dir="auto">${h(text)}</pre>`:''}
     ${until}
@@ -138,6 +139,7 @@ on('deny',(key,el)=>decide('deny',key,el))
 on('edit-request',key=>{
   const j=current(key)
   if(!j)return
+  if(j.wait==='draft')return fire('mail-edit',key)
   dialog('Edit proposal',field('name','Title',j.proposal.name,'required maxlength="180"')+
     area('text','Contents',j.proposal.text,'rows="8" required maxlength="50000"')+footer('Save edits'),
     {submit:values=>action('job.respond',{...rev(j),choice:'edit',...values})})
@@ -152,7 +154,9 @@ on('answer',key=>{
 on('request-menu',(key,el)=>{
   const j=current(key)
   if(!j)return
-  const popup=menu(el,row('Pencil','Tell the agent what to do instead','request-redirect',key)+
+  const primary=j.wait==='draft'?row('Pencil','Replace draft','mail-replace',key):
+    row('Pencil','Tell the agent what to do instead','request-redirect',key)
+  const popup=menu(el,primary+
     row('Shield','What’s allowed in this chat','request-permission',key),
     {label:'Request options',align:'end',width:300})
   for(const btn of $$('button',popup))btn.origin=el.closest('.request')

@@ -175,6 +175,49 @@ class Studio:
             self.click(name)
             self.shot("M-" + name.lower(), "Artifacts · empty " + name.lower() + " view")
 
+    def email_drafts(self):
+        self.chat("Company writer")
+        p = self.p
+        self.click("Add to message", ".composer")
+        p.get_by_role("menuitem", name="Prepare email draft").click()
+        for key, value in dict(to="reader@example.invalid", cc="team@example.invalid", subject="Workshop hours",
+                               text="Hello,\n\nThe studio will be open from noon until four on Friday. "
+                                    "We’ll have the new prints on display.\n\nSee you then!").items():
+            p.locator(f'dialog [name="{key}"]').fill(value)
+        self.shot("U-mail-compose", "Compose a private local email draft with To and Cc")
+        self.click("Review in chat", "dialog")
+        expect(p.locator(".request")).to_contain_text("Workshop hours")
+        self.shot("U-mail-chat", "Email review in chat with delivery disconnected")
+        first = self.items("job")[0]
+        self.act("mail.prepare", thread=first["thread"], subject="Print samples",
+                 to=["studio@example.invalid"], text="The samples have been set aside for Friday.")
+        self.click("Drafts", ".tool-rail")
+        expect(p.locator(".panel")).to_contain_text("Needs you · 2")
+        self.shot("U-mail-rail", "Two waiting drafts in Company writer’s rail")
+        self.click("One by one")
+        self.shot("U-mail-review", "One by one with the full draft and disconnection notice")
+        self.click("More options for this request", "dialog")
+        p.get_by_role("menuitem", name="Replace draft").click()
+        p.locator("dialog [name=subject]").fill("Updated workshop hours")
+        self.shot("U-mail-replace", "Replace a draft starting with its current contents")
+        self.click("Replace draft", "dialog")
+        expect(p.locator("dialog")).to_contain_text("Updated workshop hours")
+        self.navigate("canvas", ".draft-ticket")
+        self.shot("U-mail-canvas", "Needs you links to the same pending drafts")
+        self.click("Draft options", ".draft-ticket >> nth=0")
+        p.get_by_role("menuitem", name="Not now").click()
+        self.shot("U-mail-defer", "One deferred draft, with a way back to review")
+        self.click("Show 1 deferred")
+        self.click("Review", ".draft-ticket >> nth=0")
+        self.click("Save locally", "dialog")
+        self.worker.tick()
+        self.worker.tick()
+        self.chat("Company writer")
+        self.click("Drafts", ".tool-rail")
+        self.click("Updated workshop hours Not sent", ".panel")
+        expect(p.locator("dialog")).to_contain_text("Stored locally")
+        self.shot("U-mail-file", "Unsent email file with headers, source and local download")
+
     def local_tools(self):
         p = self.p
         self.navigate("settings/connections", ".setting-block")
@@ -701,7 +744,7 @@ class Studio:
 
 
 SCENES = ("reference", "catalogs", "creation", "panels", "loading", "agent_settings", "settings",
-          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools")
+          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts")
 
 
 def index(captures):

@@ -104,6 +104,9 @@ def edit(ctx, p):
     if p.text is not None:
         valid(not item["uploaded"], "Create an editable copy first.")
         item.update(text=p.text, size=len(p.text.encode()))
+        if item.get("mail"):
+            from .mail import encode
+            item["size"] = len(encode(item))
     return ctx.save(item, history=True)
 
 
@@ -111,6 +114,9 @@ def edit(ctx, p):
 def promote(ctx, p):
     item = ctx.get(p.id, "artifact", own=True, version=p.version)
     valid(item["type"] == "Drafts", "Choose a draft.")
+    if item.get("mail"):
+        # Create a text-only copy without carrying recipient metadata.
+        return author(ctx, Page(name=item["name"], text=item["text"], agent=item["agent"]))
     item["type"] = "Pages"
     return ctx.save(item, history=True)
 
@@ -179,6 +185,9 @@ def restore(ctx, p):
 
 def export(ctx, item, fmt):
     name, text = item["name"], item["text"]
+    if fmt in ("original", "eml") and item.get("mail"):
+        from .mail import encode
+        return name + ".eml", "message/rfc822", encode(item)
     if fmt == "original" and item["uploaded"]:
         return name, item["mime"], ctx.one("SELECT content FROM binaries WHERE entry=?", item["id"])[0]
     if fmt in ("original", "txt", "md"):

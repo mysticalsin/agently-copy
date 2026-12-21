@@ -247,6 +247,9 @@ def apply(ctx, job):
           "Approval required.")
     change = job["proposal"]
     tool = change["tool"]
+    if tool == "email":
+        from .mail import keep
+        return keep(ctx, job)
     scope = dict(scope=job["scope"], room=job["room"], agent=job["agent"])
     if tool == "remember":
         item = brain.add(ctx, brain.Add(**scope, area="Learnings", title=change["name"],
