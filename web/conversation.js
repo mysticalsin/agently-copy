@@ -1,3 +1,4 @@
+import {saveChoice} from './save-file.js'
 import {isScheduledAsk} from './schedule-language.js'
 import {showThread} from './panes.js'
 import {requestCard} from './decisions.js'
@@ -115,6 +116,12 @@ on('review-file',async id=>{
 })
 function outputLink(j) {
   const item=get(j.output)
+  if(j.fileResult){
+    const folder=get(j.folderTarget.id)
+    const go=folder?button(icon('Folder',15)+h(folder.name),'go','brain/folder/'+folder.id,'btn'):''
+    if(!item)return go+'<small>File saved · synced copy unavailable</small>'
+    return go+button(icon('FileText',16)+h(item.name)+(item.job!==j.id?' · updated':''),'preview',item.id,'btn document-chip')
+  }
   if(!j.output) return ''
   if(!item) return '<small>Output removed or unavailable</small>'
   return button(icon(item.kind==='knowledge'?'Brain':'FileText',16)+h(item.name||item.title),item.kind==='knowledge'?'knowledge':'preview',item.id,'btn document-chip')
@@ -157,13 +164,13 @@ export function runCard(j,compact=false) {
     ${response}
     ${plan?'':planLink(j,compact)}
     ${j.teamProposal?proposalCard(j):''}
-    ${j.output||j.citations.length?`<div class="flex wrap result-links">${outputLink(j)}${links(j)}</div>`:''}
+    ${j.fileResult||j.output||j.citations.length?`<div class="flex wrap result-links">${outputLink(j)}${links(j)}</div>`:''}
     ${!running && !compact ?`<div class="run-actions flex">
       ${button(icon('ReceiptText',13)+' Receipt','receipt',j.id,'quiet')}
       ${canReply?button('Thread','job-thread',j.id,'quiet'):''}
-      ${j.status==='completed' && canReply && !j.toolCall && !j.pageTarget && !['remember','email','correct','forget'].includes(j.proposal?.tool)?button('Hand off','handoff',j.id,'quiet'):''}
+      ${j.status==='completed' && canReply && !j.toolCall && !j.pageTarget && !j.folderTarget && !['remember','email','correct','forget'].includes(j.proposal?.tool)?button('Hand off','handoff',j.id,'quiet'):''}
       ${j.status==='waiting' && mine(j)?button('Stop','stop',j.id,'quiet'):''}
-      ${!j.replacedBy && ['failed','denied','cancelled'].includes(j.status) && mine(j)?
+      ${!j.unconfirmed && !j.replacedBy && ['failed','denied','cancelled'].includes(j.status) && mine(j)?
         (j.toolCall&&get(j.toolCall.id)?.version!==j.toolCall.version?button('Review connections','go','settings/connections','quiet'):
           button(icon('RefreshCw',13)+' Retry','retry-job',j.id,'btn')):''}
       ${j.replacedBy && get(j.replacedBy)?button('Replacement request','job',j.replacedBy,'btn'):''}
@@ -304,6 +311,7 @@ on('receipt',id=>{
     ${j.answer?`<p>Answer · ${h(j.answer)}</p>`:''}
     ${j.steps.map(st=>`<div class="flex"><small>${clock(st.at)}</small> ${h(st.tool)} ${h(st.text)}</div>`).join('')}
     ${j.proposal?`<details><summary>${h(j.proposal.name)} · ${h(j.decision||'pending')}</summary>${j.proposal.to?`<p>To · ${h(j.proposal.to.join(', '))}</p>${j.proposal.cc.length?`<p>Cc · ${h(j.proposal.cc.join(', '))}</p>`:''}`:''}<pre>${h(j.proposal.text)}</pre></details>`:''}
+    ${j.fileResult?`<small>Created · ${h(j.folderTarget.name)} / ${h(j.fileResult.name)} · ${j.fileResult.bytes} bytes · ${clock(j.fileResult.at)}</small>`:''}
     ${j.usage?`<small>Prompt tokens ${h(j.usage.prompt_eval_count)} · Reply tokens ${h(j.usage.eval_count)}</small>`:''}
     ${workCards(j)}<div>${responseText(j)}</div>${outputLink(j)}${links(j)}
     ${j.handoff && get(j.handoff)?button('Handed-off result','receipt',j.handoff,'btn'):''}
@@ -333,7 +341,7 @@ const recipient=id=>get(draft(id).delegate)||actorFor(get(id))
 on('compose-plus',(id,el)=>{
   const a=recipient(id)
   menu(el,`${row('Paperclip','Attach files','attach',id)}${row('Folder','From Artifacts','from-library',id)}
-  ${row('UsersRound','Delegate','delegate',id)}
+  ${row('UsersRound','Delegate','delegate',id)}${saveChoice(id,a)}
   ${!get(id).room && !draft(id).delegate && mine(a) && a.tools.includes('Drafts') && a.permission!=='Read only'?row('Mail','Prepare email draft','mail-new',id):''}
   ${a.skills.some(activeSkill)?row('WandSparkles','Use a skill','use-skill',id):''}
   ${threadHasWorkflow(id)?row('ListChecks','Run workflow','prefill',id+'|work'):''}

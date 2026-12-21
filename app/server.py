@@ -54,9 +54,11 @@ class Upload(library.Audience):
     description: str = Field("", max_length=1200)
 
 
-def configuration(models=(), sites=(), agent_origins=(), tool_urls=(), brain_folders=()):
+def configuration(models=(), sites=(), agent_origins=(), tool_urls=(), brain_folders=(), save_folders=()):
+    roots = folder_io.locations(brain_folders)
+    valid(set(save_folders) <= roots.keys(), "A save destination must name a configured Brain folder.")
     return dict(models=["Local tools"] + [f"Ollama · {m}" for m in dict.fromkeys(models) if m],
-                folders=folder_io.locations(brain_folders),
+                folders=roots, save_folders=sorted(set(save_folders)),
                 tool_urls=[tool_protocol.endpoint(url) for url in tool_urls],
                 sites=[web.validate_address(url) for url in sites],
                 agents=[web.validate_address(url) for url in agent_origins])
@@ -178,6 +180,7 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
         with store.connect(False) as db:
             result = workspaces.session(db, actor)
             result["capabilities"] = {k: config[k] for k in ("models", "sites")}
+            result["capabilities"]["saveFolders"] = config.get("save_folders", [])
             result["capabilities"]["folders"] = sorted(config.get("folders", {}))
             result["capabilities"]["localTools"] = bool(config.get("tool_urls"))
             result["archive"] = exports.status(db, actor)

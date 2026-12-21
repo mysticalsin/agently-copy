@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 import httpx
 from fastapi import HTTPException
 
-from . import discovery, exports, imports, jobs, local_tools, note_checks, runner, schedules, site_reader, tool_protocol, updates, workflows
+from . import discovery, exports, folder_output, imports, jobs, local_tools, note_checks, runner, schedules, site_reader, tool_protocol, updates, workflows
 from .store import Context, now, uid, valid
 
 LOG = logging.getLogger("agently.worker")
@@ -40,6 +40,7 @@ class Worker:
         self.loop = None
         self._due = 0
         self._pending = {}
+        self._creating = {}
         self._import_due = 0
         self._locked = False
 
@@ -91,6 +92,8 @@ class Worker:
                                    "ORDER BY created,rowid"))
         # The executor may outlive a cancelled request. Forget its reply.
         live = {r["id"] for r in rows}
+        for key in self._creating.keys() - live:
+            self._creating.pop(key)
         for key in set(self._pending) - live:
             self._pending.pop(key)[1].cancel()
         for row in rows:
@@ -99,6 +102,7 @@ class Worker:
 
     def advance(self, row):
         request = None
+        attempt = None
         with self.store.connect(True) as db:
             if not db.execute("SELECT 1 FROM members WHERE workspace=? AND address=?",
                               (row["workspace"], row["owner"])).fetchone():
@@ -111,6 +115,18 @@ class Worker:
             try:
                 if job["status"] == "queued":
                     self.start_if_free(ctx, job)
+                    if job["status"] == "running" and job.get("folderTarget") and job["phase"] == "apply":
+                        # Persist that a publish is starting. Only this live worker can
+                        # finish it. A restart may mean a write with no committed receipt.
+                        job["writeAttempt"] = uid()
+                        ctx.save(job)
+                        attempt = job["id"], job["writeAttempt"]
+                elif job.get("folderTarget") and job["phase"] == "apply":
+                    token = self._creating.pop(job["id"], None)
+                    if token and token == job.get("writeAttempt"):
+                        folder_output.apply(ctx, job)
+                    else:
+                        folder_output.uncertain(ctx, job)
                 elif job.get("claim"):
                     self.complete_request(ctx, job)
                 elif job.get("toolCall"):
@@ -133,7 +149,11 @@ class Worker:
                         request = (job["id"], token, self.model, (result,))
             except Exception as exc:
                 db.execute("ROLLBACK TO phase")
+                published = job.get("published")
                 job = ctx.get(row["id"], "job")
+                if published:
+                    folder_output.uncertain(ctx, job)
+                    return
                 if isinstance(exc, HTTPException):
                     message = exc.detail
                 else:
@@ -142,6 +162,8 @@ class Worker:
                 jobs.finish(ctx, job, "failed", message)
             finally:
                 db.execute("RELEASE phase")
+        if attempt:
+            self._creating[attempt[0]] = attempt[1]
         if request:
             key, token, fn, args = request
             self._pending[key] = token, self.executor.submit(fn, *args)

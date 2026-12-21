@@ -46,7 +46,7 @@ def replace(ctx, plan, path, ref, change):
         note["title"] = name
     if changed:
         ctx.db.execute("UPDATE binaries SET content=? WHERE entry=?", (raw, file["id"]))
-        file.update(info)
+        file.update(info, maker="", thread="", job="")
         src.update(original=info["text"], notice=info["notice"], checked=now())
         for key in ("transcribed", "transcriber", "attempts"):
             src.pop(key, None)
@@ -56,6 +56,20 @@ def replace(ctx, plan, path, ref, change):
     for record in (file, src, note):
         ctx.save(record, history=True)
     return True
+
+
+def link_receipt(ctx, plan, path, ref):
+    for output in reversed(plan.get("saved", [])):
+        if output["path"] != path or output["signature"] != ref["signature"]:
+            continue
+        job = ctx.get(output["job"], "job", own=True)
+        if job.get("fileResult") and job["folderTarget"]["id"] == plan["id"] and not job["output"]:
+            file = ctx.get(ref["artifact"], "artifact", own=True)
+            file.update(maker=job["agent"], thread=job["thread"], job=job["id"])
+            ctx.save(file)
+            job.update(output=file["id"], outputVersion=file["version"])
+            ctx.save(job)
+        break
 
 
 def update(ctx, plan, listing):
@@ -81,6 +95,8 @@ def update(ctx, plan, listing):
             ref = create(ctx, plan, path, listing.changes[path])
             changed += 1
         kept[path] = {**ref, **file}
+        if path in listing.changes:
+            link_receipt(ctx, plan, path, kept[path])
     for path, ref in before.items():
         if path in consumed:
             continue

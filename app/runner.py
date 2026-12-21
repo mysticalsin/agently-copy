@@ -8,7 +8,7 @@ import re
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from . import brain, history, note_requests, page_chats, page_edits, plans, schedule_review, skills, workflows
+from . import brain, folder_output, history, note_requests, page_chats, page_edits, plans, schedule_review, skills, workflows
 from .catalog import TEAMS
 from .extract import filename
 from .jobs import finish, step, validate_job
@@ -174,6 +174,8 @@ def prepare(ctx, job):
         return plans.room(ctx, job, agent, arg)
     if tool == "check-file":
         return plans.file(ctx, job, arg)
+    if tool == "save":
+        return folder_output.propose(ctx, job, agent, arg, docs)
     if tool == "chat" and job["model"] == "Local tools":
         followup = plans.followup(ctx, job, arg)
         if followup:
@@ -202,6 +204,7 @@ def prepare(ctx, job):
         return finish(ctx, job, "completed",
                       "Local tools\n/search topic\n/today\n/summary\n/actions\n/brief topic\n"
                       "/page title | body\n/replace exact text | new text (after a page)\n/draft title | body\n/file name.txt | contents\n"
+                      "/save Folder | name.txt | contents (requires an enabled destination)\n"
                       "/check-file new.txt | contents\n/room name (Linus)\n/work card (room)\n"
                       "/remember text\n/correct note title | full replacement (Linus)\n"
                       "/forget note title (Linus)\nUse + to attach files or delegate to an agent.")

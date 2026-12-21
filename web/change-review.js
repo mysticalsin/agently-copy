@@ -1,10 +1,12 @@
 // A job stores the target revision. Render the earlier text directly from
 // the visible record, never a stale copy in an approval or a receipt.
+import {folderReview} from './save-file.js'
 import {get,action} from './state.js'
 import {h,button,dialog,area,footer,rev} from './ui.js'
 
 export function review(j){
   if(!j.proposal)return null
+  if(j.folderTarget)return folderReview(j)
   if(j.pageTarget&&j.proposal.tool==='revise'){
     const pin=j.pageTarget, page=get(pin.id)
     const operation='Page revision'
@@ -46,8 +48,8 @@ export function confirmRemoval(j,key){
 export function editReplacement(j,key){
   const details=review(j)
   if(!details||details.stale||details.locked)return
-  dialog('Edit replacement',`<div data-decision="${h(key)}" class="review-target">${details.extra}</div>`+
-    area('text','Full replacement',j.proposal.text,'autofocus rows="8" required maxlength="50000"')+footer('Save edits'),
+  dialog(j.folderTarget?'Edit proposed file':'Edit replacement',`<div data-decision="${h(key)}" class="review-target">${details.extra}</div>`+
+    area('text',j.folderTarget?'File contents':'Full replacement',j.proposal.text,'autofocus rows="8" required maxlength="50000"')+footer('Save edits'),
     {submit:async({text},panel)=>{
       panel.querySelector('.review-target').dataset.sending='true'
       try{return await action('job.respond',{...rev(j),choice:'edit',text,name:j.proposal.name})}

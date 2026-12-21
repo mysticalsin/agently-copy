@@ -254,3 +254,9 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-folder-schedule | [Review a private schedule before enabling change triggers](examples/U-folder-schedule.png) | Local only | [FolderEvent](PARITY.md#folderevent) |
 | U-folder-unavailable | [Moved root keeps the previous good copies](examples/U-folder-unavailable.png) | Local only | [FolderSkip](PARITY.md#folderskip) |
 | U-folder-disconnect | [Disconnect with a precise copy retention notice](examples/U-folder-disconnect.png) | Local only | [FolderMenu](PARITY.md#foldermenu) |
+| U-folder-output | [Prepare a new local file in a private message](examples/U-folder-output.png) | Local only | [FolderTarget](PARITY.md#foldertarget) |
+| U-folder-ask | [Review the exact destination and contents](examples/U-folder-ask.png) | Local only | [FolderTarget](PARITY.md#foldertarget) |
+| U-folder-float | [The same decision in the dock and full chat](examples/U-folder-float.png) | Local only | [FolderProof](PARITY.md#folderproof) |
+| U-folder-receipt | [Receipt and linked synced copy after creation](examples/U-folder-receipt.png) | Local only | [FolderProof](PARITY.md#folderproof) |
+| U-folder-created | [Saved from chat and waiting for Brain review](examples/U-folder-created.png) | Local only | [FolderWrite](PARITY.md#folderwrite) |
+| U-folder-exists | [The existing file was preserved](examples/U-folder-exists.png) | Local only | [FolderProof](PARITY.md#folderproof) |

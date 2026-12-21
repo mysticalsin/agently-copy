@@ -165,6 +165,7 @@ def send(ctx, p):
 def retry(ctx, p):
     job = ctx.get(p.id, "job", own=True)
     valid(not job.get("parentJob"), "Retry the whole workflow from the lead’s receipt.")
+    valid(not job.get("unconfirmed"), "Check the destination. This attempt cannot be retried.")
     valid(job["status"] in ("denied", "cancelled", "failed"), "Only unsuccessful runs can be retried.")
     if (job.get("proposal") or {}).get("tool") == "email":
         from .mail import retry as retry_draft
@@ -253,6 +254,14 @@ def respond(ctx, p):
             if p.choice == "edit":
                 valid(p.name == job["proposal"]["name"] and p.text != item["text"],
                       "Only change the contents of this note.")
+        if job.get("folderTarget"):
+            from . import folder_output
+            _, _, agent, _ = validate_job(ctx, job)
+            folder_output.allowed(ctx, job, agent)
+            folder_output.destination(ctx, job)
+            if p.choice == "edit":
+                valid(p.name == job["proposal"]["name"] and "\x00" not in p.text,
+                      "Only change the contents. Start again to choose a different file.")
         if job["wait"] == "draft":
             valid(p.choice == "approve", "Use the full draft editor to make changes.")
             validate_job(ctx, job)
@@ -267,7 +276,7 @@ def respond(ctx, p):
                 job["proposal"]["text"] = p.text
             else:
                 job["proposal"].update(name=filename(p.name), text=p.text)
-            if job["proposal"]["tool"] not in ("remember", "correct", "revise"):
+            if job["proposal"]["tool"] not in ("remember", "correct", "revise", "save"):
                 job["question"] = f"Save {job['proposal']['name']}?"
             job["edited"] = True
             step(job, "Proposal edited. Awaiting a new decision.")

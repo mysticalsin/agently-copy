@@ -47,10 +47,14 @@ class Studio:
             self.folder = db.parent / "local"
             self.folder.mkdir()
             extra += ("--brain-folder", f"Board={self.folder}")
+            if folder == "save":
+                extra += ("--save-folder", "Board")
         self.server = Loopback(db, models=models, extra=extra)
         stack.callback(self.server.close)
         self.server.start()
         config = configuration(models, sites=[website.origin] if website else [], tool_urls=[directory.url] if directory else [])
+        if folder == "save":
+            config.update(folders={"Board": self.folder}, save_folders=["Board"], folder_user=self.server.actor)
         self.worker = Worker(Database(db), dict(config, tool_user=self.server.actor))
         stack.callback(self.worker.close)
         if not new:
@@ -134,6 +138,49 @@ class Studio:
             p.screenshot(path=EXAMPLES / name, scale="css", caret="hide", clip=clip)
         print(key, note, flush=True)
         self.captures.append((key, note))
+
+    def folder_output(self):
+        p = self.p
+        listing = self.server.post(f"w/{self.wid}/folder-files", name="Board")
+        plan = self.act("folder.connect", name="Board", binding=listing["binding"], rules={"/": True})
+        self.prefs(dock=True, notch=False, transient=False, dockY=52)
+        self.navigate("brain/folder/"+plan["id"])
+        expect(p.locator(".folder-hub")).to_contain_text("Sync complete")
+        self.chat("Linus")
+        self.click("Add to message")
+        p.get_by_role("menuitem", name="Save to a folder…").click()
+        p.locator("dialog [name=filename]").fill("Field notes.md")
+        p.locator("dialog [name=contents]").fill("Meet at the east gate. Bring a waterproof jacket.")
+        self.shot("U-folder-output", "Prepare a new local file in a private message")
+        self.click("Add to message", "dialog")
+        composer = p.locator(".conversation .composer textarea")
+        expect(composer).to_have_value(re.compile("^/save Board"))
+        with p.expect_response(lambda res: res.url.endswith("/action/job.send")) as response:
+            composer.press("Enter")
+        key = response.value.json()["id"]
+        self.advance(key, 2)
+        self.shot("U-folder-ask", "Review the exact destination and contents")
+        self.click("Chat with Linus")
+        expect(p.locator(".float-chat .request")).to_be_visible()
+        self.shot("U-folder-float", "The same decision in the dock and full chat")
+        with p.expect_response(lambda res: res.url.endswith("/action/job.respond")):
+            self.click("Create file", ".float-chat")
+        self.advance(key, 2)
+        self.click("Close floating chat")
+        assert (self.folder / "Field notes.md").read_text().startswith("Meet at")
+        expect(p.locator(".document-chip")).to_be_visible()
+        self.click("Receipt", ".conversation")
+        self.shot("U-folder-receipt", "Receipt and linked synced copy after creation")
+        self.click("Board", "dialog")
+        expect(p.locator(".folder-hub")).to_contain_text("Saved from chat")
+        self.shot("U-folder-created", "Saved from chat and waiting for Brain review")
+        self.chat("Linus")
+        job = self.run("/save Board | Field notes.md | Later notes")
+        with p.expect_response(lambda res: res.url.endswith("/action/job.respond")):
+            self.click("Create file", ".conversation")
+        result = self.advance(job["id"], 2)
+        assert result["status"] == "failed" and "already exists" in result["result"]
+        self.shot("U-folder-exists", "The existing file was preserved")
 
     def folders(self):
         from tests.sample_documents import word
@@ -1210,7 +1257,7 @@ class Studio:
 
 
 SCENES = ("reference", "catalogs", "creation", "panels", "loading", "agent_settings", "settings",
-          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "attention", "schedules", "review", "corrections", "note_chat", "page_chat", "web_sources", "onboarding", "find_agents", "documents", "text_reader", "folders")
+          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "attention", "schedules", "review", "corrections", "note_chat", "page_chat", "web_sources", "onboarding", "find_agents", "documents", "text_reader", "folders", "folder_output")
 
 
 def index(captures):
@@ -1281,7 +1328,8 @@ def main():
             if website:
                 guide(website)
             studio = Studio(stack, args.native, not args.private_only, website=website,
-                            new=method in ("onboarding", "find_agents"), folder=method == "folders",
+                            new=method in ("onboarding", "find_agents"),
+                            folder="save" if method == "folder_output" else method == "folders",
                             models=names if method == "agent_settings" else (),
                             directory=stack.enter_context(service()) if method == "local_tools" else None)
             getattr(studio, method)()

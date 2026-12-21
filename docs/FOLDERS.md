@@ -40,3 +40,29 @@ python3 -m unittest tests.test_folders tests.test_folders_ui tests.test_brain_ui
 ```
 
 The tests use disposable folders. They include exact and subtree selection, name filtering, denied reads, changed files, explicit opt-outs, moved directories, interrupted authority, restart, rate limiting, an approval and disconnect.
+
+## Create a new file from private chat
+
+The supplied X recording shows a plain-language confirmation and another Thinking state. It does not show a successful write or an approval card. The following opt-in flow is a **local implementation** of the separate save feature described in the [public folder guide](https://agently.dev/guides/sync-folders-from-your-mac).
+
+By default the app has no folder destinations. The operator must separately enable a label already named for reading. This allows whoever controls that loopback identity to create files in this directory. Use a trusted single-user machine, one local service and a dedicated directory for disposable inputs and outputs. The operator must control the directory and its parent. Do not enable it in a shared location or a directory watched by other software.
+
+```sh
+python3 -m app --brain-folder 'Board=/path/to/dedicated-test-folder' --save-folder Board
+```
+
+1. Connect the folder as described above and include future additions at its root. Only a private agent you own with Artifacts enabled can request a file. A room, a schedule, a handoff and a delegation cannot.
+2. Open a private conversation. Under **Add to message**, choose [Save to a folder…](examples/U-folder-output.png). Choose a filename and content. Inspect the resulting command in the composer before sending. An example is `/save Board | Notes.md | Bring a jacket.`
+3. The [decision](examples/U-folder-ask.png) identifies the folder, name and text. Edit the text to request a fresh review. No cancels the save. The [floating chat](examples/U-folder-float.png) shows the same decision. Explicit approval is required even under Just do it. A typed reply cannot grant it.
+4. Check the [receipt](examples/U-folder-receipt.png). [Saved from chat](examples/U-folder-created.png) lists the latest 100 confirmed writes while connected. The next sync links the Artifact to the receipt if the file still matches. The imported text must pass Brain review as usual. An externally edited replacement loses its maker attribution.
+
+### What the save guarantees
+
+- Only a new file directly inside the bound root. No scripts, subdirectory paths, arbitrary extensions or replacements. Text and Markdown are UTF-8. Word and PDF exports are simple documents with a title. Choose Word or text for characters outside the PDF reader's basic Western character set.
+- The local dispatcher rechecks the approver, setting, source versions, agent configuration, selection, and directory identity. It creates a private temporary file, flushes it, then links it under the chosen name without replacing any existing entry. The filesystem must support POSIX hard links. A [name collision](examples/U-folder-exists.png) fails. A crash can leave a hidden temporary file in the directory.
+- SQLite and filesystem operations cannot commit in a single transaction. After a crash during publication, the app treats the result as **unconfirmed**. Inspect the folder directly. Do not assume the file was saved or absent. The dispatcher does not replay that attempt. A new request needs its own approval.
+- The elected worker must run under the identity that has the save destination enabled. A server lacking that configuration cannot publish on behalf of another user. Folder sync and chat saves do not give any model or agent access to a shell.
+
+```sh
+python3 -m unittest tests.test_folder_output tests.test_folder_output_ui tests.test_runs
+```

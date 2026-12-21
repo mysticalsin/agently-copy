@@ -70,14 +70,14 @@ def choose(ctx, p):
     folder = connected(ctx, p)
     path = disk.location(ctx, folder["name"])
     require(disk.binding(path) == folder["binding"], disk.UNAVAILABLE, 409)
-    folder.update(rules=p.rules, initial=True, triggerDue=0)
+    folder.update(rules=p.rules, initial=True, triggerDue=0, control=folder.get("control", 0)+1)
     if not folder["paused"]:
         folder.update(status="Syncing", next=0)
     return ctx.save(folder)
 
 
 def pause(folder):
-    folder.update(paused=True, status="Paused", next=0, triggerDue=0)
+    folder.update(paused=True, status="Paused", next=0, triggerDue=0, control=folder.get("control", 0)+1)
 
 
 @action("folder.control", Control)
@@ -108,6 +108,7 @@ def forget(ctx, source):
     relative = source["relative"]
     entry = folder["manifest"].get(relative)
     valid(entry and entry["source"] == source["id"], "Open the latest version of this file.")
+    folder["control"] = folder.get("control", 0) + 1
     folder["rules"][relative] = False
     del folder["manifest"][relative]
     ctx.save(folder)
@@ -165,5 +166,6 @@ def present(folder):
     data = folder.copy()
     data["manifest"] = {path: {k: r[k] for k in ("artifact", "source", "knowledge")}
                         for path, r in folder["manifest"].items()}
+    data["saved"] = [{k: r[k] for k in ("job", "path")} for r in folder.get("saved", [])]
     data.pop("triggerChoice", None)
     return data

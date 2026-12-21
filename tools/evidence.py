@@ -6,6 +6,9 @@ from .frames import SAMPLES
 # Use stable feature identifiers instead of matching localized button text.
 FEATURES = {
     "Frame": "H",
+    "FolderTarget": "U-folder-output U-folder-ask",
+    "FolderWrite": "U-folder-created",
+    "FolderProof": "U-folder-float U-folder-receipt U-folder-exists",
     "FolderList": "U-folder-connect",
     "FolderChoose": "U-folder-files",
     "FolderSync": "U-folder-sync",
