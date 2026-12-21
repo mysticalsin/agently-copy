@@ -159,6 +159,15 @@ def prepare(ctx, job):
         followup = plans.followup(ctx, job, arg)
         if followup:
             return followup
+        if not (room or files or job["schedule"] or job["handoff"] or job["skill"]):
+            request = plans.literal_request(arg)
+            if request:
+                tool, arg = request
+                if tool == "check-file":
+                    return plans.file(ctx, job, arg)
+                # Ordinary prose cannot opt into an automatic write.
+                if job["permission"] == "Just do it":
+                    job["permission"] = "Ask me first"
     if tool == "team":
         valid(agent["lead"] and not room, "Ask Linus in a personal conversation to propose a team.")
         team = next((t for t in TEAMS if t["name"].casefold() == arg.casefold()), None)

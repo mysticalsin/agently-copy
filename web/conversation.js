@@ -132,10 +132,12 @@ function links(j) {
 export function runCard(j,compact=false) {
   const running=['queued','running'].includes(j.status)
   const failed=j.status==='failed'
-  const showSteps=j.steps.length>0 && (!running || j.steps.length>2 || expanded.has(j.id) || s.ws.personal.steps)
+  const plan=!!(j.filePlan && j.status==='completed' && !compact)
+  const showSteps=j.steps.length>0 && (expanded.has(j.id) || s.ws.personal.steps || !plan && (!running || j.steps.length>2))
   const thread=get(j.thread)
   const canReply=thread?.type==='main' && !get(thread.target)?.archived
-  return `<article class="turn" data-job="${j.id}" tabindex="-1" aria-label="${h(j.agentName)} · ${j.status}">
+  const response=j.result?`<div class="bubble response ${failed?'danger':''}">${prose(j.result)}${plan?planLink(j,compact):''}</div>`:''
+  return `<article class="turn${plan?' file-plan':''}" data-job="${j.id}" tabindex="-1" aria-label="${h(j.agentName)} · ${j.status}">
     ${j.schedule?`<small>${icon('Repeat',13)} ${h(get(j.schedule)?.name||'Scheduled run')}</small>`:''}
     ${j.room?`<small class="sender">${h(mine(j)?'You':j.owner)}</small>`:''}
     <div class="bubble sent" title="${h(clock(j.created))}">${h(j.prompt)}</div>
@@ -147,8 +149,8 @@ export function runCard(j,compact=false) {
       ${mine(j)?ib('Square','Stop','stop',j.id,'',13):''}</div>`:''}
     ${workCards(j)}
     ${j.status==='waiting'?requestCard(j):''}
-    ${j.result?`<div class="bubble response ${failed?'danger':''}">${prose(j.result)}</div>`:''}
-    ${planLink(j,compact)}
+    ${response}
+    ${plan?'':planLink(j,compact)}
     ${j.teamProposal?proposalCard(j):''}
     ${j.output||j.citations.length?`<div class="flex wrap result-links">${outputLink(j)}${links(j)}</div>`:''}
     ${!running && !compact ?`<div class="run-actions flex">
@@ -230,7 +232,10 @@ export function focusComposer(id,kind='main',text=null) {
   el.focus()
   el.setSelectionRange(el.value.length,el.value.length)
 }
-afterDraw(()=>{ for(const el of $$('.composer textarea')) if(el.value.includes('\n') || el.value.length>30) resize(el) })
+export function syncComposers(root=document){
+  for(const el of $$('.composer textarea',root))if(el.value.includes('\n') || el.value.length>30)resize(el)
+}
+afterDraw(syncComposers)
 document.addEventListener('input',e=>{ if(e.target.matches('.composer textarea')) syncComposer(e.target) })
 document.addEventListener('keydown',e=>{
   if(!e.target.matches('.composer textarea') || e.isComposing || e.key!=='Enter' || e.shiftKey) return

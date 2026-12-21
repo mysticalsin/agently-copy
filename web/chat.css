@@ -45,6 +45,8 @@
 .history>.turn+.turn,.history>.bubble+.turn {margin-top:28px}
 .turn .sent+.response,.turn .sent+.steps,.turn .sent+.thinking,.turn .sent+.handoff {margin-top:22px}
 .turn .sender {align-self:flex-end}
+.turn .sent+.thinking {margin-top:20px}
+.turn .thinking {height:20px;margin-bottom:2px}
 .handoff,.thinking {color:var(--muted);font-size:.92rem;margin:2px 0}
 .thinking span {animation:busy 1.3s alternate infinite}
 .thinking .ib {opacity:0}
@@ -148,3 +150,18 @@
 .work-cards .card>h4 {font-weight:550;overflow-wrap:anywhere;margin-bottom:6px}
 .work-cards .card>.flex {min-height:34px;padding:5px 9px}
 .work-cards .menu-item {width:100%}
+
+/* An ordinary file conversation stays separate from an approval card. */
+.file-plan .response>.btn {height:auto;min-height:0;background:transparent;border:none;box-shadow:none;
+  color:var(--text);text-decoration:underline;text-underline-offset:3px;font-size:inherit;
+  padding:0;margin:0;line-height:inherit;border-radius:3px}
+.file-plan .response>.btn:hover {background:var(--selected)}
+.file-plan .response p:last-of-type {display:inline}
+.file-plan .response p:last-of-type+.btn {margin-left:.4em}
+@media (hover:hover) and (min-width:960px) {
+  .conversation:not(.compact) .file-plan .run-actions {
+    opacity:0;transition:opacity .12s;align-self:flex-start;position:relative;
+    margin-top:-8px;margin-bottom:-26px;height:26px;z-index:1}
+  .conversation:not(.compact) .file-plan:hover .run-actions,
+  .conversation:not(.compact) .file-plan:focus-within .run-actions {opacity:1}
+}

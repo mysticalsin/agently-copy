@@ -268,3 +268,35 @@ class Runs(Case):
         with self.denied(422):
             self.act("room.save", **args)
         self.assertFalse(self.items("roomSetup", OTHER))
+
+    def test_literal_requests_route_to_review_and_respect_permission_ceiling(self):
+        self.act("agent.change", **rev(self.lead), changes={"permission": "Just do it"})
+        idea = self.advance(self.send(
+            "Please create a new text file named Field.txt in my private Artifacts "
+            "containing only “The lake is green.” Ask me before writing. Do not change any other file."))
+        self.assertEqual(idea["filePlan"], {"name": "Field.txt", "text": "The lake is green."})
+        self.assertEqual(idea["status"], "completed")
+        self.assertIsNone(idea["proposal"])
+        self.restart()
+        self.assertEqual(self.advance(self.send("yes"))["replyTo"], idea["id"])
+        self.assertFalse(self.items("artifact"))
+        draft = self.advance(self.send('Prepare a draft with the text "Check the map"'))
+        self.assertEqual(draft["permission"], "Ask me first")
+        self.assertEqual(draft["wait"], "approval")
+        self.assertEqual(draft["proposal"]["text"], "Check the map")
+        self.respond(draft, "deny")
+        self.assertFalse(self.items("artifact"))
+        for prompt in [
+            'Create a text file named folder/Field.txt with "safe"',
+            'Create a file called Private.txt in my Desktop containing "data"',
+            'Create a file called Story.txt with "text" and send it to another person.',
+            'Create a draft with "first" and "second"',
+            'Create a draft with "    "',
+        ]:
+            answer = self.advance(self.send(prompt))
+            self.assertNotIn("filePlan", answer)
+            self.assertIsNone(answer["proposal"])
+        self.act("agent.change", **rev(self.get(self.lead)), changes={"permission": "Read only"})
+        locked = self.advance(self.send('Create a draft with "Contents"'))
+        self.assertEqual(locked["status"], "failed")
+        self.assertFalse(self.items("artifact"))

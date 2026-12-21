@@ -8,6 +8,35 @@ from .jobs import Send, finish, step, submit, validate_job
 from .store import valid
 
 
+# Small, literal grammar for local file planning. In particular, quoted
+# content is never treated as an instruction, path, or approval.
+_TEXT_REQUEST = re.compile(
+    r"(?:please\s+)?(?:create|prepare|plan|write)\s+(?:a\s+)?(?:new\s+)?"
+    r"(?:(?:text\s+)?file\s+(?:called|named)\s+[\"“]?"
+    r"(?P<name>[\w][\w .()-]{0,170}\.txt)[\"”]?|(?P<draft>(?:local\s+)?draft))"
+    r"(?:\s+in\s+(?:my\s+)?(?:private\s+)?artifacts)?"
+    r"\s+(?:containing|with(?:\s+the\s+text)?)\s+(?:only\s+)?"
+    r"(?:\"(?P<straight>[^\"\r\n]+)\"|“(?P<curly>[^”\r\n]+)”)[:.!?]?"
+    r"(?:\s+(?:please\s+)?ask (?:me|for (?:my )?(?:approval|review)) "
+    r"before (?:saving|creating|writing)(?: it)?[.!]?)?"
+    r"(?:\s+do not (?:change|overwrite|modify) any (?:other )?files?[.!]?)?",
+    re.I,
+)
+
+
+def literal_request(text):
+    """Return a plan, never a write, for an explicit quoted request."""
+    match = _TEXT_REQUEST.fullmatch(text)
+    if not match:
+        return None
+    content = match["straight"] or match["curly"]
+    if not content.strip():
+        return None
+    if match["draft"]:
+        return "draft", "Untitled draft | " + content
+    return "check-file", match["name"] + " | " + content
+
+
 def room(ctx, job, agent, name):
     valid(not job["room"] and agent["lead"], "Plan a room in a private conversation with Linus.")
     valid(len(name) <= 100, "Use up to 100 characters in a room name.")
@@ -32,8 +61,9 @@ def file(ctx, job, arg):
     job["filePlan"] = dict(name=title, text=text.strip())
     step(job, "Prepared text in chat. No files were changed.", "Plan")
     return finish(ctx, job, "completed", (
-        f"Would you like to create **{title}** in your private Artifacts with this text?\n\n"
-        f"{text.strip()}\n\nOnly a new file can be saved. Review it separately before saving."
+        f"Would you like to create **{title}** in your private Artifacts with this text?\n"
+        f"“{text.strip()}”\n"
+        "I can save a new item after your review. An existing file with that name will stay intact."
     ))
 
 
