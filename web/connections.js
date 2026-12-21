@@ -1,57 +1,11 @@
-import {s,all,get,action,navigate,refresh,path} from './state.js'
+import {all,get,action,navigate,refresh,path} from './state.js'
 import {api} from './api.js'
-import {icon} from './icons.js'
-import {$,$$,h,button,ib,on,fire,field,area,select,footer,disabled,dialog,confirmAction,menu,row,guard,rev,toast} from './ui.js'
+import './icons.js'
+import {$,h,button,on,fire,field,area,select,footer,disabled,dialog,confirmAction,menu,row,guard,rev} from './ui.js'
 import {block,setting,open,muted} from './settings-ui.js'
 
-const providers={
-  'Your Claude plan':['Claude Code','Claude models use the official Claude Code app.'],
-  'Your ChatGPT plan':['Codex','OpenAI models use Codex and your ChatGPT account.'],
-  'OpenCode free models, Ollama':['OpenCode','Run an existing local Ollama model or connect through OpenCode.'],
-  'Your Google AI plan':['Antigravity CLI','Gemini models use the Google Antigravity CLI.'],
-  'Your Grok plan':['Grok Build','Grok models use Grok Build.']
-}
-const keyLabels=['OpenCode Zen','OpenCode Go','OpenAI','Anthropic','Google Gemini','OpenRouter','xAI','Groq','DeepSeek','Mistral']
-function info(title,message) {
-  dialog(title,`<p class="dialog-hint">${h(message)}</p>${button('Close','dismiss','','btn')}`,{form:false})
-}
 const disconnected='Account linking, software installation and key storage require an authorized native provider integration. This local server does not collect credentials.'
-export function plans(){
-  return block('Your plans',Object.entries(providers).map(([name,[cli,desc]])=>
-    button(`<span class="symbol">${icon('SquareTerminal')}</span><div class="fill"><h4>${name}</h4><p>${h(desc)}</p></div>${muted('Set up')}${icon('ChevronRight',15)}`,'provider',name,'setting-row')).join('')+
-    setting('Add an account','Another Claude, ChatGPT or Google AI login.',open('Add','account-info')),
-    'for agents on this computer',open('Check again','check-models'))+
-    block('Your API keys',setting('No API keys connected','Your provider bills you. Key entry is disabled on this server.',open('Providers','provider','OpenCode free models, Ollama')))+
-    block('On Agently',setting('Cloud models','Hosted runs and plan credits require a connected account.',open('Billing','go','settings/billing')))+
-    block('When your plan runs out',setting('Fallback','Failed runs stay visible with a retry option. There is no automatic provider switch.',muted('Off')))
-}
-on('provider',name=>{
-  const [cli,desc]=providers[name], openCode=cli==='OpenCode'
-  const models=s.session.capabilities.models.slice(1)
-  const setup=`<p class="dialog-hint">${h(desc)}</p>
-    ${openCode?`<div class="setting-box">
-      ${setting('OpenCode free models','Hosted models may share submitted content with providers.',muted('Disconnected'))}
-      ${setting('Ollama',models.length?models.join(', '):'No local models configured.',open('Check again','check-models'))}
-      ${setting('GitHub Copilot','Browser sign-in required.',open('Sign in','account-info'))}
-      ${keyLabels.map(k=>setting(k,'Provider API key.',open('Add key','key-info',k))).join('')}
-      ${setting('Agent browser','Read-only pages on permitted sites.',muted('Local'))}</div>`:
-      name!=='Your Grok plan'?button(icon('Plus')+' Add account','account-info','','btn'):''}
-    <div class="setting-box">
-      ${setting(cli,'On this computer',muted('Not set up'))}
-      <div class="stack card"><h4>${cli}</h4>
-        <p class="dialog-hint">This build cannot install or sign into ${h(cli)}. No account is connected.</p>
-        ${openCode?`<p class="dialog-hint">An operator can expose an existing Ollama model using AGENTLY_OLLAMA_MODELS. Local tools work independently.</p>`:''}
-      </div>
-      ${setting('Use another installation','Managed by the local server operator.',muted('Unavailable'))}
-    </div>`
-  dialog(name,setup,{form:false,cls:'side-sheet provider-sheet',width:450})
-})
-on('check-models',async()=>{
-  const result=await api('models')
-  info('Local models',result.enabled?result.available.length?'Available through Ollama · '+result.available.join(', '):'No configured models responded.':'No Ollama models are enabled on this server. Local tools are available.')
-})
-on('account-info',()=>info('Account not connected',disconnected))
-on('key-info',key=>info(key+' API key',disconnected))
+
 export function billing(){
   return block('Plan',setting('Local workspace','No billing account or subscription is linked.',muted('Disconnected'))+
     setting('Usage',all('job').filter(j=>j.started).length+' visible runs. Local tools do not use hosted credits.',muted('0 credits')))+

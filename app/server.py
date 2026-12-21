@@ -1,6 +1,5 @@
 """Same-origin web application. The trusted local process chooses the identity."""
 
-import httpx
 import re
 from contextlib import asynccontextmanager
 from urllib.parse import quote
@@ -11,7 +10,7 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import Field, ValidationError
 
-from . import agents, brain, library, org, outside, rooms, schedules, settings, updates, web, workspaces
+from . import agents, brain, library, model_status, org, outside, rooms, schedules, settings, updates, web, workspaces
 from .actions import Edit, Input, execute
 from .catalog import CATALOG
 from .extract import inspect
@@ -158,17 +157,7 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
 
     @app.get("/api/models")
     def models():
-        wanted = config["models"][1:]
-        if not wanted:
-            return dict(enabled=False, available=[])
-        try:
-            with httpx.Client(trust_env=False, timeout=4) as client:
-                raw = client.get("http://127.0.0.1:11434/api/tags")
-                raw.raise_for_status()
-                names = [m["name"] for m in raw.json()["models"]]
-                return dict(enabled=True, available=[m for m in names if f"Ollama · {m}" in wanted])
-        except (httpx.HTTPError, TypeError, ValueError, KeyError):
-            return dict(enabled=True, available=[])
+        return model_status.check(config["models"])
 
     @app.get("/api/catalog")
     def catalog():
