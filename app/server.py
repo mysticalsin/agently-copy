@@ -261,6 +261,12 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
         with store.connect(True) as db:
             return web.save_audit(context(db, wid), result)
 
+    @app.get("/api/w/{wid}/schedules.ics")
+    def calendar(wid: str):
+        with store.connect(False) as db:
+            return Response(schedules.calendar_export(context(db, wid)), media_type="text/calendar",
+                            headers={"Content-Disposition": 'attachment; filename="schedules.ics"'})
+
     @app.get("/api/w/{wid}/export")
     def export(wid: str):
         with store.connect(False) as db:

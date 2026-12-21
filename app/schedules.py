@@ -149,3 +149,36 @@ def due(db, config, when):
         finally:
             db.execute("RELEASE trigger_run")
     return len(rows)
+
+
+def calendar_export(ctx):
+    """An on-demand UTF-8 iCalendar snapshot. No secret links or subscriptions."""
+    def clean(value):
+        return value.replace("\\", "\\\\").replace("\n", "\\n").replace("\r", "") \
+                    .replace(",", "\\,").replace(";", "\\;")
+
+    def stamp(ms):
+        return datetime.fromtimestamp(ms / 1000, UTC).strftime("%Y%m%dT%H%M%SZ")
+
+    def fold(line):
+        parts = [""]
+        for char in line:
+            if len((parts[-1] + char).encode()) > 75:
+                parts.append(" ")
+            parts[-1] += char
+        return "\r\n".join(parts)
+
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Agently Local//Schedules//EN"]
+    current = now()
+    until = current + 60 * 86400000
+    for schedule in ctx.all("schedule"):
+        if not schedule["enabled"]:
+            continue
+        when = schedule["next"]
+        while when and when < until and len(lines) < 200000:
+            lines.extend(["BEGIN:VEVENT", f"UID:{schedule['id']}-{when}@local.invalid",
+                          "DTSTAMP:" + stamp(current), "DTSTART:" + stamp(when),
+                          "SUMMARY:" + clean(schedule["name"]), "END:VEVENT"])
+            when = upcoming(schedule, when)
+    lines.append("END:VCALENDAR")
+    return ("\r\n".join(map(fold, lines)) + "\r\n").encode()

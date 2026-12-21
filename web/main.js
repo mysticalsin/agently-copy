@@ -1,10 +1,11 @@
+import {canvasPage} from './canvas.js'
 import './editor.js'
 import {dock} from "./dock.js"
 import {s,start} from './state.js'
 import {shell,welcome} from './shell.js'
 import {chatPage} from './agents.js'
 
-const pages={agents:chatPage, rooms:chatPage}
+const pages={canvas:canvasPage,agents:chatPage, rooms:chatPage}
 function render() {
   if(!s.ws || s.busy) return welcome()
   return shell((pages[s.page] || chatPage)(),dock())
