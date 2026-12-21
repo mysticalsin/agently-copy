@@ -2,6 +2,9 @@ import {s,get,mine,action} from './state.js'
 import {$,$$,on,h,dialog,footer,rev,disabled,button} from './ui.js'
 import {icon} from './icons.js'
 
+// Keep the provider in the stored value, but put the distinguishing model name first.
+const display=name=>name.startsWith('Ollama · ')?name.slice('Ollama · '.length)+' · Ollama':name
+
 // Configured choices do not imply a live connection. Availability is checked
 // separately in Plans and keys, with no prompt or chat history sent.
 on('model',key=>{
@@ -14,7 +17,7 @@ on('model',key=>{
   let value=obj.model,expanded=false
   const currentAvailable=!value || choices.includes(value)
   const detail=thread?'A chat selection takes priority over the agent’s default. Applies from the next run.':
-    'Choose a local runner. A chat’s own pick still wins. Applies from its next run.'
+    'Choose a model on this computer. A chat’s own pick still wins. Applies from its next run.'
   const form=dialog(title,`<p class="dialog-hint">${detail}</p>
     ${can?'':'<p class="dialog-hint">Only the owner can change this selection.</p>'}
     ${currentAvailable?'':`<p role="status" class="form-error">${h(value)} is no longer configured on this server. Select another model.</p>`}
@@ -28,16 +31,18 @@ on('model',key=>{
   const area=$('.models',form), input=$('input',form), status=$('.sr[role=status]',form)
   const update=()=>{
     const query=input.value.trim().toLowerCase()
-    const matches=choices.filter(item=>item.toLowerCase().includes(query))
+    const matches=choices.filter(item=>item.toLowerCase().includes(query)||display(item).toLowerCase().includes(query))
     const rows=expanded || query ? matches : matches.slice(0,3)
-    const choice=(key,label)=>`<button type="button" data-model="${h(key)}" aria-pressed="${value===key}" class="menu-item" ${disabled(!can)}><span>${h(label)}</span>${value===key?icon('Check',14):''}</button>`
+    // A selection made through search must still be visible after clearing it.
+    if(!expanded&&!query&&matches.includes(value)&&!rows.includes(value))rows[rows.length-1]=value
+    const choice=(key,label)=>`<button type="button" data-model="${h(key)}" aria-pressed="${value===key}" class="menu-item" ${disabled(!can)}><span class="clip" title="${h(label)}">${h(label)}</span>${value===key?icon('Check',14):''}</button>`
     const canExpand=!query && matches.length>3
     area.innerHTML=`<div class="line"><span>${icon('SquareTerminal',13)} On this computer</span><span>${choices.length} configured</span></div>
       ${thread&&!query?choice('','Agent default'):''}
-      ${rows.map(name=>choice(name,name)).join('') || '<p class="no-model">No matching models</p>'}
+      ${rows.map(name=>choice(name,display(name))).join('') || '<p class="no-model">No matching models</p>'}
       ${canExpand?`<button type="button" class="quiet" data-expand aria-expanded="${expanded}">${expanded?'Show fewer':'Show all '+matches.length} ${icon(expanded?'ChevronUp':'ChevronDown',12)}</button>`:''}
       ${choices.length===1 || !currentAvailable?button('Plans and keys','go','settings/plans','quiet'):''}`
-    status.textContent=query?matches.length+' models match':rows.length+' of '+choices.length+' models shown'
+    status.textContent=query?(matches.length===1?'1 model matches':matches.length+' models match'):rows.length+' of '+choices.length+' models shown'
     $('[type=submit]',form).disabled=!can || value===obj.model
   }
   area.onclick=e=>{

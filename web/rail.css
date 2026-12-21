@@ -83,10 +83,16 @@
 .model-picker .form-end {margin:24px -24px 0;border-top:1px solid var(--line);padding:16px 24px 0;justify-content:space-between}
 .model-picker .form-end button {padding-inline:12px}
 .model-picker .models {max-height:min(520px,52vh);overflow:auto;padding:0 4px}
-.model-picker .search-field {height:32px;margin:23px 4px 0}
+.model-picker .search-field {height:32px;margin:23px 4px 0;border-radius:7px;border-color:var(--line)}
+.model-picker .search-field:focus-within {border-color:var(--border)}
+.model-picker .search-field input {height:30px;font-size:.93rem}
+.model-picker .models .menu-item>span {flex-basis:0}
+.model-picker .models .menu-item:focus-visible {box-shadow:inset 0 0 0 1px var(--border)}
+.model-picker .models .menu-item:hover,.model-picker .models .menu-item:focus-visible {background:var(--hover);color:var(--text)}
 .model-picker .models .menu-item,.model-picker .models .quiet {padding:5px 8px 5px 28px}
-.model-picker .models .menu-item {min-height:32px;color:var(--soft);font-size:1rem}
-.model-picker .models .quiet {min-height:24px;font-size:.86rem;gap:4px}
+.model-picker .models .menu-item {min-height:32px;color:var(--soft);font-size:1rem;padding-block:6px 4px}
+.model-picker .dialog-title h2,.model-picker .dialog-hint {position:relative;bottom:1px}
+.model-picker .models .quiet {min-height:24px;font-size:.86rem;gap:4px;color:var(--quiet)}
 .model-picker .models .line {min-height:32px;padding:0 4px;font-size:.86rem;gap:5px}
 .model-picker .models .line span {display:inline-flex;align-items:center;gap:8px}
 .model-picker .no-model {padding:6px 28px;color:var(--muted);font-size:.93rem}

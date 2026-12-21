@@ -117,9 +117,11 @@ class Studio:
     def esc(self):
         self.p.keyboard.press("Escape")
 
-    def shot(self, key, note, hover=None, clip=None):
+    def shot(self, key, note, hover=None, clip=None, *, point_at=None):
         p = self.p
-        if hover:
+        if point_at is not None:
+            point_at.hover()
+        elif hover:
             p.locator(hover).first.hover()
             p.wait_for_selector("#tip:visible")
         else:
@@ -945,7 +947,8 @@ class Studio:
                     self.shot(code + "-model", name + " · synthetic configured names, no provider contact")
                     if code == "A":
                         self.click("Show all 14", "dialog")
-                        self.shot("A-expanded", name + " · expanded model list with synthetic names")
+                        self.shot("A-expanded", name + " · expanded model list with synthetic names",
+                                  point_at=p.locator("#model-choices [data-model]").nth(8))
                     self.click("Cancel", "dialog")
                 else:
                     if setting == "Permission":
@@ -1672,8 +1675,10 @@ def main():
         with ExitStack() as stack:
             # Synthetic names exercise the list and filter without touching a
             # model server. No jobs or availability checks run in this scene.
-            names = ("sample-brief", "cedar-a", "cedar-b", "cedar-c", "cedar-d",
-                     *(f"sample-local-{i}" for i in range(1, 9)))
+            names = ("sample-brief-1.2", "sample-report-draft:4k", "sample-meeting-summary:12k",
+                     "sample-newsletter-collection:8k", "sample-short-stories:18k", "sample-quick-notes",
+                     "sample-calendar-events", "sample-light-edit", "sample-forecast",
+                     "sample-cedar:16k", "sample-cedar:4k", "sample-cedar:8k", "sample-review/cedar:32k")
             website = site(stack) if method in ("web_sources", "agent_browser") else None
             if website:
                 guide(website)

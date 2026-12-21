@@ -14,7 +14,7 @@ The table pairs 84 native frames across all eleven user recordings with screensh
 
 - Matching the 64, 70 and 90 point rows and section gaps moved T-agent-dock from 8.114 to 6.230 and T-devices from 8.897 to 8.706. T-privacy moved from 9.895 to 7.883 after accounting for used browsers and section alignment. The local host cannot reproduce Mac permissions or sign-ins. N-empty changed from 8.241 to 4.615 with adjusted placement and wrapping.
 
-- Matching Marketplace card heights and spacing reduced regional error from 14.892 to 7.914 for M-browse and from 12.045 to 6.487 for M-specialists. N-card moved from 9.181 to 5.890, N-sign-in from 9.534 to 6.026 and A-model from 9.227 to 7.067. Labels, symbols, sign-in availability and model choices still differ.
+- Matching Marketplace card heights and spacing reduced regional error from 14.892 to 7.914 for M-browse and from 12.045 to 6.487 for M-specialists. N-card moved from 9.181 to 5.890, N-sign-in from 9.534 to 6.026 and A-model from 9.227 to 6.955. The expanded view uses 14 simulated configuration names, a hover on row nine and 32 point rows. The expanded and searched regions still have high errors (11.213 and 9.263) and the search background has a different conversation. Labels, symbols, sign-in availability and model choices still differ.
 - Correcting the sheet header, label wrapping, scroll gutter and account rows reduced P-opencode from 12.474 to 8.984, P-chatgpt from 9.618 to 7.217 and P-key from 9.901 to 8.651. The free model description and Ollama row now occupy 130 and 71 points. The signed-out screen does not establish how a successful connection works. No credentials were created or submitted.
 - Eight loading samples in R and A cover pending panels. The test harness holds a real API read open. The measurements only address the captured phase. Focus, animated opacity and time to usable content are separate checks.
 - X captures two exchanges and a conditional follow-up. Matching the day separator gap and keeping the stop target clear of the text line moved V-closed from 4.872 to 4.267. In X, replacing the single plan with two different synthetic requests gives the observed three- and four-line user bubbles. The last line of the conditional reply begins at y = 877 (reference 878). X-thinking window MAE moved from 7.702 to 7.370 while its regional MAE increased from 11.213 to 11.548. The responses, explicit Review file action, provider and times differ. There is no reference outcome for approval, denial or persistence. F, W and the U outcomes are excluded from this table because there are no matching native recording frames.
@@ -80,14 +80,14 @@ python3 -m tools.frames --renders "$OUTPUT" --private-output "$OVERLAYS" \
 | <a name="p-grok"></a>[P-grok](examples/P-grok.png) | 16.46 | (1268, 45, 1718, 1105) | 3.937 | 5.255 | 3.64% | 1.96% |
 | <a name="a-overview"></a>[A-overview](examples/A-overview.png) | 10.82 | (1275, 40, 1656, 1054) | 4.359 | 3.332 | 2.85% | 1.89% |
 | <a name="a-runs-on"></a>[A-runs-on](examples/A-runs-on.png) | 11.75 | (1275, 40, 1656, 1054) | 4.121 | 2.189 | 2.12% | 1.31% |
-| <a name="a-model"></a>[A-model](examples/A-model.png) | 14.15 | (672, 150, 1058, 935) | 3.461 | 7.067 | 6.05% | 3.33% |
-| <a name="a-expanded"></a>[A-expanded](examples/A-expanded.png) | 14.90 | (672, 150, 1058, 935) | 4.114 | 11.122 | 8.29% | 5.76% |
-| <a name="a-thinking"></a>[A-thinking](examples/A-thinking.png) | 16.98 | (1275, 40, 1656, 1054) | 3.943 | 1.323 | 1.15% | 0.75% |
-| <a name="a-permission"></a>[A-permission](examples/A-permission.png) | 19.85 | (1275, 40, 1656, 1054) | 4.295 | 3.028 | 3.55% | 1.23% |
+| <a name="a-model"></a>[A-model](examples/A-model.png) | 14.15 | (672, 150, 1058, 935) | 3.443 | 6.955 | 6.02% | 3.25% |
+| <a name="a-expanded"></a>[A-expanded](examples/A-expanded.png) | 14.90 | (672, 150, 1058, 935) | 4.128 | 11.213 | 8.70% | 6.01% |
+| <a name="a-thinking"></a>[A-thinking](examples/A-thinking.png) | 16.98 | (1275, 40, 1656, 1054) | 3.942 | 1.323 | 1.15% | 0.75% |
+| <a name="a-permission"></a>[A-permission](examples/A-permission.png) | 19.85 | (1275, 40, 1656, 1054) | 4.294 | 3.028 | 3.55% | 1.23% |
 | <a name="l-usage"></a>[L-usage](examples/L-usage.png) | 3.20 | (1275, 73, 1656, 1087) | 7.539 | 1.624 | 1.54% | 0.99% |
 | <a name="l-overview"></a>[L-overview](examples/L-overview.png) | 7.35 | (1275, 73, 1656, 1087) | 7.896 | 3.395 | 2.92% | 1.92% |
 | <a name="l-runs-on"></a>[L-runs-on](examples/L-runs-on.png) | 8.15 | (1275, 73, 1656, 1087) | 7.655 | 2.232 | 2.17% | 1.33% |
-| <a name="l-model"></a>[L-model](examples/L-model.png) | 12.72 | (672, 150, 1058, 935) | 4.649 | 9.028 | 8.15% | 4.42% |
+| <a name="l-model"></a>[L-model](examples/L-model.png) | 12.72 | (672, 150, 1058, 935) | 4.686 | 9.263 | 8.39% | 4.59% |
 | <a name="l-thinking"></a>[L-thinking](examples/L-thinking.png) | 14.70 | (1275, 73, 1656, 1087) | 7.489 | 1.366 | 1.20% | 0.77% |
 | <a name="l-permission"></a>[L-permission](examples/L-permission.png) | 17.20 | (1275, 73, 1656, 1087) | 7.826 | 3.049 | 3.56% | 1.23% |
 | <a name="r-computer-loading"></a>[R-computer-loading](examples/R-computer-loading.png) | 2.08 | (1275, 40, 1656, 1054) | 3.766 | 0.452 | 0.12% | 0.10% |
