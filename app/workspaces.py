@@ -105,6 +105,9 @@ class Role(Person):
 @action("people.role", Role)
 def change_role(ctx, p):
     require(ctx.role == "owner" and ctx.actor != p.address and ctx.member(p.address))
+    if p.role == "member":
+        from .updates import cancel_audits
+        cancel_audits(ctx, p.address)
     if p.role == "owner":
         ctx.db.execute("UPDATE members SET role='admin' WHERE workspace=? AND address=?", (ctx.wid, ctx.actor))
     ctx.db.execute("UPDATE members SET role=? WHERE workspace=? AND address=?", (p.role, ctx.wid, p.address))
@@ -136,6 +139,8 @@ def remove_member(ctx, p):
     require(row and row["role"] != "owner" and
             (ctx.role == "owner" or (ctx.admin and row["role"] == "member")))
     from .jobs import interrupt
+    from .updates import cancel_audits
+    cancel_audits(ctx, p.address)
     # Remove room access and pending decisions before removing membership. Also
     # covers rooms and private jobs the removing administrator cannot normally see.
     departing = Context(ctx.db, ctx.wid, p.address)
@@ -146,6 +151,9 @@ def remove_member(ctx, p):
             if obj["kind"] == "import" and obj["status"] in ("queued", "paused", "failed"):
                 from .imports import control, Control
                 control(departing, Control(id=obj["id"], operation="cancel"))
+            if obj["kind"] == "source" and obj.get("webDue"):
+                obj.update(cadence="By hand", webDue=0)
+                departing.save(obj)
             if obj["kind"] == "schedule":
                 obj["enabled"] = False
                 departing.save(obj)

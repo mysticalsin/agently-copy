@@ -57,8 +57,8 @@ function siteForm(){
   return `${field('url','Website URL','','type="url" maxlength="2048" placeholder="https://example.com"')}
     <div class="line"><span>What to read</span><div class="segment" role="group" aria-label="What to read">
     <button type="button" class="active" aria-pressed="true" disabled>Just this page</button><button type="button" disabled>The whole site</button></div></div>
-    <label class="line">Keep it up to date<select name="cadence" disabled><option>By hand</option></select></label>
-    <small class="source-availability">${s.session.capabilities.sites.length?'Only one enabled public page can be imported at a time.':'Website access is off. Enable a public site on the local server before importing.'}</small>`
+    <label class="line">Keep it up to date<select name="cadence" ${s.session.capabilities.sites.length?'':'disabled'}>${choices(['By hand','Daily','Weekly'])}</select></label>
+    <small class="source-availability">${s.session.capabilities.sites.length?'Reads one enabled public page without sign-in. Updates wait for review.':'Website access is off. Enable a public site on the local server before importing.'}</small>`
 }
 function account(){
   dialog('Add account',`${field('title','Company','','required maxlength="180" autofocus')}
@@ -120,7 +120,7 @@ on('brain-new',key=>{
         if(!name) navigate('brain/'+opts.area.toLowerCase())
         toast('Memory added')
       }else if(tab==='Webpage'){
-        await api(path()+'/webpage',{...opts,sourceType:'Webpage',url:vals.url})
+        await api(path()+'/webpage',{...opts,sourceType:'Webpage',url:vals.url,cadence:vals.cadence||'By hand'})
         if(s.ws?.id===wid){await refresh();navigate('brain/review')}
       }else{
         const list=pending[tab]

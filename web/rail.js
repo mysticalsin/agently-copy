@@ -1,3 +1,4 @@
+import {browser} from './reader.js'
 import {skillRail} from './skills.js'
 import {s,all,get,mine,agents,current,action,refresh,mainThread,draft,draw,preference,afterDraw,navigate,path} from './state.js'
 import {api} from './api.js'
@@ -21,7 +22,7 @@ export function rail(target,thread) {
   const key=s.rail==='Browser'?'browserWidth':'panelWidth'
   const body=s.rail?`<aside class="panel ${s.rail==='Browser'?'browser-panel':''}" aria-label="${s.rail}" style="--width:${s.ws.member[key]}px">
     <div class="resize-panel" data-resize="${key}" tabindex="0" role="separator" aria-label="Resize panel" aria-orientation="vertical" aria-valuemin="280" aria-valuemax="1200" aria-valuenow="${s.ws.member[key]}"></div>
-    <div class="panel-heading"><h3>${s.rail}</h3>${ib('X','Close panel','panel','')}</div>
+    <div class="panel-heading">${s.rail==='Browser'?button(icon('ChevronLeft',14)+'Back to chat'+(all('job').some(j=>j.thread===thread.id && j.status==='waiting')?' ('+all('job').filter(j=>j.thread===thread.id && j.status==='waiting').length+')':''),'panel','','back-chat quiet'):''}<h3>${s.rail}</h3>${ib('X','Close panel','panel','')}</div>
     <div class="panel-body ${performance.now()-changed<150?'entering':''}" data-scroll="panel-${s.rail}-${s.pane||''}">${panelBody(target,thread,a)}</div></aside>`:''
   return body+`<nav class="tool-rail" aria-label="Agent tools">
     ${button(face(a,18),'panel','Agent','tool'+selected(s.rail==='Agent'),`data-tip="Agent" aria-label="Agent" aria-pressed="${s.rail==='Agent'}"`)}
@@ -299,54 +300,6 @@ on('model',key=>{
   input.oninput=display
   display()
 })
-function sessionKey(a){return 'browser-'+s.ws.id+'-'+a.id}
-function browserState(a) {
-  const key=sessionKey(a)
-  return s.filters[key] ||= {url:'',entries:[],index:-1,busy:false}
-}
-function browser(a) {
-  const state=browserState(a)
-  const page=state.entries[state.index]
-  return `<div class="browser">
-    <form class="address" data-agent="${a.id}">
-      ${ib('ChevronLeft','Back','browser-back',a.id,'',16,disabled(state.index<=0))}
-      ${ib('ChevronRight','Forward','browser-forward',a.id,'',16,disabled(state.index+1>=state.entries.length))}
-      ${ib('RotateCw','Refresh','browser-refresh',a.id,'',16)}
-      <label>${icon('Lock',14)}<input name="url" aria-label="Website address" data-focus="url-${a.id}" placeholder="Enter a website address" autocomplete="off" value="${h(state.url)}"></label>
-    </form>
-    ${state.busy?'<div class="load">Loading webpage…</div>':page?`<div class="web-reader" data-scroll="page-${state.index}"><strong>Read-only text</strong><p>${h(page.text)}</p></div>`:
-      `<div class="browser-empty">${icon('Globe',28,2)}<strong>${h(a.name)}’s browser</strong>
-        <p>Read public pages enabled on this computer. Each agent keeps a separate history in this window.</p>
-        <p class="muted">Website sign-ins require an isolated native browser.</p></div>`}
-    ${state.error?`<div class="form-error" role="alert">${h(state.error)}</div>`:''}
-    <div class="browser-foot"><small>On this computer</small>${button('Clear browser data','browser-clear',a.id,'quiet')}</div>
-  </div>`
-}
-async function readPage(a,url,replace=false) {
-  const b=browserState(a)
-  if(!url.trim()) return $('.address input')?.focus()
-  b.busy=true
-  b.error=''
-  b.url=url
-  draw()
-  try {
-    const data=await api(path()+'/read-page',{agent:a.id,url})
-    if(!replace) {b.index++;b.entries.length=b.index}
-    b.entries[b.index]=data
-  } catch(error){ b.error=error.message }
-  finally {b.busy=false;draw()}
-}
-document.addEventListener('input',e=>{
-  const form=e.target.closest('.address')
-  if(form) browserState(get(form.dataset.agent)).url=e.target.value
-})
-document.addEventListener('submit',guard(e=>{
-  if(e.target.matches('.address')) return readPage(get(e.target.dataset.agent),fields(e.target).url)
-}))
-on('browser-back',id=>{const b=browserState(get(id));b.url=b.entries[--b.index].url;draw()})
-on('browser-forward',id=>{const b=browserState(get(id));b.url=b.entries[++b.index].url;draw()})
-on('browser-refresh',id=>{const b=browserState(get(id));return readPage(get(id),b.url,b.index>=0)})
-on('browser-clear',id=>confirmAction('Clear browser data?','This removes this agent’s page history from this window.','Clear',()=>{delete s.filters[sessionKey(get(id))];draw()}))
 function resize(el,value,save=false) {
   const name=el.dataset.resize
   const n=clamp(value, +el.ariaValueMin || Number(el.getAttribute('aria-valuemin')), +el.ariaValueMax || Number(el.getAttribute('aria-valuemax')))

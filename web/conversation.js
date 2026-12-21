@@ -1,3 +1,4 @@
+import {chatLink} from './reader.js'
 import {signalDraft} from './companion.js'
 import {workCards} from './workflows.js'
 import {proposalCard,setupCard} from './teams.js'
@@ -18,7 +19,20 @@ function dayLabel(stamp) {
   return date(stamp)===date(Date.now())?'Today':date(stamp)===date(yesterday)?'Yesterday':date(stamp,{month:'long',day:'numeric',year:'numeric'})
 }
 function inline(text) {
-  return h(text).replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>').replace(/\x60([^\x60\n]+)\x60/g,'<code>$1</code>')
+  // Escape prose and markup separately. URLs in code spans stay inert.
+  const tokens=/\x60([^\x60\n]+)\x60|\*\*([^*\n]+)\*\*|https?:\/\/[^\s<>"\x60]+/gi
+  let html='',start=0
+  for(const m of text.matchAll(tokens)){
+    html+=h(text.slice(start,m.index))
+    if(m[1])html+='<code>'+h(m[1])+'</code>'
+    else if(m[2])html+='<strong>'+h(m[2])+'</strong>'
+    else{
+      const url=m[0].replace(/[.,?!;:)\]]+$/,'')
+      html+=chatLink(url)+h(m[0].slice(url.length))
+    }
+    start=m.index+m[0].length
+  }
+  return html+h(text.slice(start))
 }
 export function prose(text) {
   const groups=[]
@@ -265,7 +279,7 @@ document.addEventListener('submit',guard(async e=>{
 on('steps',id=>{expanded.set(id,!(expanded.get(id)??s.ws.personal.steps));draw()})
 on('receipt',id=>{
   const j=get(id)
-  dialog('Run receipt',`<div class="stack receipt"><div class="line"><span class="flex">${face(get(j.agent),28)}${h(j.agentName)}</span><span class="pill">${j.status}</span></div>
+  dialog('Run receipt',`<div class="stack receipt" data-job="${j.id}"><div class="line"><span class="flex">${face(get(j.agent),28)}${h(j.agentName)}</span><span class="pill">${j.status}</span></div>
     <p>${h(j.prompt)}</p><small>${date(j.created)} · ${clock(j.created)} · ${h(j.model)} · ${h(j.location)} · ${h(j.permission)}</small>
     ${j.answer?`<p>Answer · ${h(j.answer)}</p>`:''}
     ${j.steps.map(st=>`<div class="flex"><small>${clock(st.at)}</small> ${h(st.tool)} ${h(st.text)}</div>`).join('')}

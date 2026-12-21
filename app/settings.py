@@ -140,6 +140,9 @@ def update(ctx, p):
             import re
             valid(re.fullmatch(r"data:image/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+", opts.logo),
                   "Choose a PNG, JPEG or WebP logo.")
+        if opts.website != old.get("website"):
+            from .updates import cancel_audits
+            cancel_audits(ctx)
         if opts.website:
             from .web import validate_address
             validate_address(opts.website)

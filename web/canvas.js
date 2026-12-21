@@ -1,5 +1,5 @@
-import {s,action,all,runs,get,agents,lead,mine,draw,preference,refresh,path,active} from './state.js'
-import {api} from './api.js'
+import {s,action,all,runs,get,agents,lead,mine,draw,preference,active} from './state.js'
+import {health} from './websites.js'
 import {scheduleState,when} from './schedules.js'
 import {working,frame} from './shell.js'
 import {face,icon} from './icons.js'
@@ -40,12 +40,8 @@ function jobWidget(name,list,glyph,label,body) {
 }
 function site(){
   const site=s.ws.workspace.website
-  const audit=all('audit').filter(a=>a.url===site).at(-1)
   if(!site) return title('Site health')+button(empty('Activity','No website yet','Check your company website for response time, accessibility signals and the basics search engines look for.'),'site-url','','empty-target')
-  return title('Site health',s.ws.admin?button('Check now','audit','','quiet'):'')+
-    `<div class="tickets health">${button(h(site),'site-url','','link')}
-     ${audit?`<small>${when(audit.checked)} · ${audit.duration} ms · Initial response</small>
-     <div class="flex wrap">${Object.entries(audit.checks).map(([k,v])=>`<span class="pill ${v?'good':''}">${icon(v?'Check':'Minus',12)}${h(k)}</span>`).join('')}</div>`:'<p class="muted">Manual check available for enabled sites.</p>'}</div>`
+  return health(title)
 }
 function today(){
   const hour=new Date()
@@ -185,17 +181,6 @@ document.addEventListener('drop',e=>{
     e.preventDefault()
     guard(move)(+from,+w.dataset.index)
   }
-})
-on('site-url',()=>{
-  if(!s.ws.admin) return toast('A workspace administrator can configure this website.')
-  dialog('Company website',field('website','Website',s.ws.workspace.website,'type="url" placeholder="https://example.org"')+
-    '<p class="dialog-hint">The local check measures response time and basic HTML signals. Only explicitly enabled origins are available.</p>'+footer(),{submit:data=>preference('workspace',data)})
-})
-on('audit',async (_,el)=>{
-  el.disabled=true
-  el.textContent='Checking…'
-  try{await api(path()+'/audit',{});await refresh()}
-  finally{el.disabled=false;el.textContent='Check now'}
 })
 setInterval(()=>{
   if(s.page==='canvas' && s.ws && !editing() && !$('#dialog[open]'))draw()

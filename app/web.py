@@ -2,7 +2,10 @@
 
 from html.parser import HTMLParser
 from time import monotonic
-from urllib.parse import urlsplit
+from typing import Literal
+from urllib.parse import urljoin, urlsplit
+
+from fastapi import HTTPException
 
 import httpx
 
@@ -10,13 +13,27 @@ from .brain import Add, add
 from .extract import web_text, TEXT_LIMIT
 from .store import valid, require, now
 
+DAY = 86_400_000
+INTERVAL = {"By hand": 0, "Daily": DAY, "Weekly": DAY * 7}
+Cadence = Literal["By hand", "Daily", "Weekly"]
+
+
+class ImportPage(Add):
+    cadence: Cadence = "By hand"
+
+
+def next_check(cadence, stamp):
+    return stamp + INTERVAL[cadence] if INTERVAL[cadence] else 0
+
 
 def validate_address(address):
     try:
         parsed = urlsplit(address)
-        valid(parsed.scheme in ("http", "https") and parsed.hostname and not parsed.username
-              and not parsed.password and not parsed.fragment and not parsed.query
-              and not any(c.isspace() or c == chr(92) for c in address), "Use a public webpage URL without credentials or parameters.")
+        valid(parsed.scheme in ("http", "https") and parsed.hostname and parsed.username is None
+              and parsed.password is None and not parsed.fragment and not parsed.query
+              and not any(c.isspace() or ord(c) < 32 or c == chr(92) for c in address)
+              and (parsed.port is None or 0 < parsed.port < 65536),
+              "Use a public webpage URL without credentials or parameters.")
         origin = f"{parsed.scheme}://{parsed.netloc.lower()}"
         valid(parsed.scheme == "https" or parsed.hostname in ("localhost", "127.0.0.1"),
               "Use HTTPS for public websites.")
@@ -26,17 +43,34 @@ def validate_address(address):
 
 
 class Signals(HTMLParser):
-    def __init__(self):
+    def __init__(self, address):
         super().__init__()
+        self.address = address
+        self.origin = validate_address(address)
+        self.links = []
+        self.title = []
+        self.heading = []
+        self.tag = ""
+        self.skip = 0
         self.checks = {"Title": False, "Description": False, "Heading": False,
                        "Language": False, "Image alternatives": True, "Viewport": False}
 
     def handle_starttag(self, tag, attributes):
+        if tag in ("script", "style", "noscript", "template"):
+            self.skip += 1
+        if self.skip:
+            return
         attrs = dict(attributes)
-        if tag == "title":
-            self.checks["Title"] = True
-        if tag == "h1":
-            self.checks["Heading"] = True
+        if tag in ("title", "h1"):
+            self.tag = tag
+        if tag == "a" and attrs.get("href") and len(self.links) < 64:
+            try:
+                link = urljoin(self.address, attrs["href"]).split("#")[0]
+                if (link != self.address and link not in self.links and len(link) <= 2048
+                        and validate_address(link) == self.origin):
+                    self.links.append(link)
+            except (HTTPException, ValueError):
+                pass
         if tag == "meta" and attrs.get("name") in ("description", "viewport") and attrs.get("content"):
             self.checks[attrs["name"].capitalize()] = True
         if tag == "html" and attrs.get("lang"):
@@ -45,12 +79,29 @@ class Signals(HTMLParser):
             self.checks["Image alternatives"] = False
 
 
+    def handle_endtag(self, tag):
+        if tag in ("script", "style", "noscript", "template") and self.skip:
+            self.skip -= 1
+        if tag == self.tag:
+            self.tag = ""
+
+    def handle_data(self, data):
+        if self.skip or not data.strip():
+            return
+        if self.tag == "title":
+            self.title.append(data.strip())
+            self.checks["Title"] = True
+        if self.tag == "h1":
+            self.heading.append(data.strip())
+            self.checks["Heading"] = True
+
+
 def fetch(config, address):
     origin = validate_address(address)
     require(origin in config["sites"], "This website isn’t enabled on the local server.")
-    original = httpx.URL(address)
-    valid(str(original.copy_with(path="/", query=None)).rstrip("/") == origin, "Use a canonical origin.")
     try:
+        original = httpx.URL(address)
+        valid(str(original.copy_with(path="/", query=None)).rstrip("/") == origin, "Use a canonical origin.")
         started = monotonic()
         with httpx.Client(trust_env=False, timeout=8, follow_redirects=False) as client:
             with client.stream("GET", address, headers={"Accept": "text/html,text/plain"}) as page:
@@ -62,22 +113,38 @@ def fetch(config, address):
                     data.extend(chunk)
                     valid(len(data) <= 2_000_000, "Choose a page under 2 MB.")
         markup = data.decode("utf-8", errors="replace")
-        parser = Signals()
-        parser.feed(markup)
+        parser = Signals(address)
+        if mime == "text/html":
+            parser.feed(markup)
+            parser.close()
+        content = web_text(markup) if mime == "text/html" else markup
+        title = " ".join(parser.title or parser.heading)[:180]
         return dict(url=address, duration=round(1000 * (monotonic() - started)), checks=parser.checks,
-                    text=(web_text(markup) if mime == "text/html" else markup)[:TEXT_LIMIT])
-    except httpx.HTTPError:
+                    length=len(data), title=title, links=parser.links, truncated=len(content) > TEXT_LIMIT,
+                    text=content[:TEXT_LIMIT])
+    except (httpx.HTTPError, ValueError, httpx.InvalidURL):
         valid(False, "The site could not be reached.")
 
 
-def save_audit(ctx, result):
+def save_audit(ctx, result, *, automatic=False, stamp=None):
     require(ctx.admin)
     valid(ctx.options.get("website") == result["url"], "The website changed. Run the check again.")
     return ctx.create("audit", dict(url=result["url"], duration=result["duration"],
-                                    checks=result["checks"], checked=now()), "workspace")
+                                    checks=result["checks"], checked=stamp or now(), automatic=automatic,
+                                    length=result["length"], title=result["title"]), "workspace")
 
 
 def webpage(ctx, p, result):
     valid(p.sourceType == "Webpage" and not p.artifact, "Choose a webpage.")
-    data = p.model_copy(update=dict(text=result["text"], title=p.title or p.url[:180]))
-    return add(ctx, data, address=p.url)
+    data = p.model_copy(update=dict(text=result["text"], title=p.title or result["title"] or p.url[:180]))
+    item = add(ctx, data, address=p.url)
+    source = ctx.get(item["source"], "source", own=True)
+    stamp = now()
+    source.update(checked=stamp, cadence=p.cadence, webDue=next_check(p.cadence, stamp),
+                  notice=truncation_notice(result), webError="")
+    ctx.save(source)
+    return item
+
+
+def truncation_notice(result):
+    return "Page text limited to 250,000 characters." if result["truncated"] else ""

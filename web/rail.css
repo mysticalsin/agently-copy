@@ -97,3 +97,24 @@
 @media(max-width:1100px){.panel{position:absolute;top:0;right:63px;bottom:0;width:min(var(--width),calc(100% - 63px));z-index:4;box-shadow:-16px 0 24px #0002}.tool-rail{background:var(--base)}}
 @media(max-width:850px){.tool-rail,.panel+.tool-rail{width:46px}.panel{right:45px;width:min(var(--width),calc(100% - 45px))}.tool.active:before{left:-7px}}
 @media(max-height:655px){.tool-rail{gap:1px}.tool {height:30px;min-height:30px}.tool-rail hr{margin:5px 0!important}}
+
+.back-chat {display:none}
+.reader-links {margin-top:20px;padding-top:12px;border-top:1px solid var(--line)}
+.reader-links button,.chat-link {display:inline;text-align:left;overflow-wrap:anywhere;white-space:normal;padding:0;font-size:inherit;color:var(--accent);text-decoration:underline;text-underline-offset:2px}
+@media(max-width:1100px){
+  .browser-panel .back-chat {display:flex}
+  .panes:has(+.browser-panel) {visibility:hidden}
+  .browser-panel .resize-panel {display:none}
+  .browser-panel .panel-heading {padding-inline:10px}
+  .panel.browser-panel {width:calc(100% - 63px)}
+  .panel.browser-panel .panel-heading h3 {font-size:.94rem}
+}
+@media(max-width:850px) {
+  .panel.browser-panel {width:calc(100% - 45px)}
+  .address {padding-inline:6px;gap:3px}
+  .address .ib {flex-shrink:0;width:24px}
+  .browser-empty {padding:12px}
+}
+@media(max-width:690px) {
+  .work-area:has(.browser-panel) .chat-list {display:none}
+}

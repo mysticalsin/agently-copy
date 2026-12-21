@@ -44,7 +44,7 @@ export function sources(){
     ${line('Building2','Company profile','Your company, its team and the people around it','go','brain/sources/company')}
     ${line('Files','All documents',known().length+' things saved across every area','go','brain/sources/docs')}
     ${line('FileText','Your notes','Notes you and your agents write','go','brain/sources/notes')}
-    ${items.filter(i=>i.type==='Webpage').map(src=>line('Globe',src.title,src.url,'source',src.id,'<small>By hand</small>')).join('')}
+    ${items.filter(i=>i.type==='Webpage').map(src=>line('Globe',src.title,src.url,'source',src.id,`<small>${h(src.cadence||'By hand')}</small>`)).join('')}
     ${button(icon('Plus',14)+'Add a source','source-picker','','quiet')}</div>`
 }
 

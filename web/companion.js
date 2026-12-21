@@ -69,6 +69,14 @@ async function detach(id) {
       connect(fn){if(valid())peerChanged=fn},
       changed(thread){if(valid())changed(thread)},
       close(){if(valid())win.close()},
+      browse:guard(async(agent,url)=>{
+        if(!valid())return
+        window.focus()
+        await refresh()
+        if(!valid())return
+        win.close()
+        await fire('read-link',{agent,url})
+      }),
       open:guard(async route=>{
         if(!valid())return
         window.focus()

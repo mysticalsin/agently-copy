@@ -129,6 +129,8 @@ class Switch(Edit):
 def enable(ctx, p):
     src = ctx.get(p.id, "source", own=True, version=p.version)
     src["enabled"] = p.enabled
+    if not p.enabled and src["type"] == "Webpage":
+        src.update(cadence="By hand", webDue=0)
     return ctx.save(src, history=True)
 
 

@@ -1,4 +1,5 @@
 import {s,get,mine,action,all,who,afterDraw} from './state.js'
+import {refreshControls} from './websites.js'
 import {icon,face} from './icons.js'
 import {$,h,button,ib,on,fire,dialog,dismiss,field,area,rev,date,clock,select,footer,confirmAction,disabled,toast,choices} from './ui.js'
 import {known,pending,knowledgeLine,mayReview,sourceIcons,areas,summary,line} from './brain-data.js'
@@ -101,6 +102,7 @@ on('source',key=>readRecord(key,src=>{
     <div class="line"><span class="pill">${icon(sourceIcons[src.type],14)}${h(src.type)}</span><small>${src.enabled?'Enabled':'Disabled'}</small></div>
     ${metadata(src)}
     ${src.url?`<p class="source-url">${h(src.url)}</p>`:''}
+    ${refreshControls(src,children)}
     ${src.notice?`<p class="dialog-hint">${h(src.notice)}</p>`:''}
     ${get(src.artifact)?button(icon('File')+'Open file','preview',src.artifact,'btn'):''}
     ${get(src.job)?button('Open original conversation','job',src.job,'btn'):''}

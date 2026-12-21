@@ -11,11 +11,11 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import Field, ValidationError
 
-from . import agents, brain, library, org, outside, rooms, schedules, settings, web, workspaces
-from .actions import Input, execute
+from . import agents, brain, library, org, outside, rooms, schedules, settings, updates, web, workspaces
+from .actions import Edit, Input, execute
 from .catalog import CATALOG
 from .extract import inspect
-from .store import Context, Database, ROOT, require, valid
+from .store import Context, Database, ROOT, now, require, valid
 from .worker import Worker
 
 STATIC = ROOT.parent / "web"
@@ -288,13 +288,23 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
         return web.fetch(config, p.url)
 
     @app.post("/api/w/{wid}/webpage")
-    def website(wid: str, p: brain.Add):
+    def website(wid: str, p: web.ImportPage):
         with store.connect(False) as db:
             ctx = context(db, wid)
             library.check_audience(ctx, p)
         result = web.fetch(config, p.url)
         with store.connect(True) as db:
             return web.webpage(context(db, wid), p, result)
+
+    @app.post("/api/w/{wid}/refresh-page")
+    def refresh_page(wid: str, p: Edit):
+        with store.connect(False) as db:
+            ctx = context(db, wid)
+            entry = ctx.get(p.id, "source", own=True, version=p.version)
+            target = updates.prepare(ctx, entry)
+        result = web.fetch(config, target.url)
+        with store.connect(True) as db:
+            return updates.finish(context(db, wid), target, result, now())
 
     @app.post("/api/w/{wid}/audit")
     def audit(wid: str):
