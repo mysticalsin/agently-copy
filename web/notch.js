@@ -66,6 +66,7 @@ on('notch-review',async id=>{
   s.notch=false
   draw()
   if(id==='preview')return fire('go','canvas')
+  if(item?.kind==='roomTask')return fire('room-task',id)
   if(item?.kind==='todo')return fire('task-chat',id)
   if(item?.kind==='noteCheck')return fire('note-check',id)
   if(item)return fire(item.kind==='workflowProposal'?'flow-plan':'job',id)
@@ -84,9 +85,9 @@ function describeActivity(j){
 }
 function card(job,automatic=false,restore=false){
   const preview=job==='preview',plan=job?.kind==='workflowProposal'
-  const a=preview?lead():get(plan?job.lead:job.agent)
-  const title=job?.kind==='todo'?'Needs you':job?.kind==='noteCheck'?'Out-of-date note':preview?'Test notification':plan?'Review workflow':job.agentName
-  const body=job?.kind==='todo'?job.title:job?.kind==='noteCheck'?job.field:preview?'Review opens Canvas. No task has been created.':plan?job.spec.name:describeActivity(job)
+  const a=preview?lead():get(job.lead||job.agent)
+  const title=job?.kind==='roomTask'?'Room task · '+job.state:job?.kind==='todo'?'Needs you':job?.kind==='noteCheck'?'Out-of-date note':preview?'Test notification':plan?'Review workflow':job.agentName
+  const body=['todo','roomTask'].includes(job?.kind)?job.title:job?.kind==='noteCheck'?job.field:preview?'Review opens Canvas. No task has been created.':plan?job.spec.name:describeActivity(job)
   const label=preview||needsAction(job)?'Review':'Open'
   const option=dismissible(job)?
     button(restore?'Restore':'Dismiss',restore?'notch-restore':'notch-dismiss',job.id+'|'+job.version,'quiet',

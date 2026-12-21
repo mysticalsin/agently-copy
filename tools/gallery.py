@@ -864,6 +864,55 @@ class Studio:
         assert job["status"] == "failed" and "Stripe is disconnected" in job["result"]
         self.shot("U-stripe-off", "A monthly question without the required input fails with guidance")
 
+    def room_tasks(self):
+        from tests.base import OTHER, rev
+        p = self.p
+        peer = Loopback(self.server.db, OTHER)
+        self.act("people.invite", address=OTHER)
+        peer.start()
+        try:
+            peer.post(f"invitations/{self.wid}", accept=True)
+            peer.act(self.wid, "settings", group="personal", values={"name": "Robin", "setup": True})
+            agent = self.act("agent.hire", name="Analyst", purpose="Check the board packet.",
+                             face="chart", scope="workspace")
+            room = self.act("room.save", name="Board prep", agents=[agent["id"]],
+                            members=[OTHER], goal="Prepare the board call")
+            self.navigate("agents/" + room["id"], ".room-progress")
+            box = p.locator(".composer textarea")
+            box.fill("@")
+            box.press("ArrowUp")
+            self.shot("U-room-person", "The room suggests an agent and a person for different actions")
+            box.press("Enter")
+            p.locator("dialog input[name=title]").fill("Check the October figures")
+            p.locator("dialog textarea").fill("Compare the board deck with the subscription report.")
+            p.locator("dialog select[name=cadence]").select_option("Hourly")
+            self.shot("U-room-assign", "Review the audience and quiet follow-up interval before assigning")
+            self.click("Assign task", "dialog")
+            expect(p.locator(".room-task-card")).to_be_visible()
+            peer.act(self.wid, "room.assign", **rev(room), title="Read the brief", assignee=self.server.actor)
+            expect(p.locator(".room-progress")).to_contain_text("2 open · 1 yours")
+            self.shot("U-room-tasks", "Two person assignments in one room with a personal open count")
+            self.click("Status")
+            self.shot("U-room-status", "Active work and member assignments in Status")
+            self.esc()
+            for n in range(3):
+                task = next(t for t in self.items("roomTask") if t["assignee"] == OTHER)
+                self.worker.tick(task["next"])
+            expect(p.locator(".room-task-card").first).to_contain_text("Blocked")
+            self.click("View task")
+            self.shot("U-room-blocked", "Three quiet follow-ups logged by the worker and a blocked task")
+            self.esc()
+            self.click("Canvas")
+            self.shot("U-room-needs", "An assignment and a blocked task in the author’s Needs you list")
+            p.locator(".ticket[data-cmd=room-task]").filter(has_text="Read the brief").first.click()
+            self.click("Complete task", "dialog")
+            p.locator("dialog textarea").fill("The summary matches the collected payments.")
+            self.click("Complete task", "dialog")
+            expect(p.locator(".room-log")).to_contain_text("Completed")
+            self.shot("U-room-outcome", "The assignee records an outcome that the room can read")
+        finally:
+            peer.close()
+
     def room_roster(self):
         from tests.base import OTHER
         p = self.p
@@ -1716,7 +1765,7 @@ class Studio:
         self.esc()
 
 
-SCENES = ("reference", "catalogs", "creation", "room_roster", "composer", "panels", "loading", "agent_settings", "settings", "profile", "sessions",
+SCENES = ("reference", "catalogs", "creation", "room_roster", "composer", "room_tasks", "panels", "loading", "agent_settings", "settings", "profile", "sessions",
           "floating", "dock_activity", "notch_activity", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "account_removal", "queue", "attention", "todos", "schedules", "review", "corrections", "note_chat", "page_chat", "web_sources", "agent_browser", "onboarding", "find_agents", "documents", "text_reader", "folders", "folder_output")
 
 

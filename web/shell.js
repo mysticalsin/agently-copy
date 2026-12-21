@@ -126,6 +126,7 @@ function searchable() {
     ...all('thread').filter(t=>t.type!=='main').map(t=>[t.type==='page'?'Page chat · '+(get(t.page)?.name||t.name):t.name,'show-thread',t.id,'MessageCircle']),
     ...all('artifact').map(a=>[a.name,'preview',a.id,'File',a.type]),
     ...all('knowledge').filter(k=>k.state==='approved' && get(k.source)?.enabled).map(k=>[k.title,'knowledge',k.id,'Brain',k.text]),
+    ...all('roomTask').map(t=>[t.title,'room-task',t.id,'ListChecks',t.text]),
     ...all('todo').map(t=>[t.title,'task-chat',t.id,'ListChecks',t.text]),
     ...all('schedule').map(a=>[a.name,'schedule',a.id,'Repeat',a.prompt]),
     ...runs().reverse().map(j=>[j.prompt.slice(0,80),'job',j.id,'MessageCircle',j.prompt+' '+j.result])

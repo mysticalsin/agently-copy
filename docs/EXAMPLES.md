@@ -328,3 +328,10 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-skilled | [A delegated skill with two CSV attachments before submission](examples/U-skilled.png) | Local only | [ComposerSkills](PARITY.md#composerskills) |
 | U-monthly | [October payment rows and recurring revenue from two local files](examples/U-monthly.png) | Local only | [RevenueMeasures](PARITY.md#revenuemeasures) |
 | U-stripe-off | [A monthly question without the required input fails with guidance](examples/U-stripe-off.png) | Local only | [RevenueMeasures](PARITY.md#revenuemeasures) |
+| U-room-person | [The room suggests an agent and a person for different actions](examples/U-room-person.png) | Local only | [RoomMentions](PARITY.md#roommentions) |
+| U-room-assign | [Review the audience and quiet follow-up interval before assigning](examples/U-room-assign.png) | Local only | [RoomPeople](PARITY.md#roompeople) |
+| U-room-tasks | [Two person assignments in one room with a personal open count](examples/U-room-tasks.png) | Local only | [RoomPeople](PARITY.md#roompeople) |
+| U-room-status | [Active work and member assignments in Status](examples/U-room-status.png) | Local only | [RoomPeople](PARITY.md#roompeople) |
+| U-room-blocked | [Three quiet follow-ups logged by the worker and a blocked task](examples/U-room-blocked.png) | Local only | [RoomFollowup](PARITY.md#roomfollowup) |
+| U-room-needs | [An assignment and a blocked task in the author’s Needs you list](examples/U-room-needs.png) | Local only | [RoomPeople](PARITY.md#roompeople) |
+| U-room-outcome | [The assignee records an outcome that the room can read](examples/U-room-outcome.png) | Local only | [RoomFollowup](PARITY.md#roomfollowup) |

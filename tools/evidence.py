@@ -7,7 +7,9 @@ from .frames import SAMPLES
 FEATURES = {
     "Frame": "H",
     "PaletteActions": "U-search-invite",
-    "RoomMentions": "U-at-agent",
+    "RoomMentions": "U-at-agent U-room-person",
+    "RoomPeople": "U-room-assign U-room-tasks U-room-status U-room-needs",
+    "RoomFollowup": "U-room-blocked U-room-outcome",
     "ComposerSkills": "U-skills-menu U-skilled",
     "RevenueMeasures": "U-monthly U-stripe-off",
     "RoomShareReview": "U-room-private U-room-publication U-room-shared",

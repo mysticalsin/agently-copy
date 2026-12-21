@@ -8,6 +8,7 @@ import {$,$$,on,fire,h,ib,button,menu,row,dialog,field,footer,disabled,rev,guard
 import {frame} from './shell.js'
 import {messages,composer,targetAgent} from './conversation.js'
 import './rooms.js'
+import {roomBar,assignedTasks,unfinished,watchRoom} from './room-tasks.js'
 import {rail,canEditThread} from './rail.js'
 
 function listRow(a){
@@ -15,8 +16,10 @@ function listRow(a){
   const latest=history.at(-1)
   const running=history.find(needsAction)||history.find(active)
   const status=running?.status||latest?.status
-  const caption={waiting:running&&needsAction(running)?'Needs you':'Waiting',running:'Replying',queued:'Queued',completed:'Done',failed:'Failed',cancelled:(latest?.decision==='deferred'?'Not sent':'Cancelled')}[status] || (a.kind==='room'?a.agents.length+' agents':a.title)
-  return button(`${a.kind==='room'?icon('UsersRound',22):face(a,28)}<span class="roster-names"><span class="clip">${h(a.name)}</span><small class="clip">${h(caption)}</small></span><small>${relative(latest?.updated||a.created)}</small>`,'agent',a.id,'roster-row'+selected(current().id===a.id),`draggable="true" aria-current="${current().id===a.id}"`)
+  const personTasks=a.kind==='room'?assignedTasks(a.id).filter(unfinished):[]
+  const taskLabel=personTasks.some(needsAction)?'Needs you':personTasks.length&&!running?personTasks.length+' open':''
+  const caption=taskLabel||{waiting:running&&needsAction(running)?'Needs you':'Waiting',running:'Replying',queued:'Queued',completed:'Done',failed:'Failed',cancelled:(latest?.decision==='deferred'?'Not sent':'Cancelled')}[status] || (a.kind==='room'?a.agents.length+' agents':a.title)
+  return button(`${a.kind==='room'?icon('UsersRound',22):face(a,28)}<span class="roster-names"><span class="clip">${h(a.name)}</span><small class="clip">${h(caption)}</small></span><small>${relative(Math.max(latest?.updated||a.created,personTasks[0]?.updated||0))}</small>`,'agent',a.id,'roster-row'+selected(current().id===a.id),`draggable="true" aria-current="${current().id===a.id}"`)
 }
 function roster(){
   const t=lead(),attention=waiting(),list=visibleAgents()
@@ -59,6 +62,7 @@ function pane(target,thread,split=false) {
       ${room && !split?ib('Activity','Status','room-status',target.id)+ib('UsersRound','Members','room-details',target.id)+ib('ListChecks','Workflows','flows',target.id):''}
       ${!split?ib('PanelRight','Toggle panel','toggle-panel','',selected(s.rail),16):''}
     </div>
+    ${room&&thread?.type==='main'?roomBar(target):''}
     ${thread?messages(thread):'<div class="load" role="status">Opening chat…</div>'}
     ${thread?.type==='page'?get(thread.page)?button('Continue in Page chat','open-page',thread.page,'btn'):'<div class="chat-notice">This page is no longer available.</div>':
       thread && a && !a.archived && !thread.closed?composer(thread):thread?`<div class="chat-notice">${thread.closed?'This chat is closed.':'This agent is unavailable.'}${thread.closed?(canEditThread(thread)?button('Reopen','reopen',thread.id,'link'):''):button('Manage','go','marketplace/yours','link')}</div>`:''}
@@ -96,13 +100,14 @@ on('threads',(id,el)=>{
 on('reopen',id=>action('thread.change',{...rev(get(id)),changes:{closed:false}}))
 on('room-details',id=>{
   const r=get(id)
-  dialog(r.name,`<p>${h(r.goal)}</p><small>${r.shared?'Shared with selected teammates':'Only you and its agents'}</small>
+  const box=dialog(r.name,`<p>${h(r.goal)}</p><small>${r.shared?'Shared with selected teammates':'Only you and its agents'}</small>
     <div>${r.agents.map(key=>get(key)?row('Bot',get(key).name,'agent',key,key===r.lead?'<small>Lead</small>':''):'<p>Unavailable agent</p>').join('')}</div>
     <div class="stack">${[r.owner,...r.members].map(person=>`<div class="flex">${icon('UserRound')}${h(person)}</div>`).join('')}</div>
     ${r.rules?`<h4>Rules</h4><p>${h(r.rules)}</p>`:''}
     <small>${h(r.permission||'Ask me first')} · ${h(r.location)}</small>
     ${button('Status','room-status',id,'btn')+button('Workflows','flows',id,'btn')}
     ${mine(r)?button('Members and settings','room-form',id,'btn')+button('Delete room','room-delete',id,'quiet danger'):button('Leave room','room-leave',id,'quiet danger')}`,{form:false})
+  watchRoom(box,r)
 })
 on('room-delete',id=>{
   const r=get(id)

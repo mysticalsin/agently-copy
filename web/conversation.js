@@ -1,3 +1,4 @@
+import {assign,roomTaskCard} from './room-tasks.js'
 import {taskCard} from './todos.js'
 import {browseChoice,browseProgress,browserReceipt} from './browser-run.js'
 import {saveChoice} from './save-file.js'
@@ -209,7 +210,7 @@ function runCard(j,kind) {
 export function messages(thread,kind='main') {
   const target=get(thread.target)
   let last=dayLabel(target.created)
-  const records=all('todo').filter(t=>t.thread===thread.id)
+  const records=[...all('todo'),...all('roomTask')].filter(t=>t.thread===thread.id)
   const turns=jobs(thread.id)
   if(records.length)turns.push(...records)
   if(records.length)turns.sort((a,b)=>a.created-b.created)
@@ -217,7 +218,7 @@ export function messages(thread,kind='main') {
     const now=dayLabel(j.created)
     const separator=last!==now?`<div class="day">${now}</div>`:''
     last=now
-    return separator+(j.kind==='todo'?taskCard(j,kind):runCard(j,kind))
+    return separator+(j.kind==='roomTask'?roomTaskCard(j,kind):j.kind==='todo'?taskCard(j,kind):runCard(j,kind))
   }).join('')
   const partial=kind!=='main'
   const source=kind==='page'&&get(thread.fork?.[0])
@@ -425,6 +426,15 @@ function chip(encoded,remove=false,kindOfChat='main') {
 on('pick-chip',key=>chip(key))
 on('remove-chip',(key,el)=>chip(key,true,el.form?.dataset.context))
 installOptions((item,id,kind)=>{
+  if(item.type==='person'){
+    const before=draft(id).text
+    return assign(get(get(id)?.room),item.id,()=>{
+      if(draft(id).text===before){
+        draft(id).text=''
+        signalDraft(id)
+      }
+    })
+  }
   if(item.type==='local')return focusComposer(id,kind,'/'+item.id+' ')
   draft(id).text=item.type==='skill'&&item.info!=='/'?item.info+' ':''
   chip(id+'|'+item.type+'|'+item.id,false,kind)

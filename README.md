@@ -2,7 +2,7 @@
 
 An independent, local implementation of the Agently desktop workflows. The public example gallery uses a temporary database, synthetic people and original UI artwork. This is a work in progress.
 
-[316 example screenshots](docs/EXAMPLES.md) · [Parity matrix](docs/PARITY.md) · [Reference ledger](docs/REFERENCE.md) · [Visual comparisons](docs/COMPARISONS.md)
+[323 example screenshots](docs/EXAMPLES.md) · [Parity matrix](docs/PARITY.md) · [Reference ledger](docs/REFERENCE.md) · [Visual comparisons](docs/COMPARISONS.md)
 
 [![Graphite workspace with the Browser panel open](docs/examples/B.png)](docs/EXAMPLES.md)
 
@@ -20,7 +20,7 @@ This development server trusts the operator's local identity and stores SQLite d
 
 Try the [revenue report example](docs/REVENUE.md) to assign a skill, delegate in a room and calculate an October report from two local CSVs.
 
-See [Needs you and personal to-dos](docs/TRIAGE.md) for Canvas actions, linked promises and unsent follow-ups.
+See [room tasks and follow-ups](docs/ROOMS.md) for shared assignments and [Needs you and personal to-dos](docs/TRIAGE.md) for Canvas actions, linked promises and unsent follow-ups.
 
 See [storage, upgrades and recovery](docs/DATABASE.md) before opening an existing database. See [how the queue works](docs/QUEUE.md) for concurrency across workspaces. The [scheduling guide](docs/SCHEDULES.md) covers recurrence, missed times, access and notifications.
 

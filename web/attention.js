@@ -1,3 +1,4 @@
+import {roomTaskTicket} from './room-tasks.js'
 import {taskTicket,hiddenTasks,canClear} from './todos.js'
 import {movable} from './priority.js'
 import {noteTicket} from './note-checks.js'
@@ -6,6 +7,7 @@ import {$,on,h,button,ib,row,empty,menu,dialog,clock,segment,toast,announce} fro
 import {face,icon} from './icons.js'
 
 export function ticket(j,stamp) {
+  if(j.kind==='roomTask')return roomTaskTicket(j)
   if(j.kind==='todo')return taskTicket(j)
   if(j.kind==='noteCheck')return noteTicket(j)
   if(j.kind==='workflowProposal')return button(face(get(j.lead),24)+`<span class="fill"><strong>${h(get(j.room)?.name)} · Workflows</strong>

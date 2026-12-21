@@ -1,6 +1,6 @@
 // Keep the insertion point in the textarea. Suggestions only update a draft.
 // A fully typed request still submits normally until an option is highlighted.
-import {agents,afterDraw,get,draft} from './state.js'
+import {s,who,agents,afterDraw,get,draft} from './state.js'
 import {activeSkill,selectedSkill,slug} from './skills.js'
 import {icon,face} from './icons.js'
 import {$,$$,h,announce} from './ui.js'
@@ -40,8 +40,13 @@ function options(input) {
   const match=term=>term.toLowerCase().includes(q)
   if(text[0]==='@'){
     if(d.handoff)return []
-    return availableRecipients(thread).filter(a=>match(a.name)||a.title&&match(a.title))
+    const room=get(thread.room)
+    const people=room&&thread.type==='main'&&!d.attachments.length&&!d.skill&&!d.delegate?
+      [room.owner,...room.members].filter(id=>id!==s.ws.actor&&(match(who(id))||match(id))).map(id=>
+        ({id,name:who(id),info:'Assign task · '+id,type:'person',symbol:icon('UserRound',17)})):[]
+    const recipients=availableRecipients(thread).filter(a=>match(a.name)||a.title&&match(a.title))
       .map(a=>({id:a.id,name:a.name,info:a.title||'Agent',type:'delegate',symbol:face(a,22)}))
+    return [...recipients,...people]
   }
   const a=get(d.delegate||get(thread.room)?.lead||thread.target)
   if(!a||a.archived||d.skill||/\s/.test(q))return []

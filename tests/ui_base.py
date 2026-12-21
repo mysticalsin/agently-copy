@@ -77,7 +77,7 @@ class Loopback:
     def get(self, endpoint):
         return self.api.get(endpoint).raise_for_status().json()
 
-    def act(self, wid, operation, **values):
+    def act(self, wid, operation, /, **values):
         return self.post(f"w/{wid}/action/{operation}", **values)
 
 
