@@ -129,3 +129,4 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-notch-card | [Explicit local preview over the card preferences](examples/U-notch-card.png) |
 | N-empty | [Empty Rooms page with New room action](examples/N-empty.png) |
 | A-expanded | [Company writer · expanded model list with synthetic names](examples/A-expanded.png) |
+| N-methods | [All four sign-in options before selection](examples/N-methods.png) |

@@ -1,10 +1,11 @@
 import {all,get,action,navigate,refresh,path} from './state.js'
 import {api} from './api.js'
-import './icons.js'
-import {$,h,button,on,fire,field,area,select,footer,disabled,dialog,confirmAction,menu,row,guard,rev} from './ui.js'
+import {icon} from './icons.js'
+import {$,h,button,on,fire,field,area,footer,disabled,dialog,confirmAction,menu,row,guard,rev} from './ui.js'
 import {block,setting,open,muted} from './settings-ui.js'
 
-const disconnected='Account linking, software installation and key storage require an authorized native provider integration. This local server does not collect credentials.'
+const methods=['None','An API key','A bearer token','OAuth client credentials']
+const disconnected='This host cannot store credentials. Only cards with no sign-in are supported. Do not enter a secret.'
 
 export function billing(){
   return block('Plan',setting('Local workspace','No billing account or subscription is linked.',muted('Disconnected'))+
@@ -33,11 +34,13 @@ on('outside-setup',()=>{
 })
 on('outside-form',()=>{
   const form=dialog('Add an outside agent',`<p class="dialog-hint">Add an agent that runs on another server. Paste its public Agent Card address. Each connection stays private to this workspace identity.</p>
-    ${field('url','Agent Card address','','placeholder="https://" type="url" required autofocus maxlength="2048"')}
-    <small>Usually ends in /.well-known/agent-card.json</small>
+    ${field('url','Agent Card address','','placeholder="https://" type="url" required autofocus maxlength="2048" autocomplete="off" aria-describedby="card-address-help"')}
+    <small id="card-address-help">Usually ends in /.well-known/agent-card.json</small>
     ${field('operator','Who runs it','','maxlength="100"')}
     <small>Optional. Its card usually says.</small>
-    ${select('signIn','How it signs you in',['None','An API key','A bearer token','OAuth client credentials'],'None')}
+    <input type="hidden" name="signIn" value="None">
+    <div class="field"><span id="sign-in-label">How it signs you in</span>
+      ${button('<span id="sign-in-value">None</span>'+icon('ChevronDown',13),'outside-methods','','method-choice','aria-labelledby="sign-in-label sign-in-value" aria-haspopup="menu" aria-expanded="false" aria-describedby="sign-in-help"')}</div>
     <div class="auth-method"></div>
     ${footer('Add agent','Cancel','disabled')}`,{
       cls:'outside-form',width:450,submit:async data=>{
@@ -49,13 +52,31 @@ on('outside-form',()=>{
   function update(){
     const auth=form.elements.signIn.value
     const creds=auth!=='None'
-    $('.auth-method',form).innerHTML=creds?`<p class="dialog-hint">${disconnected}</p>
-      ${(auth==='OAuth client credentials'?['Client ID','Client secret','Token URL']:[auth==='An API key'?'API key':'Bearer token']).map(k=>`<label class="field">${k}<input disabled placeholder="Credential storage unavailable"></label>`).join('')}`:
-      '<small>Only enabled origins with no sign-in are available. No conversation history is shared.</small>'
+    $('#sign-in-value',form).textContent=auth
+    $('.auth-method',form).innerHTML=creds?`<small id="sign-in-help">${disconnected}</small>
+      ${(auth==='OAuth client credentials'?['Client ID','Client secret','Token URL']:[auth==='An API key'?'API key':'Bearer token']).map(k=>`<label class="field">${k}<input disabled autocomplete="off" aria-describedby="sign-in-help" placeholder="Credential storage unavailable"></label>`).join('')}`:
+      '<small id="sign-in-help">Only enabled origins with no sign-in are available. No conversation history is shared.</small>'
     $('[type=submit]',form).disabled=creds||!form.elements.url.value.trim()
   }
-  form.oninput=update
+  form.oninput=e=>{
+    if(e.target.name==='signIn')update()
+    else $('[type=submit]',form).disabled=form.elements.signIn.value!=='None'||!form.elements.url.value.trim()
+  }
   update()
+})
+on('outside-methods',(_,el)=>{
+  const value=el.form.elements.signIn.value
+  const popup=menu(el,methods.map(name=>button(`<span>${h(name)}</span>${name===value?icon('Check',15):''}`,
+    'outside-method',name,'menu-item',`role="menuitemradio" aria-checked="${name===value}"`)).join(''),
+    {width:el.offsetWidth,label:'How it signs you in'})
+  $('[aria-checked=true]',popup).focus()
+})
+on('outside-method',method=>{
+  const control=$('.method-choice')
+  const input=control.form.elements.signIn
+  input.value=method
+  input.dispatchEvent(new Event('input',{bubbles:true}))
+  control.focus()
 })
 on('outside',id=>{
   const obj=get(id)

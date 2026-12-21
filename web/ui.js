@@ -103,7 +103,7 @@ export function menu(el,html,{align='start',width=220,above=false,side=false,at=
   pop.setAttribute('aria-label',label)
   pop.style.width=width+'px'
   pop.innerHTML=html
-  for (const btn of $$('button',pop)) btn.setAttribute('role','menuitem')
+  for (const btn of $$('button:not([role])',pop)) btn.setAttribute('role','menuitem')
   const host=$('#dialog[open]') || document.body
   host.append(pop)
   const r=at || el.getBoundingClientRect()

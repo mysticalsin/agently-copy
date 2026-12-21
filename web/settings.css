@@ -73,10 +73,21 @@ button.setting-row {width:100%;border-radius:0}
 .provider-sheet .setting-row {gap:10px}
 .provider-sheet .setting-row h4 {font-size:.97rem}
 .provider-sheet .setting-row p {letter-spacing:-.006em;font-size:.9rem}
-.outside-form .dialog-body {padding:24px;gap:14px}
-.outside-form .dialog-hint {margin-top:-9px}
-.outside-form .field+small {margin-top:-8px}
-.outside-form .form-end {justify-content:space-between;min-height:65px;margin:18px -24px -24px;padding:0 24px;border-top:1px solid var(--line)}
+.outside-form .dialog-body {padding:24px;gap:0}
+.outside-form .dialog-title h2 {font-size:1.43rem;line-height:28px;letter-spacing:-.03em}
+.outside-form .dialog-title button {margin-top:-14px;margin-right:-10px}
+.outside-form .dialog-hint {margin:3px 0 4px;line-height:1.43rem}
+.outside-form .field {gap:8px;margin-top:16px;line-height:1.14rem;font-size:.86rem;color:var(--muted)}
+.outside-form .field input,.method-choice {height:36px;color:var(--text);font-size:1rem}
+.method-choice {background:var(--input);border:1px solid var(--edge);border-radius:8px;justify-content:space-between;padding:0 10px 0 12px;font-weight:400}
+.method-choice .ico {color:var(--muted)}
+.method-choice[aria-expanded=true] {box-shadow:0 0 0 3px var(--line)}
+.outside-form small {display:block;margin-top:8px;line-height:1.14rem}
+.outside-form .form-end {justify-content:space-between;min-height:65px;margin:24px -24px -24px;padding:0 24px;border-top:1px solid var(--line)}
+.outside-form .form-end button {padding-inline:12px}
+.outside-form .popover {padding:4px}
+.outside-form .menu-item {height:32px;font-size:.93rem;padding:4px 8px}
+.outside-form .menu-item[aria-checked=true] {background:var(--hover)}
 @container preferences (max-width:600px) {
   .look-row {grid-template-columns:repeat(auto-fit,minmax(94px,1fr));gap:12px}
   .setting-row {flex-wrap:wrap;gap:8px 16px}

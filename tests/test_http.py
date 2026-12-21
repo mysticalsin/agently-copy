@@ -154,6 +154,7 @@ class HTTP(Case):
         self.assertIn("SUMMARY:Review\\, work", response.text)
         self.assertGreaterEqual(response.text.count("BEGIN:VEVENT"), 59)
         self.assertNotIn("prompt", response.text)
-        self.assertEqual(self.me.get("/api/models").json(), {"enabled": False, "available": []})
+        self.assertEqual(self.me.get("/api/models").json(), {
+            "enabled": False, "available": [], "missing": [], "status": "disabled"})
         self.assertEqual(self.me.post(self.api + "/read-page", json=dict(
             agent=self.lead["id"], url="https://fixture.invalid/")).status_code, 403)

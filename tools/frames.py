@@ -54,6 +54,7 @@ SAMPLES = {
     "N-preset": (7, (573, 442, 1155, 642)),
     "N-outside": (15.3, (64, 324, 470, 458)),
     "N-card": (17.9, (639, 205, 1089, 880)),
+    "N-methods": (18.93, (639, 602, 1089, 854)),
     "N-sign-in": (20, (639, 205, 1089, 880)),
     "T-notifications": (2.4, SETTINGS),
     "T-devices": (4.6, SETTINGS),

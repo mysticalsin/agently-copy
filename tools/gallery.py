@@ -245,7 +245,9 @@ class Studio:
         self.p.locator("#popover").get_by_role("menuitem", name="Add an outside agent").click()
         self.p.wait_for_selector("dialog[open].outside-form")
         self.shot("N-card", "Agent Card form")
-        self.p.select_option("select[name=signIn]", label="An API key")
+        self.click("How it signs you in None", "dialog")
+        self.shot("N-methods", "All four sign-in options before selection")
+        self.p.get_by_role("menuitemradio", name="An API key").click()
         self.shot("N-sign-in", "API key sign-in selected with credential entry disabled")
         self.esc()
 
