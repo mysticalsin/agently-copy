@@ -149,6 +149,7 @@ def update(ctx, p):
         valid(isinstance(name, str) and 0 < len(name.strip()) <= 80, "Please enter a name.")
         prefs = Personal(**data)
         check_zone(prefs.zone)
+        valid(not old["setup"] or prefs.setup, "This person has already finished setup.")
         if prefs.photo != old.get("photo"):
             validate_image(prefs.photo)
         saved = dict(name=name.strip(), **prefs.model_dump())

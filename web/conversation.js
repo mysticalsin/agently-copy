@@ -5,6 +5,7 @@ import {dayKey} from './time.js'
 import {chatLink} from './reader.js'
 import {signalDraft} from './companion.js'
 import {workCards} from './workflows.js'
+import {firstCard} from './first-run.js'
 import {proposalCard,setupCard} from './teams.js'
 import {activeSkill} from './skills.js'
 import {icon,face} from './icons.js'
@@ -184,7 +185,7 @@ export function messages(thread,kind='main') {
   const source=kind==='page'&&get(thread.fork?.[0])
   const first=source?`<div class="page-origin"><small>From your original request</small><p>${h(source.prompt)}</p>${button('Open original chat','job',source.id,'link')}</div>`:''
   return `<div class="transcript" role="log" aria-label="${h(target.name)} conversation" data-scroll="${kind}-${thread.id}" data-bottom>
-    <div class="history">${kind==='page'?first:partial?(history?'':`<div class="bubble">${h(kind==='side'?'What would you like to explore?':greeting(target))}</div>`):intro(target,thread)}${history}${!partial&&thread.type==='main'?setupCard(target):''}</div>
+    <div class="history">${kind==='page'?first:partial?(history?'':`<div class="bubble">${h(kind==='side'?'What would you like to explore?':greeting(target))}</div>`):intro(target,thread)}${history}${!partial&&thread.type==='main'?(target.lead?firstCard():setupCard(target)):''}</div>
   </div>`
 }
 function commands(thread) {

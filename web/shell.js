@@ -1,5 +1,5 @@
 import {api,download} from './api.js'
-import {s,action,all,runs,waiting,agents,lead,get,mainThread,navigate,switchWorkspace,preference} from './state.js'
+import {s,action,all,runs,waiting,agents,lead,get,mainThread,navigate,switchWorkspace} from './state.js'
 import {$,$$,dialog,dismiss,footer,h,button,ib,field,area,row,menu,guard,on,fire,searchField,selected,empty} from './ui.js'
 import {icon,mark,face} from './icons.js'
 
@@ -79,27 +79,9 @@ on('new-workspace',()=>{
     submit:async ({name})=>{
       const {id}=await api('workspaces',{name})
       await switchWorkspace(id)
-      if (s.ws && !s.ws.personal.setup) setup(0)
     }
   })
 })
-function setup(n) {
-  const steps=[
-    ['Your workspace','Add a public website to check later. Website requests stay off unless you enable the site on this server.'],
-    ['Apps','Your connections start disconnected. You can browse the app directory at any time.'],
-    ['How agents think','Local tools can search, summarize, and prepare drafts. For open-ended chat, configure an existing local model in Plans and keys.']
-  ]
-  if (n===steps.length) {
-    dismiss()
-    return guard(preference)('personal',{setup:true})
-  }
-  const [title,desc]=steps[n]
-  dialog(title,`<p class="dialog-hint">${desc}</p>${n===0?field('site','Website','','type="url" placeholder="https://example.org"'):n===1?button('Browse apps','go','marketplace/apps','btn'):row('Laptop','Local tools','go','settings/plans',icon('Check'))}
-  <div class="line"><small>${n+1} of 3</small><div class="flex">${button('Skip step','setup',n+1,'quiet')}<button type="submit" class="primary">${n===2?'Finish':'Continue'}</button></div></div>`,{
-    submit:async data=>{ if(data.site) await preference('workspace',{website:data.site}); setup(n+1) }
-  })
-}
-on('setup',key=>setup(+key))
 on('switcher',async (_,el)=>{
   const session=await api('session')
   if (!el.isConnected) return

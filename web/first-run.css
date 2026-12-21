@@ -1,0 +1,36 @@
+/* The public setup guide places the steps at the top of the window. */
+dialog.first-run {
+  margin:calc(var(--notch-space,0px) + 12px) auto auto;
+  max-height:calc(100dvh - var(--notch-space,0px) - 26px);
+  border-radius:22px;
+  box-shadow:0 24px 64px #0007,0 0 0 1px #0004
+}
+.first-run[open] {animation:setup-drop .19s cubic-bezier(.18,.8,.32,1);transform-origin:top}
+@keyframes setup-drop {from{opacity:0;transform:scale(.97) translateY(-18px)}}
+.first-run .dialog-body {padding:13px 22px 20px;gap:14px}
+.first-run .dialog-body>header {order:-1;margin-right:-8px;gap:9px}
+.first-run header>.quiet,.first-run footer>.quiet {color:var(--soft)}
+.first-run .dialog-title h2 {font-size:1.46rem;letter-spacing:-.022em}
+.first-run .dialog-body>p {line-height:1.52;color:var(--soft);margin-top:-6px}
+.first-run .dialog-body>small,.first-choice small,.first-site small {display:block;line-height:1.5;overflow-wrap:anywhere}
+.first-run .dialog-body>footer {margin-top:4px;gap:6px}
+.first-run .dialog-body>footer .primary {padding-inline:16px}
+.first-run .first-scroll,.first-site {background:var(--base);border:1px solid var(--line);border-radius:14px;overflow:auto}
+.first-scroll {max-height:clamp(164px,40dvh,376px);overscroll-behavior:contain}
+.first-scroll>p {padding:16px;color:var(--muted)}
+.first-choice {padding:12px 14px;display:flex;align-items:center;gap:12px}
+.first-choice:not(:first-child) {border-top:1px solid var(--line)}
+.first-choice .symbol {width:30px;height:30px;border-radius:8px}
+.first-choice>span:not(.face,.symbol) {flex:1;overflow-wrap:anywhere;min-width:0}
+label.first-choice:has(input:enabled) {cursor:pointer}
+label.first-choice:has(input:checked),.first-choice:has(input:enabled):hover {background:var(--hover)}
+.first-choice .app-match {color:var(--soft);margin-top:4px}
+.first-choice:focus-within {outline:2px solid var(--accent);outline-offset:-3px;border-radius:10px}
+.first-choice small {margin-top:3px}
+.first-scroll.first-apps {max-height:clamp(148px,36dvh,342px)}
+.first-apps .first-choice {padding:7px 14px}
+.first-site {padding:12px 14px}
+.first-site .check {align-items:flex-start}
+.first-site small {margin:6px 0 0 25px}
+.welcome-card h3 {overflow-wrap:anywhere}
+@media(max-width:520px){.first-run .dialog-body {padding:10px 15px 14px}.first-run .dialog-body>footer .fill{display:none}}

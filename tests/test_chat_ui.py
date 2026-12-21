@@ -26,7 +26,7 @@ class ChatUI(BrowserCase):
         self.click("Create a workspace")
         self.fill("name", "Fresh studio")
         self.submit()
-        for heading in ("Your workspace", "Apps", "How agents think"):
+        for heading in ("How agents think", "Your workspace", "Apps", "This computer", "Your first agents"):
             expect(self.dialog.get_by_role("heading", name=heading)).to_be_visible()
             self.submit()
         expect(self.dialog).to_have_count(0)

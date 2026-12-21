@@ -217,3 +217,12 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-site-source | [Page address, audience and parent website](examples/U-site-source.png) | Local only | [SitePlan](PARITY.md#siteplan) |
 | U-site-frequency | [Choose a recurring check or return to manual reads](examples/U-site-frequency.png) | Local only | [SiteControls](PARITY.md#sitecontrols) |
 | U-site-disconnect | [Stop checks while keeping individual sources](examples/U-site-disconnect.png) | Local only | [SiteControls](PARITY.md#sitecontrols) |
+| U-welcome | [First visit without a workspace](examples/U-welcome.png) | Local only | [FirstRun](PARITY.md#firstrun) |
+| U-create | [Name an isolated local workspace](examples/U-create.png) | Local only | [FirstRun](PARITY.md#firstrun) |
+| U-first-model | [Choose a configured model or local tools](examples/U-first-model.png) | Local only | [SetupModel](PARITY.md#setupmodel) |
+| U-first-site | [Company website with reading disabled](examples/U-first-site.png) | Local only | [SetupWebsite](PARITY.md#setupwebsite) |
+| U-first-apps | [App choices for suggestions, without connections](examples/U-first-apps.png) | Local only | [SetupApps](PARITY.md#setupapps) |
+| U-first-device | [Device access available to the local app](examples/U-first-device.png) | Local only | [Permissions](PARITY.md#permissions) |
+| U-first-agents | [Choose private agents from app matches](examples/U-first-agents.png) | Local only | [SetupAgents](PARITY.md#setupagents) |
+| U-first-card | [Open the newly hired specialist from Linus’s chat](examples/U-first-card.png) | Local only | [SetupAgents](PARITY.md#setupagents) |
+| U-first-follow | [Revisit selected apps one at a time](examples/U-first-follow.png) | Local only | [SetupApps](PARITY.md#setupapps) |

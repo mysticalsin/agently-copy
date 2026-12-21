@@ -29,7 +29,7 @@ MAC_BAR = dict(WIDE, height=1117)
 
 
 class Studio:
-    def __init__(self, stack, native, public, *, models=(), directory=None, website=None):
+    def __init__(self, stack, native, public, *, models=(), directory=None, website=None, new=False):
         self.native, self.public = native, public
         self.captures = []
         self.errors = []
@@ -48,14 +48,15 @@ class Studio:
         config = configuration(models, sites=[website.origin] if website else [], tool_urls=[directory.url] if directory else [])
         self.worker = Worker(Database(db), dict(config, tool_user=self.server.actor))
         stack.callback(self.worker.close)
-        self.wid = self.server.post("workspaces", name="My Workspace")["id"]
-        self.prefs(name="Test", setup=True, dock=False)
-        self.agents = {}
-        for spec in reversed(self.server.get("catalog")["agents"][1:3]):
-            fields = {key: spec[key] for key in ("face", "name", "title", "purpose")}
-            agent = self.act("agent.hire", template=spec["name"], **fields)
-            self.agents[agent["name"]] = agent["id"]
-        self.agents["Linus"] = self.items("agent")[0]["id"]
+        if not new:
+            self.wid = self.server.post("workspaces", name="My Workspace")["id"]
+            self.prefs(name="Test", setup=True, dock=False)
+            self.agents = {}
+            for spec in reversed(self.server.get("catalog")["agents"][1:3]):
+                fields = {key: spec[key] for key in ("face", "name", "title", "purpose")}
+                agent = self.act("agent.hire", template=spec["name"], **fields)
+                self.agents[agent["name"]] = agent["id"]
+            self.agents["Linus"] = self.items("agent")[0]["id"]
         pw = stack.enter_context(sync_playwright())
         if not CHROMIUM:
             raise RuntimeError("Set CHROMIUM to an existing Chromium executable")
@@ -128,6 +129,34 @@ class Studio:
             p.screenshot(path=EXAMPLES / name, scale="css", caret="hide", clip=clip)
         print(key, note, flush=True)
         self.captures.append((key, note))
+
+    def onboarding(self):
+        p = self.p
+        self.navigate("", ".welcome")
+        self.shot("U-welcome", "First visit without a workspace")
+        self.click("Create a workspace")
+        self.shot("U-create", "Name an isolated local workspace")
+        self.click("Create workspace")
+        expect(p.locator("dialog")).to_have_accessible_name("How agents think")
+        self.shot("U-first-model", "Choose a configured model or local tools")
+        self.click("Continue")
+        p.locator("input[name=website]").fill("https://example.invalid")
+        self.shot("U-first-site", "Company website with reading disabled")
+        self.click("Continue")
+        p.get_by_role("checkbox", name="Stripe", exact=True).check()
+        p.get_by_role("checkbox", name="Gmail", exact=True).check()
+        self.shot("U-first-apps", "App choices for suggestions, without connections")
+        self.click("Continue")
+        self.shot("U-first-device", "Device access available to the local app")
+        self.click("Continue")
+        p.get_by_role("checkbox", name="Collections", exact=True).check()
+        self.shot("U-first-agents", "Choose private agents from app matches")
+        self.click("Hire 1 and finish")
+        expect(p.locator(".welcome-card")).to_contain_text("Collections")
+        self.shot("U-first-card", "Open the newly hired specialist from Linus’s chat")
+        self.click("Next", ".welcome-card")
+        expect(p.locator(".welcome-card")).to_contain_text("disconnected")
+        self.shot("U-first-follow", "Revisit selected apps one at a time")
 
     def reference(self):
         # Match the 12 h roster age without binding image differences to the
@@ -1007,7 +1036,7 @@ class Studio:
 
 
 SCENES = ("reference", "catalogs", "creation", "panels", "loading", "agent_settings", "settings",
-          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "attention", "schedules", "review", "corrections", "note_chat", "page_chat", "web_sources")
+          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "attention", "schedules", "review", "corrections", "note_chat", "page_chat", "web_sources", "onboarding")
 
 
 def index(captures):
@@ -1077,7 +1106,7 @@ def main():
             website = site(stack) if method == "web_sources" else None
             if website:
                 guide(website)
-            studio = Studio(stack, args.native, not args.private_only, website=website,
+            studio = Studio(stack, args.native, not args.private_only, website=website, new=method == "onboarding",
                             models=names if method == "agent_settings" else (),
                             directory=stack.enter_context(service()) if method == "local_tools" else None)
             getattr(studio, method)()
