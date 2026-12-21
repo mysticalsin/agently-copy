@@ -30,7 +30,7 @@ MAC_BAR = dict(WIDE, height=1117)
 
 
 class Studio:
-    def __init__(self, stack, native, public, *, models=(), directory=None, website=None, new=False):
+    def __init__(self, stack, native, public, *, models=(), directory=None, website=None, new=False, folder=False):
         self.native, self.public = native, public
         self.captures = []
         self.errors = []
@@ -43,6 +43,10 @@ class Studio:
         self.directory = directory
         self.website = website
         extra = ("--tool-url", directory.url) if directory else ("--site-origin", website.origin) if website else ()
+        if folder:
+            self.folder = db.parent / "local"
+            self.folder.mkdir()
+            extra += ("--brain-folder", f"Board={self.folder}")
         self.server = Loopback(db, models=models, extra=extra)
         stack.callback(self.server.close)
         self.server.start()
@@ -130,6 +134,53 @@ class Studio:
             p.screenshot(path=EXAMPLES / name, scale="css", caret="hide", clip=clip)
         print(key, note, flush=True)
         self.captures.append((key, note))
+
+    def folders(self):
+        from tests.sample_documents import word
+        root = self.folder
+        sub = root / "Field notes"
+        sub.mkdir()
+        (sub / "Meetings.docx").write_bytes(word())
+        (sub / "Trail counts.csv").write_text("Walk,Count\nPine Ridge,27\nLakeside,21\n")
+        (root / "Packing list.md").write_text("Bring a waterproof jacket.")
+        (root / "Earlier notes.doc").write_text("Old format")
+        (root / "Archive.zip").write_text("Unsupported")
+        self.navigate("brain/sources", ".brain-line")
+        p = self.p
+        p.locator("[data-cmd=folder-source]").click()
+        self.click("Connect folder")
+        self.shot("U-folder-connect", "Select a directory previously enabled at startup")
+        p.locator("[data-cmd=folder-preview]").click()
+        p.wait_for_selector(".folder-choice")
+        p.locator(".folder-skips summary").click()
+        self.shot("U-folder-files", "Choose files, include later additions and view skip reasons")
+        p.locator("dialog [type=submit]").click()
+        status = p.locator(".folder-hub .card [role=status]")
+        expect(status).to_have_text("Synced with skips")
+        p.locator(".folder-skips summary").click()
+        self.shot("U-folder-sync", "Private copies awaiting review after a local sync")
+        self.click("Folder menu")
+        self.shot("U-folder-menu", "Connected folder controls")
+        p.get_by_role("menuitem", name="Pause").click()
+        expect(status).to_have_text("Paused")
+        self.shot("U-folder-paused", "Private folder paused, copies retained")
+        schedule = self.act("schedule.save", name="Prepare a brief", agent=self.agents["Linus"],
+                            prompt="/page Brief | Review the updated material.")
+        p.reload()
+        self.click("Choose schedule")
+        p.locator("dialog select").select_option(schedule["id"])
+        self.shot("U-folder-schedule", "Review a private schedule before enabling change triggers")
+        self.esc()
+        moved = root.rename(root.parent / "renamed")
+        self.click("Resume")
+        expect(status).to_have_text("Needs attention")
+        self.shot("U-folder-unavailable", "Moved root keeps the previous good copies")
+        moved.rename(root)
+        self.click("Sync now")
+        expect(status).to_have_text("Synced with skips")
+        self.click("Folder menu")
+        p.get_by_role("menuitem", name="Disconnect").click()
+        self.shot("U-folder-disconnect", "Disconnect with a precise copy retention notice")
 
     def text_reader(self):
         from tests.sample_documents import sign, scan
@@ -1159,7 +1210,7 @@ class Studio:
 
 
 SCENES = ("reference", "catalogs", "creation", "panels", "loading", "agent_settings", "settings",
-          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "attention", "schedules", "review", "corrections", "note_chat", "page_chat", "web_sources", "onboarding", "find_agents", "documents", "text_reader")
+          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "attention", "schedules", "review", "corrections", "note_chat", "page_chat", "web_sources", "onboarding", "find_agents", "documents", "text_reader", "folders")
 
 
 def index(captures):
@@ -1230,7 +1281,7 @@ def main():
             if website:
                 guide(website)
             studio = Studio(stack, args.native, not args.private_only, website=website,
-                            new=method in ("onboarding", "find_agents"),
+                            new=method in ("onboarding", "find_agents"), folder=method == "folders",
                             models=names if method == "agent_settings" else (),
                             directory=stack.enter_context(service()) if method == "local_tools" else None)
             getattr(studio, method)()

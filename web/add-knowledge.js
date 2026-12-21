@@ -218,8 +218,8 @@ function eligible(file){
   return (docTypes+','+imageTypes).split(',').some(ext=>file.name.toLowerCase().endsWith(ext)) &&
     !path.split('/').some(p=>p.startsWith('.') || /secret|credential|password|api[-_]?key|auth[-_]?token|^node_modules$/i.test(p))
 }
-on('folder-source',()=>{
-  const records=all('source').filter(src=>src.folder)
+on('folder-snapshot',()=>{
+  const records=all('source').filter(src=>src.folder&&!src.folderId)
   const existing=records.map(src=>button(icon('File')+h(src.folder+' / '+src.title),'source',src.id,'menu-item')).join('')
   const wid=s.ws.id
   let files=[]

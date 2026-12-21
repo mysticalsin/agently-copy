@@ -40,6 +40,11 @@ def add(ctx, p, *, job=None, address=""):
         item = ctx.get(p.artifact, "artifact", own=True)
         valid(item["uploaded"] and item["scope"] == p.scope and item["room"] == p.room
               and item["agent"] == p.agent, "The document and memory must have the same audience.")
+        valid(not item.get("folderId"), "Use the existing folder source.")
+        if p.folder and not item.get("folderCopy"):
+            item["folderCopy"] = True
+            ctx.save(item)
+        valid(not item.get("folderCopy") or p.folder, "This file stays in its private folder collection.")
         text = text or item["text"]
         title = title or item["name"]
         notice = item["notice"]
@@ -153,6 +158,8 @@ def enable(ctx, p):
 def remove(ctx, p):
     src = managed(ctx, p.id, "source", p.version)
     from .sites import forget_page
+    from .folders import forget
+    forget(ctx, src)
     forget_page(ctx, src)
     for item in ctx.all("knowledge"):
         if item["source"] == p.id:
@@ -167,6 +174,8 @@ def delete(ctx, p):
     ctx.remove(item)
     if not any(i["source"] == src["id"] for i in ctx.all("knowledge")):
         from .sites import forget_page
+        from .folders import forget
+        forget(ctx, src)
         forget_page(ctx, src)
         ctx.remove(src)
 
@@ -180,6 +189,8 @@ def permitted(ctx, item, agent, room):
     if room and room["shared"] and item["scope"] == "private":
         return False
     source = ctx.get(item["source"], "source")
+    if room and source.get("folder"):
+        return False
     return source["enabled"] and bool(item["text"])
 
 
@@ -192,8 +203,9 @@ def words(text):
     return {token for token in re.findall(r"\w+", text.casefold()) if token not in STOP and len(token) > 1}
 
 
-def search(ctx, query, agent="", room=None, limit=6):
-    allowed = (item for item in ctx.all("knowledge") if permitted(ctx, item, agent, room))
+def search(ctx, query, agent="", room=None, limit=6, *, include_folders=True):
+    allowed = (item for item in ctx.all("knowledge") if permitted(ctx, item, agent, room)
+               and (include_folders or not ctx.get(item["source"], "source").get("folder")))
     return [result for _, result in passages(allowed, query, limit)]
 
 
@@ -227,6 +239,7 @@ def change_access(ctx, p):
     require(source["owner"] == ctx.actor, "Only the creator can change this audience.")
     check_audience(ctx, p)
     valid(not source.get("site"), "Disconnect the website before changing this audience.")
+    valid(not source.get("folderId"), "Disconnect this folder before changing access.")
     valid(not source.get("folder") or p.scope == "private", "Folder imports stay private.")
     valid(source["room"] == p.room, "Room knowledge must stay in its room.")
     items = [i for i in ctx.all("knowledge") if i["source"] == p.id]
@@ -235,6 +248,7 @@ def change_access(ctx, p):
                          "AND json_extract(data,'$.artifact')=?", ctx.wid, p.id, source["artifact"])
         valid(not others, "Multiple sources use this file. Make an independent copy first.")
         file = ctx.get(source["artifact"], "artifact", own=True)
+        valid(not file.get("folderCopy") or p.scope == "private", "Folder copies stay private.")
         file.update(scope=p.scope, agent=p.agent)
         ctx.save(file)
     for item in items:

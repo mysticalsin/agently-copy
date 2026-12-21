@@ -92,7 +92,7 @@ def handoff(ctx, job, prior, agent, room):
 
 
 def turns(ctx, thread, job, agent, room):
-    if job.get("parentJob") or job["delegatedBy"] or job["handoff"]:
+    if job.get("parentJob") or job.get("folderEvent") or job["delegatedBy"] or job["handoff"]:
         # A delegate receives just this request and any explicitly chosen result.
         return []
     candidates = []

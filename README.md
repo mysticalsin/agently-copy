@@ -2,7 +2,7 @@
 
 An independent, local implementation of the Agently desktop workflows. The public example gallery uses a temporary database, synthetic people and original UI artwork. This is a work in progress.
 
-[234 example screenshots](docs/EXAMPLES.md) · [Parity matrix](docs/PARITY.md) · [Reference ledger](docs/REFERENCE.md) · [Visual comparisons](docs/COMPARISONS.md)
+[242 example screenshots](docs/EXAMPLES.md) · [Parity matrix](docs/PARITY.md) · [Reference ledger](docs/REFERENCE.md) · [Visual comparisons](docs/COMPARISONS.md)
 
 [![Graphite workspace with the Browser panel open](docs/examples/B.png)](docs/EXAMPLES.md)
 
@@ -20,7 +20,7 @@ This development server trusts the operator's local identity and stores SQLite d
 
 See [storage, upgrades and recovery](docs/DATABASE.md) before opening an existing database. The [scheduling guide](docs/SCHEDULES.md) covers recurrence, missed times, access and notifications.
 
-[Page chat](docs/PAGES.md) covers editing, sharing and restoring a page. [Brain review and corrections](docs/BRAIN.md) explains who can change knowledge and how the local worker flags an old note. [Local Brain client](docs/BRAIN-CLIENT.md) describes optional, read-only access for a trusted process. [Local tool calls](docs/LOCAL-TOOLS.md) use a separate, explicitly allowed service and require a decision per request. Both are off by default.
+[Private folders](docs/FOLDERS.md) covers snapshot imports and optional local sync. [Page chat](docs/PAGES.md) covers editing, sharing and restoring a page. [Brain review and corrections](docs/BRAIN.md) explains who can change knowledge and how the local worker flags an old note. [Local Brain client](docs/BRAIN-CLIENT.md) describes optional, read-only access for a trusted process. [Local tool calls](docs/LOCAL-TOOLS.md) use a separate, explicitly allowed service and require a decision per request. Both are off by default.
 
 ## Check the build
 

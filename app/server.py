@@ -10,7 +10,8 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import Field, ValidationError
 
-from . import (agent_imports, agents, brain, discovery, exports, first_run, library, local_tools, mail, model_status, note_checks, org, outside, previews, rooms,
+from . import (agent_imports, agents, brain, discovery, exports, first_run, folder_io, folder_sync, folders,
+               library, local_tools, mail, model_status, note_checks, org, outside, previews, rooms,
                schedule_log, schedules, settings, shared_brain, tool_protocol, transcription, updates, web, workspaces)
 from .actions import Edit, Input, execute
 from .catalog import CATALOG
@@ -53,8 +54,9 @@ class Upload(library.Audience):
     description: str = Field("", max_length=1200)
 
 
-def configuration(models=(), sites=(), agent_origins=(), tool_urls=()):
+def configuration(models=(), sites=(), agent_origins=(), tool_urls=(), brain_folders=()):
     return dict(models=["Local tools"] + [f"Ollama · {m}" for m in dict.fromkeys(models) if m],
+                folders=folder_io.locations(brain_folders),
                 tool_urls=[tool_protocol.endpoint(url) for url in tool_urls],
                 sites=[web.validate_address(url) for url in sites],
                 agents=[web.validate_address(url) for url in agent_origins])
@@ -70,6 +72,8 @@ def snapshot(ctx):
             item.pop("original")
         if item["kind"] == "schedule":
             entries[index] = schedules.present(ctx, item)
+        if item["kind"] == "folder":
+            entries[index] = folders.present(item)
         if item["kind"] == "toolServer":
             item["available"] = (ctx.actor == ctx.config.get("tool_user")
                                  and item["url"] in ctx.config.get("tool_urls", ()))
@@ -115,18 +119,21 @@ def binary_response(request, item, name, mime, raw, inline):
 def app_for(path, actor="local@example.invalid", *, config=None, background=True):
     store = Database(path)
     actor = workspaces.address(actor)
-    config = {**(config or configuration()), "tool_user": actor}
+    config = {**configuration(), **(config or {}), "tool_user": actor, "folder_user": actor}
     with store.connect(True) as db:
         workspaces.introduce(db, actor)
     worker = Worker(store, config)
+    monitor = folder_sync.Monitor(store, config)
 
     @asynccontextmanager
     async def lifespan(_):
         if background:
             worker.start()
+            monitor.start()
         try:
             yield
         finally:
+            monitor.close()
             worker.close()
 
     app = FastAPI(title="Agently local", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
@@ -171,6 +178,7 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
         with store.connect(False) as db:
             result = workspaces.session(db, actor)
             result["capabilities"] = {k: config[k] for k in ("models", "sites")}
+            result["capabilities"]["folders"] = sorted(config.get("folders", {}))
             result["capabilities"]["localTools"] = bool(config.get("tool_urls"))
             result["archive"] = exports.status(db, actor)
             return result
@@ -261,6 +269,8 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
             obj = ctx.get(key)
             if obj["kind"] == "schedule":
                 return schedules.present(ctx, obj)
+            if obj["kind"] == "folder":
+                return folders.present(obj)
             if obj["kind"] == "artifact":
                 return library.present(ctx, obj)
             obj.pop("claim", None)
@@ -306,6 +316,15 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
             record = ctx.get(key, "artifact")
             name, mime, raw = library.export(ctx, record, fmt)
             return binary_response(request, record, name, mime, raw, inline)
+
+    @app.post("/api/w/{wid}/folder-files")
+    def folder_files(wid: str, p: folders.Label):
+        with store.connect(False) as db:
+            path = folder_io.location(context(db, wid), p.name)
+        result = folder_io.scan(path).choices()
+        with store.connect(False) as db:
+            folder_io.location(context(db, wid), p.name)
+        return result
 
     @app.post("/api/w/{wid}/read-text")
     def read_text(wid: str, p: transcription.Request):

@@ -89,7 +89,7 @@ def lookup(ctx, job, query, agent, room):
     if "Brain" not in agent["tools"]:
         return []
     count = {"Low": 2, "Auto": 5, "Medium": 6, "High": 10}[job["effort"]]
-    found = brain.search(ctx, query, agent["id"], room, count)
+    found = brain.search(ctx, query, agent["id"], room, count, include_folders=not job.get("folderEvent"))
     job["citations"] = [{k: v for k, v in hit.items() if k != "excerpt"} for hit in found]
     step(job, f"{len(found)} matching approved sources", "Brain")
     return [f"[{i}] {hit['title']}\n{hit['excerpt']}" for i, hit in enumerate(found, 1)]

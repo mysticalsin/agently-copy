@@ -158,6 +158,11 @@ def remove_member(ctx, p):
             if obj["kind"] == "import" and obj["status"] in ("queued", "paused", "failed"):
                 from .imports import control, Control
                 control(departing, Control(id=obj["id"], operation="cancel"))
+            if obj["kind"] == "folder":
+                from .folders import pause
+                pause(obj)
+                obj.update(schedule="", triggerChoice={})
+                departing.save(obj)
             if obj["kind"] == "website":
                 from .sites import cancel
                 cancel(obj, "Membership ended.")

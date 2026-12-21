@@ -4,13 +4,14 @@ import {icon,face} from './icons.js'
 import {frame} from './shell.js'
 import {areas,known,pending,folderCount,readers,sourceCount,summary,relations,knowledgeLine,sourceIcons,mayReview} from './brain-data.js'
 import {website} from './site-reader.js'
+import {folderList,folderView} from './folders.js'
 import {sources} from './sources.js'
 import {review} from './knowledge.js'
 import {organization} from './organization.js'
 
 function nav(){
   const touch=(glyph,label,key,count=0)=>{
-    const id=s.id==='website'?'sources':s.id||'overview'
+    const id=['website','folder','folders'].includes(s.id)?'sources':s.id||'overview'
     return button(`${icon(glyph)}<span class="clip">${label}</span>${count?`<small>${count}</small>`:''}`,'go','brain'+(key==='overview'?'':'/'+key),'brain-nav-link'+selected(id===key),id===key?'aria-current="page"':'')
   }
   return `<nav class="brain-nav" aria-label="Brain areas" data-scroll="brain-nav">
@@ -144,7 +145,7 @@ on('import-control',key=>{
 })
 export function brainPage(){
   const name=Object.keys(areas).find(k=>k.toLowerCase()===s.id)
-  const views={people:directory,review,sources,website,org:organization}
+  const views={people:directory,review,sources,website,org:organization,folders:folderList,folder:folderView}
   const view=Object.hasOwn(views,s.id)?views[s.id]:null
   const body=typeof view==='function'?view():name?area(name):overview()
   return frame(nav(),`<div class="brain-scroll" data-scroll="brain-${h(s.id)}-${h(s.sub)}">${imports()}${body}</div>`,'brain')

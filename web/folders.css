@@ -1,0 +1,22 @@
+.folder-hub > .line:has(.brain-section) {align-items:start}
+.folder-hub > .line .brain-section {margin-bottom:6px}
+.folder-hub > .line:first-of-type .ib {margin-top:3px}
+.folder-hub > .card {margin:16px 0 24px;gap:13px;padding:18px 20px}
+.folder-hub > .card small {display:block;color:var(--muted)}
+.folder-hub > .card > .line:last-child {padding-top:13px;border-top:1px solid var(--line)}
+.folder-hub > .flex {margin:6px 0 18px}
+.folder-hub h3 {margin:16px 0}
+.folder-hub .brain-line {justify-content:flex-start;flex:1}
+.folder-hub .brain-line>span,.folder-hub .brain-line small {text-align:left}
+.folder-checks {max-height:42dvh;min-height:92px;overflow:auto;border:1px solid var(--edge);border-radius:10px}
+.folder-choice {display:flex;align-items:center;gap:9px;min-height:42px;padding:6px 12px;cursor:pointer}
+.folder-choice:hover,.folder-choice:focus-within {background:var(--hover)}
+.folder-choice>span,.folder-skips span {overflow-wrap:anywhere;flex:1}
+.folder-choice>.ico {color:var(--muted)}
+.folder-choice>small {white-space:nowrap}
+.folder-choice+.folder-choice {border-top:1px solid var(--line)}
+.folder-skips {font-size:.94rem;color:var(--muted);max-height:28dvh;overflow:auto}
+.folder-skips summary {padding:3px 0;color:var(--soft)}
+.folder-skips>p,.folder-skips>div {display:flex;align-items:baseline;gap:12px;padding:8px 6px}
+.folder-skips>div+div {border-top:1px solid var(--line)}
+.schedule-choice {font-size:.94rem;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--hover);padding:12px;max-height:240px;overflow:auto;border-radius:10px}

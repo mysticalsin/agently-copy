@@ -32,7 +32,7 @@ export const known=area=>all('knowledge').filter(k=>(!area||k.area===area)&&k.st
 export const pending=()=>all('knowledge').filter(k=>k.state==='pending')
 export const mayManage=k=>k.scope==='workspace'?s.ws.admin:mine(k)
 export const mayReview=k=>mayManage(k)||k.room&&mine(get(k.room))
-export const folders=()=>new Set(all('source').map(v=>v.folder).filter(Boolean))
+export const folders=()=>new Set([...all('source').map(v=>v.folder).filter(Boolean),...all('folder').map(f=>f.name)])
 export const folderCount=()=>folders().size+' '+(folders().size===1?'folder':'folders')
 export const sourceCount=()=>all('source').length+1
 export const readers=()=>agents().sort((a,b)=>Number(b.lead)-Number(a.lead)||b.created-a.created)

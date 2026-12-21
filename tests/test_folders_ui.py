@@ -1,0 +1,132 @@
+import re
+
+from playwright.sync_api import expect
+
+from tests.ui_base import BrowserCase
+
+
+class FolderUI(BrowserCase):
+    def prepare(self):
+        self.root = self.db.parent / "private"
+        self.root.mkdir()
+        self.sub = self.root / "Trips"
+        self.sub.mkdir()
+        self.meet = self.sub / "Meet.txt"
+        self.meet.write_text("Meet at Pine Ridge.")
+        (self.root / "Notes.txt").write_text("Bring a lamp.")
+        (self.root / "Hidden.txt").write_text("Only if chosen.")
+        (self.root / "Archive.zip").write_text("Synthetic")
+        (self.root / ".private").write_text("Hidden")
+        self.server.stop()
+        self.server.extra = ("--brain-folder", f"Board={self.root}")
+        self.server.start()
+        self.seed("brain/sources")
+        self.p.locator("[data-cmd=folder-source]").click()
+        self.click("Connect folder")
+        self.dialog.locator("[data-cmd=folder-preview]").click()
+        expect(self.dialog.locator(".folder-total")).to_contain_text("3 of 3 files")
+
+    def menu(self, action):
+        self.click("Folder menu")
+        self.choose(action)
+
+    @property
+    def status(self):
+        return self.p.locator(".folder-hub .card [role=status]")
+
+    def test_browse_choose_sync_pause_resume_and_disconnect(self):
+        self.prepare()
+        p = self.p
+        checkboxes = self.dialog.get_by_role("checkbox")
+        self.click("Deselect all")
+        expect(self.dialog.locator("[type=submit]")).to_be_disabled()
+        self.click("Select all")
+        expect(checkboxes.first).to_be_checked()
+        self.click("Deselect all")
+        search = self.dialog.get_by_role("searchbox")
+        search.fill("Trips/")
+        expect(checkboxes).to_have_count(2)
+        checkboxes.first.press("Space")
+        expect(self.dialog.locator(".folder-total")).to_contain_text("1 of 3")
+        search.fill("")
+        self.dialog.locator("label").filter(has_text="Notes.txt").click()
+        expect(self.dialog.locator(".folder-total")).to_contain_text("2 of 3")
+        self.submit()
+        expect(self.status).to_have_text("Synced with skips")
+        p.locator(".folder-skips summary").click()
+        expect(p.locator(".folder-skips")).to_contain_text("Archive.zip")
+        expect(p.locator(".folder-hub")).not_to_contain_text("Hidden.txt")
+        expect(p.locator(".folder-hub")).not_to_contain_text(".private")
+        self.menu("Pause")
+        expect(self.status).to_have_text("Paused")
+        self.meet.write_text("Meet at the lake instead.")
+        (self.sub / "New.md").write_text("Travel light")
+        (self.root / "Unrelated.txt").write_text("Unrelated")
+        self.server.stop()
+        self.server.start()
+        p.reload()
+        expect(self.status).to_have_text("Paused")
+        self.assertEqual(len(self.entries("knowledge")), 2)
+        self.click("Resume")
+        expect(p.get_by_text("Trips/New.md", exact=True)).to_be_visible()
+        p.get_by_text("Trips/Meet.txt", exact=True).click()
+        expect(self.dialog.locator(".knowledge-copy")).to_contain_text("lake instead")
+        self.click("Keep it", self.dialog)
+        self.click("Preview Trips/Meet.txt")
+        expect(self.dialog.get_by_text("Synced file")).to_be_visible()
+        expect(self.dialog.get_by_role("button", name="Delete file")).to_have_count(0)
+        self.click("Synced file")
+        self.assertEqual(len(self.entries("knowledge")), 3)
+        self.click("Delete Trips/New.md from Brain")
+        self.submit()
+        expect(p.get_by_text("Trips/New.md", exact=True)).to_have_count(0)
+        self.assertTrue((self.sub / "New.md").exists())
+        self.menu("Choose files…")
+        self.dialog.locator("label").filter(has_text="Notes.txt").click()
+        self.submit()
+        expect(p.get_by_text("Notes.txt", exact=True)).to_have_count(0)
+        self.menu("Disconnect")
+        self.submit()
+        expect(p.get_by_text("No folders connected.")).to_be_visible()
+        self.assertEqual(len(self.entries("knowledge")), 1)
+        self.assertEqual(self.meet.read_text(), "Meet at the lake instead.")
+        self.assertTrue((self.root / "Notes.txt").exists())
+
+    def test_removed_root_retains_copies_and_schedule_run_honors_approval(self):
+        self.prepare()
+        p = self.p
+        self.submit()
+        expect(self.status).to_have_text("Synced with skips")
+        lead = self.entries("agent")[0]
+        schedule = self.server.act(self.wid, "schedule.save", name="Publish report",
+                                   prompt="/page Report | Read the latest plan.", agent=lead["id"])
+        p.reload()
+        self.menu("On file changes…")
+        self.dialog.locator("select").select_option(schedule["id"])
+        expect(self.dialog.locator(".schedule-choice")).to_contain_text("latest plan")
+        self.submit()
+        expect(p.get_by_text("Run Publish report", exact=True)).to_be_visible()
+        self.assertEqual(self.entries("job"), [])
+        original = self.root.rename(self.db.parent / "other")
+        self.click("Sync now")
+        expect(self.status).to_have_text("Needs attention")
+        expect(p.locator(".folder-hub")).to_contain_text("Folder unavailable or replaced")
+        self.assertEqual(len(self.entries("knowledge")), 3)
+        original.rename(self.root)
+        self.meet.write_text("Event started")
+        self.click("Sync now")
+        expect(p.get_by_role("button", name="Last run")).to_be_visible()
+        self.click("Last run")
+        expect(p.get_by_text(re.compile("Save Report\\?")).first).to_be_visible()
+        self.assertEqual(self.entries("job")[0]["status"], "waiting")
+        self.assertFalse([i for i in self.entries("artifact") if i["name"] == "Report"])
+        self.server.stop()
+        self.server.extra = ()
+        self.server.start()
+        p.goto(self.server.url+"#brain/folder/"+self.entries("folder")[0]["id"])
+        p.reload()
+        expect(p.locator(".folder-hub")).to_contain_text("unavailable on this server")
+        expect(p.get_by_role("button", name="Sync now")).to_have_count(0)
+        self.menu("Disconnect")
+        self.submit()
+        expect(p.get_by_text("No folders connected.")).to_be_visible()

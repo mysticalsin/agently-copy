@@ -51,7 +51,7 @@ on('history',key=>readRecord(key,history=>{
     const v=row.values
     return `<details class="revision"><summary>${h(v.name||v.title)} · v${row.version}<small>${date(row.saved)} · ${clock(row.saved)} · ${h(who(row.actor))}</small></summary>
       <pre>${h(versionSummary(item,v))}</pre>
-      ${item.kind==='source'||item.kind==='knowledge'&&!mayManage(item)?'':button('Restore this version','restore-version',[key,item.version,row.version].join('|'),'btn')}</details>`
+      ${item.kind==='source'||item.folderCopy||item.kind==='knowledge'&&!mayManage(item)?'':button('Restore this version','restore-version',[key,item.version,row.version].join('|'),'btn')}</details>`
   }).join('')
   dialog('Earlier versions',body||empty('History','No earlier versions','Changes are saved here when you edit this item.'),{form:false,width:630})
 },'history'))

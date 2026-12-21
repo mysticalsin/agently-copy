@@ -246,3 +246,11 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-reading | [Correct English text beside the original image](examples/U-reading.png) | Local only | [ReadImage](PARITY.md#readimage) |
 | U-transcription | [Source with the submitted transcription](examples/U-transcription.png) | Local only | [ReviewImage](PARITY.md#reviewimage) |
 | U-scanned | [Second PDF scan and the number of pages prepared](examples/U-scanned.png) | Local only | [ReadScan](PARITY.md#readscan) |
+| U-folder-connect | [Select a directory previously enabled at startup](examples/U-folder-connect.png) | Local only | [FolderList](PARITY.md#folderlist) |
+| U-folder-files | [Choose files, include later additions and view skip reasons](examples/U-folder-files.png) | Local only | [FolderChoose](PARITY.md#folderchoose) |
+| U-folder-sync | [Private copies awaiting review after a local sync](examples/U-folder-sync.png) | Local only | [FolderSync](PARITY.md#foldersync) |
+| U-folder-menu | [Connected folder controls](examples/U-folder-menu.png) | Local only | [FolderMenu](PARITY.md#foldermenu) |
+| U-folder-paused | [Private folder paused, copies retained](examples/U-folder-paused.png) | Local only | [FolderMenu](PARITY.md#foldermenu) |
+| U-folder-schedule | [Review a private schedule before enabling change triggers](examples/U-folder-schedule.png) | Local only | [FolderEvent](PARITY.md#folderevent) |
+| U-folder-unavailable | [Moved root keeps the previous good copies](examples/U-folder-unavailable.png) | Local only | [FolderSkip](PARITY.md#folderskip) |
+| U-folder-disconnect | [Disconnect with a precise copy retention notice](examples/U-folder-disconnect.png) | Local only | [FolderMenu](PARITY.md#foldermenu) |

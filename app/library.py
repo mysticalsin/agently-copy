@@ -107,6 +107,7 @@ class Revise(Edit):
 @action("artifact.edit", Revise)
 def edit(ctx, p):
     item = ctx.get(p.id, "artifact", own=True, version=p.version)
+    valid(not item.get("folderId"), "Rename this file in the original folder.")
     item.update(name=filename(p.name), working=p.working)
     item.pop("lastEdit", None)
     if p.text is not None:
@@ -136,12 +137,15 @@ class Copy(Audience, Edit):
 @action("artifact.copy", Copy)
 def copy(ctx, p):
     item = ctx.get(p.id, "artifact", own=True, version=p.version)
+    valid(not item.get("folderCopy") or p.scope == "private", "Folder copies stay private.")
     valid(item["scope"] == "private" or (item["room"] == p.room and item["scope"] == p.scope),
           "Copy an item in its original audience.")
     check_audience(ctx, p)
     if item["uploaded"]:
         data = ctx.one("SELECT content FROM binaries WHERE entry=?", item["id"])["content"]
         details = {k: item[k] for k in ("text", "type", "mime", "size", "notice")}
+        if item.get("folderCopy"):
+            details["folderCopy"] = True
         if item.get("fileFormat"):
             details["fileFormat"] = item["fileFormat"]
         return store_upload(ctx, p, p.name, data, details)
@@ -191,6 +195,7 @@ def restore(ctx, p):
     revision = ctx.one("SELECT data FROM revisions WHERE entry=? AND version=?", p.id, p.revision)
     valid(revision, "That revision has expired.")
     values = json.loads(revision["data"])
+    valid(not item.get("folderCopy"), "Earlier folder snapshots are read-only.")
     if item["kind"] == "agent":
         from .agents import Agent, Change, change
         fields = [f for f in Agent.model_fields if f in values and

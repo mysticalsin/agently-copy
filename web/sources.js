@@ -6,6 +6,7 @@ import {$,$$,on,fire,h,button,ib,dialog,dismiss,searchField,area,field,select,ch
 import {summary,line,sourceIcons,folderCount,known,areas,relations} from './brain-data.js'
 import {appMeta} from './apps.js'
 import {audience,wireAudience,readAudience,scopeLabel} from './records.js'
+import {folderStatus} from './folders.js'
 import './add-knowledge.js'
 
 function records(items) {
@@ -41,7 +42,7 @@ export function sources(){
       ${button(icon('Plus',14)+'Add a source','source-picker','','quiet')}</div>`
   }
   return `<div class="brain-upkeep">${summary('Sources','Where the Brain learns from. Agents only read what’s connected here.')}
-    ${line('Folder','Folders on this computer',folderCount(),'folder-source','', '<small>Not synced</small>')}
+    ${line('Folder','Folders on this computer',folderCount(),'folder-source','', `<small>${folderStatus()}</small>`)}
     ${line('Building2','Company profile','Your company, its team and the people around it','go','brain/sources/company')}
     ${line('Files','All documents',known().length+' things saved across every area','go','brain/sources/docs')}
     ${line('FileText','Your notes','Notes you and your agents write','go','brain/sources/notes')}

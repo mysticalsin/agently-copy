@@ -43,12 +43,12 @@ export function toolbar(f){
   const edited=edit&&page&&f.lastEdit?`<span class="page-edited flex">Edited by ${h(agent?.name||get(f.lastEdit.job)?.agentName||'agent')}
     ${button('Undo','undo-page',[f.id,f.version,f.lastEdit.revision].join('|'),'link')}</span>`:''
   return `<div class="flex wrap file-tools">${scope}${edited}
-    ${edit?button(icon('Pencil',14)+(f.uploaded?'Rename':'Edit'),'file-editor',f.id,'btn'):`<span class="pill">Read-only</span>`}
+    ${f.folderId?button(icon('Folder',14)+'Synced file','go','brain/folder/'+f.folderId,'btn'):edit?button(icon('Pencil',14)+(f.uploaded?'Rename':'Edit'),'file-editor',f.id,'btn'):`<span class="pill">Read-only</span>`}
     ${edit&&f.type==='Drafts'?button(f.mail?'Copy body to a page':'Save as page','file-promote',f.id,'btn'):''}
     ${edit?button('Earlier versions','history',f.id,'quiet'):''}
     <div class="fill"></div>${page?button('Export'+icon('ChevronDown',14),'file-export',f.id,'btn'):saveLink(f,'original',f.mail?'Download .eml':'Download')}
     ${edit?ib('Copy','Make a copy','file-copy',f.id):''}
-    ${edit?ib('Trash2',page?'Delete page':'Delete file','delete-file',f.id):''}</div>`
+    ${edit&&!f.folderId?ib('Trash2',page?'Delete page':'Delete file','delete-file',f.id):''}</div>`
 }
 function renderPreview(f){
   const list=sequence(f),pos=list.findIndex(x=>x.id===f.id)
@@ -69,7 +69,7 @@ function renderPreview(f){
     <div class="preview-frame" tabindex="0" data-record="${f.id}" data-ver="${f.version}">${previewBody(f)}</div>
     <footer class="flex wrap">${adjacent(-1,'ChevronLeft','Previous file')}${pos>=0?`<small>${pos+1} of ${list.length}</small>`:''}${adjacent(1,'ChevronRight','Next file')}
       <div class="fill"></div>
-      ${f.uploaded && mine(f) && !['Video','Audio'].includes(f.type)?button('Add to Brain','source-file',f.id,'quiet'):''}
+      ${f.uploaded && !f.folderCopy && mine(f) && !['Video','Audio'].includes(f.type)?button('Add to Brain','source-file',f.id,'quiet'):''}
       ${thread && job?button(icon('MessageCircle')+'From '+h(maker),'job',job.id,'btn'):''}
       ${f.type==='Pages'&&mine(f)&&!f.room?button(icon('MessagesSquare')+'Page chat','open-page',f.id,'btn'):
         ask?button('Ask '+h(assistant.name),'ask-file',f.id,'btn'):''}
@@ -128,10 +128,10 @@ on('file-export', (key,el)=>{
 on('file-copy',key=>{
   const f=get(key)
   dialog('Make a copy',`${field('name','Name','Copy of '+f.name,'required maxlength="180" autofocus')}
-    ${f.scope==='private'?audience(f):`<p class="muted">Visible to ${h(scopeLabel(f))}</p>`}
+    ${f.folderCopy?'<p class="muted">Only you can see this copy.</p>':f.scope==='private'?audience(f):`<p class="muted">Visible to ${h(scopeLabel(f))}</p>`}
     ${footer('Make a copy')}`,{
     init:wireAudience, submit:async vals=>{
-      const opts=f.scope==='private'?readAudience(vals):{scope:f.scope,agent:f.agent,room:f.room}
+      const opts=f.scope==='private'&&!f.folderCopy?readAudience(vals):{scope:f.scope,agent:f.agent,room:f.room}
       const result=await action('artifact.copy',{...rev(f),...opts,name:vals.name})
       return fire('preview',result.id)
     }

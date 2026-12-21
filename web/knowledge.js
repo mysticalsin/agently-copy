@@ -128,12 +128,14 @@ on('source',key=>readRecord(key,src=>{
     ${src.url?`<p class="source-url">${h(src.url)}</p>`:''}
     ${refreshControls(src,children)}${byline(src)}
     ${src.notice?`<p class="dialog-hint">${h(src.notice)}</p>`:''}
+    ${src.folder?`<p class="dialog-hint">${h(src.folder)} / ${h(src.relative||src.title)}</p>`:''}
+    ${get(src.folderId)?button(icon('Folder')+'Open folder','go','brain/folder/'+src.folderId,'btn'):''}
     ${get(src.artifact)?button(icon('File')+'Open file','preview',src.artifact,'btn'):''}
     ${get(src.job)?button('Open original conversation','job',src.job,'btn'):''}
     <div class="stack"><h3>Knowledge from this source</h3>${children.map(knowledgeLine).join('')}</div>
     <details class="original"><summary>${src.transcribed?'Submitted transcription':'Original text'}</summary><pre>${h(src.original||'No readable text.')}</pre></details>
     ${admin?`<div class="flex wrap">
-      ${mine(src)&&!src.room&&!src.site?button('Change access','source-access',src.id,'btn'):''}
+      ${mine(src)&&!src.room&&!src.site&&!src.folder?button('Change access','source-access',src.id,'btn'):''}
       ${button(src.enabled?'Disable':'Enable','source-enable',src.id,'btn')}
       ${mine(src)?button('Earlier versions','history',src.id,'quiet'):''}
       ${button('Remove source','source-remove',src.id,'quiet danger')}

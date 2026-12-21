@@ -17,10 +17,13 @@ def main():
                         help="Allow public Agent Cards and explicitly reviewed A2A text messages on this origin")
     parser.add_argument("--tool-url", action="append", default=[],
                         help="Allow one exact stateless, local, no-auth read-only MCP endpoint")
+    parser.add_argument("--brain-folder", action="append", default=[], metavar="LABEL=PATH",
+                        help="Offer one dedicated directory for private read-only Brain sync")
     args = parser.parse_args()
     models = [s.strip() for s in os.environ.get("AGENTLY_OLLAMA_MODELS", "").split(",")]
     os.umask(0o077)
-    app = app_for(args.db, args.user, config=configuration(models, args.site_origin, args.agent_origin, args.tool_url))
+    app = app_for(args.db, args.user, config=configuration(models, args.site_origin, args.agent_origin,
+                                                           args.tool_url, args.brain_folder))
     uvicorn.run(app, host="127.0.0.1", port=args.port, proxy_headers=False, access_log=False)
 
 

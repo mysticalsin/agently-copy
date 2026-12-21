@@ -181,6 +181,8 @@ def retry(ctx, p):
                                skill=job["skill"], attachments=job["attachments"], handoff=job["handoff"]),
                      retry=p.id, schedule=job["schedule"])
     if schedule:
+        if job.get("folderEvent"):
+            attempt["folderEvent"] = True
         schedules.mark_job(ctx, schedule, attempt, now(), "Retry")
         ctx.save(schedule)
     if job.get("pageTarget"):

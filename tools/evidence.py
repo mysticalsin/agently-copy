@@ -6,6 +6,12 @@ from .frames import SAMPLES
 # Use stable feature identifiers instead of matching localized button text.
 FEATURES = {
     "Frame": "H",
+    "FolderList": "U-folder-connect",
+    "FolderChoose": "U-folder-files",
+    "FolderSync": "U-folder-sync",
+    "FolderMenu": "U-folder-menu U-folder-disconnect U-folder-paused",
+    "FolderSkip": "U-folder-unavailable",
+    "FolderEvent": "U-folder-schedule",
     "FindConsent": "U-find U-find-choice",
     "FindMinimum": "U-find-minimum",
     "FindReview": "U-find-list U-find-rules U-find-team",

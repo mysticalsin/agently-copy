@@ -11,7 +11,7 @@ Each saved entry has a knowledge record and a source. The source preserves the i
 - **Disabled sources** do not supply answers even if a fact was previously accepted. A disabled webpage also stops refreshing. Removing the source removes its knowledge. Uploaded artifacts have their own lifecycle.
 - **History** is a separate access decision. A restore creates another revision. Deleting a Brain entry does not erase an earlier conversation, downloaded data, an export or an artifact containing that information.
 
-Local search ranks matching text passages. It does not guarantee a relevant result for synonyms. File extraction depends on the available parsers. A folder import reads selected files once, with no background access to the original directory. Public webpage retrieval is off until a specific origin is allowed when starting the server.
+Local search ranks matching text passages. It does not guarantee a relevant result for synonyms. File extraction depends on the available parsers. The browser can import a one-time snapshot. An explicitly configured [private folder](FOLDERS.md) can sync changes while the local process is running. Public webpage retrieval is off until a specific origin is allowed when starting the server.
 
 ## Check an older note
 
