@@ -1,0 +1,99 @@
+import json
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from fastapi.testclient import TestClient
+
+from app.server import app_for, configuration
+from tests.base import Case, OWNER, OTHER
+
+
+class Fixture(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html")
+        self.end_headers()
+        self.wfile.write(b"<html lang='en'><title>Studio</title><h1>Work</h1><img src='example'></html>")
+
+    def log_message(self, *args):
+        pass
+
+
+class HTTP(Case):
+    def client(self, actor=OWNER, config=None):
+        app = app_for(self.path, actor, background=False, config=config)
+        return self.enterContext(TestClient(app, base_url="http://127.0.0.1", headers={"x-agently": "local"}))
+
+    def setUp(self):
+        super().setUp()
+        self.api = f"/api/w/{self.wid}"
+        self.me = self.client()
+        self.other = self.client(OTHER)
+
+    def test_scope_and_origin_checks(self):
+        self.assertEqual(self.me.get(self.api, headers={"host": "other.invalid"}).status_code, 403)
+        self.assertEqual(self.me.get(self.api, headers={"origin": "https://other.invalid"}).status_code, 403)
+        self.assertEqual(self.me.post("/api/workspaces", json={"name": "No"},
+                                      headers={"x-agently": ""}).status_code, 403)
+        self.assertEqual(self.other.get(self.api).status_code, 404)
+        self.assertEqual(self.me.post(self.api + "/action/people.invite", json={"address": OTHER}).status_code, 200)
+        self.assertEqual(self.other.get(self.api).status_code, 404)
+        self.assertEqual(self.other.post(f"/api/invitations/{self.wid}", json={"accept": True}).status_code, 200)
+        self.assertEqual(self.other.get(self.api).json()["role"], "member")
+        self.assertEqual(self.other.post(self.api + "/action/people.invite",
+                                         json={"address": "new@example.invalid"}).status_code, 403)
+        self.assertEqual(self.other.get(self.api + "/item/" + self.lead["id"]).status_code, 404)
+        self.assertEqual(self.me.get("/api/session").json()["user"]["address"], OWNER)
+        self.assertEqual(len(self.me.get("/api/catalog").json()["agents"]), 15)
+
+    def test_upload_edit_access_and_ranges(self):
+        self.join()
+        body = {"file": ("sample.md", b"welcome here", "text/plain")}
+        result = self.me.post(self.api + "/upload", files=body, data={"metadata": json.dumps({"purpose": "brain"})})
+        self.assertEqual(result.status_code, 200, result.text)
+        key = result.json()["id"]
+        url = self.api + "/files/" + key
+        self.assertEqual(self.me.get(url).content, b"welcome here")
+        response = self.me.get(url, headers={"Range": "bytes=1-3"})
+        self.assertEqual(response.status_code, 206)
+        self.assertEqual(response.content, b"elc")
+        self.assertEqual(self.me.get(url, headers={"Range": "bytes=60-80"}).status_code, 416)
+        self.assertEqual(self.other.get(url).status_code, 404)
+        self.assertEqual(self.other.get(self.api + "/history/" + key).status_code, 404)
+        self.assertEqual(self.other.get(self.api + "/item/" + result.json()["knowledge"]).status_code, 404)
+        self.assertEqual(self.me.post(self.api + "/upload", files=body, data={"metadata": "oops"}).status_code, 422)
+
+    def test_safe_replay_and_delete(self):
+        headers = {"x-request-id": "client-event-123"}
+        data = dict(prompt="/today", thread=self.main["id"])
+        a, b = [self.me.post(self.api + "/action/job.send", json=data, headers=headers).json() for _ in range(2)]
+        self.assertEqual(a["id"], b["id"])
+        self.assertEqual(len(self.items("job")), 1)
+        self.join()
+        action = self.api + "/action/workspace.delete"
+        revision = self.me.get(self.api).json()["revision"]
+        body = dict(name="Studio", revision=revision)
+        self.assertEqual(self.other.post(action, json=body).status_code, 403)
+        self.assertEqual(self.me.post(action, json=dict(body, name="Other")).status_code, 422)
+        self.assertEqual(self.me.post(action, json=body).status_code, 200)
+        self.assertEqual(self.me.get(self.api).status_code, 404)
+        with self.store.connect(False) as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM entries").fetchone()[0], 0)
+
+    def test_web_import_and_audit(self):
+        local = ThreadingHTTPServer(("127.0.0.1", 0), Fixture)
+        self.addCleanup(local.server_close)
+        self.addCleanup(local.shutdown)
+        threading.Thread(target=local.serve_forever, daemon=True).start()
+        base = f"http://127.0.0.1:{local.server_port}"
+        data = {"sourceType": "Webpage", "url": base + "/page"}
+        self.assertEqual(self.me.post(self.api + "/webpage", json=data).status_code, 403)
+        enabled = self.client(config=configuration(sites=[base]))
+        result = enabled.post(self.api + "/webpage", json=data)
+        self.assertEqual(result.status_code, 200, result.text)
+        self.assertEqual(result.json()["state"], "pending")
+        self.assertIn("Studio", result.json()["text"])
+        self.act("settings", group="workspace", values=dict(website=base + "/page"))
+        checks = enabled.post(self.api + "/audit", json={}).json()["checks"]
+        self.assertFalse(checks["Image alternatives"])
+        self.assertTrue(checks["Language"])

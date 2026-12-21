@@ -1,0 +1,261 @@
+"""Same-origin web application. The trusted local process chooses the identity."""
+
+import json
+import os
+import re
+from contextlib import asynccontextmanager
+from pathlib import Path
+from urllib.parse import quote
+
+from fastapi import FastAPI, Form, HTTPException, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
+from pydantic import Field, ValidationError
+
+from . import agents, brain, library, rooms, schedules, settings, web, workspaces
+from .actions import Input, execute
+from .catalog import CATALOG
+from .extract import inspect
+from .store import Context, Database, ROOT, now, require, valid
+from .worker import Worker
+
+STATIC = ROOT.parent / "web"
+
+
+class NewWorkspace(Input):
+    name: str = Field(min_length=1, max_length=80)
+
+
+class Answer(Input):
+    accept: bool
+
+
+class Upload(library.Audience):
+    purpose: str = "library"
+    area: str = "Business"
+    slot: str = Field("", max_length=100)
+    title: str = Field("", max_length=180)
+    text: str = Field("", max_length=2000)
+    description: str = Field("", max_length=1200)
+
+
+def configuration(models=(), sites=()):
+    return dict(models=["Local tools"] + [f"Ollama · {m}" for m in dict.fromkeys(models) if m],
+                sites=[web.validate_address(url) for url in sites])
+
+
+def snapshot(ctx):
+    entries = ctx.all()
+    for item in entries:
+        if item["kind"] == "artifact":
+            item.pop("text")
+        if item["kind"] == "source":
+            item.pop("original")
+        if item["kind"] == "job":
+            item.pop("claim", None)
+    members = ctx.many("SELECT m.address,m.role,m.manager,a.name,json_extract(a.prefs,'$.title') AS title "
+                       "FROM members m JOIN accounts a ON a.address=m.address WHERE m.workspace=? "
+                       "ORDER BY m.rowid", ctx.wid)
+    invitations = ctx.many("SELECT address,role,created,inviter FROM invitations WHERE workspace=?",
+                           ctx.wid) if ctx.admin else []
+    return dict(id=ctx.wid, name=ctx.name, revision=ctx.revision, role=ctx.role, admin=ctx.admin,
+                actor=ctx.actor, entries=entries, members=members, invitations=invitations,
+                member=settings.MemberPrefs(**ctx.prefs).model_dump(), personal=settings.personal(ctx),
+                workspace=settings.WorkspaceOptions(**ctx.options).model_dump())
+
+
+def binary_response(request, item, name, mime, raw, inline):
+    if inline and mime.startswith(("image/", "audio/", "video/")):
+        mode = "inline"
+    else:
+        mode = "attachment"
+    headers = {"Content-Disposition": f"{mode}; filename*=UTF-8''{quote(name, safe='')}",
+               "Accept-Ranges": "bytes"}
+    size, status = len(raw), 200
+    value = request.headers.get("range")
+    if value:
+        match = re.fullmatch(r"bytes=(\d{0,12})-(\d{0,12})", value)
+        if not match or not any(match.groups()):
+            return Response(status_code=416, headers={"Content-Range": f"bytes */{size}"})
+        start, end = match.groups()
+        first = int(start) if start else max(0, size - int(end))
+        last = min(size - 1, int(end)) if start and end else size - 1
+        if first > last:
+            return Response(status_code=416, headers={"Content-Range": f"bytes */{size}"})
+        headers["Content-Range"] = f"bytes {first}-{last}/{size}"
+        raw, status = raw[first:last + 1], 206
+    return Response(raw, status_code=status, media_type=mime, headers=headers)
+
+
+def app_for(path, actor="local@example.invalid", *, config=None, background=True):
+    store = Database(path)
+    actor = workspaces.address(actor)
+    config = config or configuration()
+    with store.connect(True) as db:
+        workspaces.introduce(db, actor)
+    worker = Worker(store, config)
+
+    @asynccontextmanager
+    async def lifespan(_):
+        if background:
+            worker.start()
+        try:
+            yield
+        finally:
+            worker.close()
+
+    app = FastAPI(title="Agently local", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+    app.state.store = store
+    app.state.worker = worker
+
+    @app.middleware("http")
+    async def local_only(request, call_next):
+        host = request.headers.get("host", "")
+        origin = request.headers.get("origin")
+        if (not re.fullmatch(r"(localhost|127\.0\.0\.1)(:\d{1,5})?", host)
+                or origin and origin != "http://" + host
+                or request.headers.get("sec-fetch-site") in ("cross-site", "same-site")):
+            return JSONResponse({"detail": "Use the local app window."}, status_code=403)
+        if request.method not in ("GET", "HEAD"):
+            if request.headers.get("x-agently") != "local":
+                return JSONResponse({"detail": "Open the app to make changes."}, status_code=403)
+            limit = 52_000_000 if request.url.path.endswith("/upload") else 2_000_000
+            size = request.headers.get("content-length", "")
+            if not size.isdigit() or len(size) > 10 or int(size) > limit:
+                return JSONResponse({"detail": "Request is missing a valid size or is too large."}, status_code=413)
+        response = await call_next(request)
+        response.headers.update({
+            "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
+            "Referrer-Policy": "no-referrer", "Cross-Origin-Resource-Policy": "same-origin",
+            "Content-Security-Policy": "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; "
+                                       "style-src 'self' 'unsafe-inline'; script-src 'self'; object-src 'none'; "
+                                       "base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+        })
+        return response
+
+    @app.exception_handler(RequestValidationError)
+    @app.exception_handler(ValidationError)
+    async def malformed(request, error):
+        return JSONResponse({"detail": "Check the required fields and try again."}, status_code=422)
+
+    def context(db, wid):
+        return Context(db, wid, actor, config)
+
+    @app.get("/api/session")
+    def session():
+        with store.connect(False) as db:
+            result = workspaces.session(db, actor)
+            result["capabilities"] = config
+            return result
+
+    @app.get("/api/catalog")
+    def catalog():
+        return CATALOG
+
+    @app.post("/api/workspaces")
+    def create(p: NewWorkspace):
+        with store.connect(True) as db:
+            return dict(id=workspaces.create_workspace(db, actor, p.name))
+
+    @app.post("/api/invitations/{wid}")
+    def invite(wid: str, p: Answer):
+        with store.connect(True) as db:
+            workspaces.answer_invite(db, actor, wid, p.accept)
+            return dict(accepted=p.accept)
+
+    @app.get("/api/w/{wid}")
+    def state(wid: str):
+        with store.connect(False) as db:
+            return snapshot(context(db, wid))
+
+    @app.get("/api/w/{wid}/revision")
+    def revision(wid: str):
+        with store.connect(False) as db:
+            ctx = context(db, wid)
+            user = ctx.one("SELECT revision FROM accounts WHERE address=?", actor)
+            return dict(workspace=ctx.revision, user=user["revision"])
+
+    @app.post("/api/w/{wid}/action/{op}")
+    def dispatch(wid: str, op: str, payload: dict, request: Request):
+        with store.connect(True) as db:
+            ctx = context(db, wid)
+            nonce = request.headers.get("x-request-id")
+            if op == "job.send" and nonce:
+                valid(re.fullmatch("[a-zA-Z0-9-]{10,80}", nonce), "Invalid request ID.")
+                saved = ctx.one("SELECT result FROM submissions WHERE workspace=? AND actor=? AND request_id=?",
+                                wid, actor, nonce)
+                if saved:
+                    return ctx.get(saved["result"], "job", own=True)
+            result = execute(ctx, op, payload)
+            if op == "job.send" and nonce:
+                ctx.db.execute("INSERT INTO submissions VALUES(?,?,?,?)", (wid, actor, nonce, result["id"]))
+            return result
+
+    @app.get("/api/w/{wid}/item/{key}")
+    def item(wid: str, key: str):
+        with store.connect(False) as db:
+            obj = context(db, wid).get(key)
+            obj.pop("claim", None)
+            return obj
+
+    @app.get("/api/w/{wid}/history/{key}")
+    def history(wid: str, key: str):
+        with store.connect(False) as db:
+            return library.versions(context(db, wid), key)
+
+    @app.post("/api/w/{wid}/upload")
+    def upload(wid: str, file: UploadFile, metadata: str = Form("{}")):
+        with store.connect(False) as db:
+            context(db, wid)
+        p = Upload.model_validate_json(metadata)
+        valid(p.purpose in ("library", "chat", "brain"), "Choose a file destination.")
+        data = file.file.read(50_000_001)
+        name = file.filename or "File"
+        details = inspect(name, data, p.purpose)
+        with store.connect(True) as db:
+            ctx = context(db, wid)
+            artifact = library.store_upload(ctx, p, name, data, details)
+            if p.purpose == "brain":
+                knowledge = brain.add(ctx, brain.Add(**p.model_dump(exclude={"purpose"}),
+                                                      sourceType="File", artifact=artifact["id"]))
+                return dict(id=artifact["id"], knowledge=knowledge["id"])
+            return dict(id=artifact["id"])
+
+    @app.get("/api/w/{wid}/files/{key}")
+    def download(wid: str, key: str, request: Request, fmt: str = "original", inline: bool = False):
+        with store.connect(False) as db:
+            ctx = context(db, wid)
+            record = ctx.get(key, "artifact")
+            name, mime, raw = library.export(ctx, record, fmt)
+            return binary_response(request, record, name, mime, raw, inline)
+
+    @app.post("/api/w/{wid}/webpage")
+    def website(wid: str, p: brain.Add):
+        with store.connect(False) as db:
+            ctx = context(db, wid)
+            library.check_audience(ctx, p)
+        result = web.fetch(config, p.url)
+        with store.connect(True) as db:
+            return web.webpage(context(db, wid), p, result)
+
+    @app.post("/api/w/{wid}/audit")
+    def audit(wid: str):
+        with store.connect(False) as db:
+            ctx = context(db, wid)
+            require(ctx.admin)
+            url = ctx.options.get("website")
+            valid(url, "Choose your website in Workspace settings.")
+        result = web.fetch(config, url)
+        with store.connect(True) as db:
+            return web.save_audit(context(db, wid), result)
+
+    @app.get("/api/w/{wid}/export")
+    def export(wid: str):
+        with store.connect(False) as db:
+            ctx = context(db, wid)
+            mine = [item for item in ctx.all() if item["owner"] == actor]
+            return dict(workspace=ctx.name, personal=settings.personal(ctx), records=mine)
+
+    app.mount("/", StaticFiles(directory=STATIC, html=True), name="ui")
+    return app

@@ -1,0 +1,24 @@
+import argparse
+import os
+from pathlib import Path
+
+import uvicorn
+
+from .server import app_for, configuration
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Run the local workspace on loopback.")
+    parser.add_argument("--db", type=Path, default=Path.home() / ".agently-local" / "workspace.sqlite")
+    parser.add_argument("--port", type=int, default=4173)
+    parser.add_argument("--user", default="local@example.invalid", help="Trusted local identity")
+    parser.add_argument("--site-origin", action="append", default=[], help="Enable public, read-only URL import from this origin")
+    args = parser.parse_args()
+    models = [s.strip() for s in os.environ.get("AGENTLY_OLLAMA_MODELS", "").split(",")]
+    os.umask(0o077)
+    app = app_for(args.db, args.user, config=configuration(models, args.site_origin))
+    uvicorn.run(app, host="127.0.0.1", port=args.port, proxy_headers=False, access_log=False)
+
+
+if __name__ == "__main__":
+    main()
