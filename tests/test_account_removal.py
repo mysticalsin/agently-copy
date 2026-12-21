@@ -173,3 +173,16 @@ class Removal(Case):
         with self.store.connect(False) as db:
             self.assertFalse(db.execute("SELECT 1 FROM workspaces WHERE id=?", (personal,)).fetchone())
             self.assertFalse(db.execute("PRAGMA foreign_key_check").fetchall())
+
+    def test_room_task_attribution_is_retired_and_reminders_cancelled(self):
+        self.join()
+        leader = self.hire(scope="workspace")
+        room = self.act("room.save", name="Studio", agents=[leader["id"]], members=[OTHER])
+        task = self.act("room.assign", **rev(room), assignee=OTHER, title="Check a figure", cadence="Daily")
+        self.act("room.task", OTHER, **rev(task), operation="progress", note="Checking.")
+        self.retire(self.client(OTHER), OTHER)
+        record = self.get(task)
+        self.assertEqual(record["state"], "cancelled")
+        self.assertEqual(record["next"], 0)
+        self.assertNotIn(OTHER, json.dumps(record))
+        self.assertEqual(record["events"][1]["note"], "Checking.")

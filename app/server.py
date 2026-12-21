@@ -298,7 +298,7 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
             ctx = context(db, wid)
             nonce = request.headers.get("x-request-id")
             replay = {"job.send": "job", "tool.review": "job", "mail.prepare": "job", "agent.import": "agentImport",
-                      "todo.create": "todo", "todo.delegate": "job", "todo.followup": "job"}.get(op)
+                      "room.assign": "roomTask", "todo.create": "todo", "todo.delegate": "job", "todo.followup": "job"}.get(op)
             if replay and nonce:
                 valid(re.fullmatch("[a-zA-Z0-9-]{10,80}", nonce), "Invalid request ID.")
                 if replay != "job":

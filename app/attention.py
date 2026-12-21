@@ -4,7 +4,7 @@ import json
 
 from pydantic import Field
 
-from . import note_checks, todos
+from . import note_checks, room_tasks, todos
 from .actions import Input, action
 from .store import now, stale, valid
 
@@ -14,6 +14,8 @@ DAY = 86_400_000
 def decisions(ctx, entries):
     owned = {i["id"] for i in entries if i["kind"] == "room" and i["owner"] == ctx.actor}
     for item in entries:
+        if item["kind"] == "roomTask" and room_tasks.pending(item, ctx.actor):
+            yield item
         if item["kind"] == "todo" and todos.ready(ctx, item):
             yield item
         if item["kind"] == "noteCheck" and item["owner"] == ctx.actor:
@@ -112,6 +114,7 @@ def reset(ctx, p):
 
 def expire(db, stamp):
     todos.wake(db, stamp)
+    room_tasks.due(db, stamp)
     rows = db.execute("SELECT workspace,actor FROM attention_order WHERE expires>0 AND expires<=?",
                       (stamp,)).fetchall()
     for wid, actor in rows:
@@ -137,6 +140,8 @@ def brief(ctx, job):
         if item["kind"] == "todo":
             label = "To-do" if item["type"] == "todo" else "A promise is past due"
             lines.append(label + " · " + item["title"])
+        elif item["kind"] == "roomTask":
+            lines.append("Room task · " + item["title"])
         elif item["kind"] == "job":
             lines.append(labels.get(item["wait"], "Review") + " · " + item["agentName"])
         else:

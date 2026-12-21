@@ -4,6 +4,7 @@ from typing import Literal
 
 from pydantic import Field
 
+from . import room_tasks
 from .actions import Edit, Input, action
 from .agents import Hire, available, from_template, main, make_agent, stop_dependent
 from .catalog import TEAMS
@@ -68,6 +69,7 @@ def save_room(ctx, p):
             "agents", "members", "lead", "shared", "rules", "location", "permission"
         )):
             stop_dependent(ctx, room["id"], "Room participants or policy changed.", True)
+        room_tasks.retire(ctx, room, set(room["members"]) - set(p.members))
         room.update(data)
         return ctx.save(room, history=True)
     room = ctx.create("room", data)
@@ -82,6 +84,7 @@ def leave(ctx, p):
     room = ctx.get(p.id, "room", version=p.version)
     require(room["owner"] != ctx.actor, "The room’s owner can delete it instead.")
     stop_dependent(ctx, room["id"], "Room participants changed.", True)
+    room_tasks.retire(ctx, room, {ctx.actor})
     room["members"].remove(ctx.actor)
     ctx.save(room)
 

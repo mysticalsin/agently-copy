@@ -58,6 +58,8 @@ def pass_rooms(ctx, owner):
         if room["owner"] != ctx.actor:
             continue
         agents.stop_dependent(ctx, room["id"], "The room owner left the workspace.", True)
+        from .room_tasks import retire
+        retire(ctx, room, {ctx.actor})
         candidates = [a for a in room["members"] if ctx.member(a)]
         if not candidates:
             continue
@@ -128,9 +130,12 @@ def charts(db, actor):
 
 def clean(data, actor):
     """Redact structured attribution only. A person's authored text stays intact."""
-    for key in ("reviewer", "roomApprover", "pausedBy", "transcriber"):
+    for key in ("reviewer", "roomApprover", "pausedBy", "transcriber", "assignee"):
         if data.get(key) == actor:
             data[key] = DELETED
+    if "assignee" in data and "events" in data:
+        data["events"] = [{key: DELETED if key in ("by", "assignee") and value == actor else value
+                           for key, value in event.items()} for event in data["events"]]
     if data.get("reports") == actor:
         data["reports"] = ""
     for key in ("people", "members"):

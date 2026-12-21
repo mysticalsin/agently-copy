@@ -174,12 +174,17 @@ def remove_member(ctx, p):
                 obj["enabled"] = False
                 departing.save(obj)
     from .agents import stop_dependent
+    from .room_tasks import retire
     for room in departing.all("room"):
         if p.address in room["members"]:
             stop_dependent(departing, room["id"], "A member left the workspace.", True)
+            retire(departing, room, {p.address})
             room["members"].remove(p.address)
             departing.save(room)
-        elif room["owner"] == p.address and room["shared"]:
+        elif room["owner"] == p.address:
+            retire(departing, room, {p.address, *room["members"]})
+            if not room["shared"]:
+                continue
             stop_dependent(departing, room["id"], "The owner left the workspace.", True)
             room["members"] = []
             room["shared"] = False
