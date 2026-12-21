@@ -116,7 +116,11 @@ function searchable() {
   const targets=[
     ...destinations.map((v,i)=>[v,'go',v.toLowerCase(),nav[i][0]]),
     ...Object.values(settingsMap).flatMap(group=>Object.entries(group).map(([k,v])=>[v,'go','settings/'+k,'Settings'])),
-    ['New room','room-form','','Plus'],['Hire an agent','hire','','Plus'],['Add knowledge','brain-new','','Brain'],
+    ['New room','room-form','','Plus'],['New agent','hire','','Plus','Hire an agent'],
+    ...(s.ws.admin?[['Invite people','invite','','UserPlus','Invite a teammate']]:[]),
+    ['Talk to Linus','go','settings/linus','Mic','Voice input','Voice unavailable'],
+    ['Add knowledge','brain-new','','Brain'],['New workspace','new-workspace','','Plus'],
+    ['Keyboard shortcuts','shortcuts','','Command'],['Needs you','attention-list','all','Inbox'],
     ...agents().map(a=>[a.name,'agent',a.id,'Bot',a.title]),
     ...all('room').map(r=>[r.name,'agent',r.id,'UsersRound']),
     ...all('thread').filter(t=>t.type!=='main').map(t=>[t.type==='page'?'Page chat · '+(get(t.page)?.name||t.name):t.name,'show-thread',t.id,'MessageCircle']),
@@ -129,16 +133,21 @@ function searchable() {
   return targets
 }
 on('search',()=>{
-  const box=dialog('Search or ask Linus',searchField('Search or ask Linus','autofocus name="term"')+'<div class="matches"></div>',{
+  const box=dialog('Search or ask Linus',searchField('Search or ask Linus','autofocus name="term" maxlength="32000" aria-controls="search-matches" aria-describedby="match-count"')+
+    '<div id="match-count" class="sr" role="status"></div><div id="search-matches" role="group" aria-label="Results and actions" class="matches"></div>',{
     cls:'palette',header:false,width:590,form:false
   })
   const input=$('input',box), list=$('.matches',box)
   function match(keep=false){
     const targets=searchable()
     const q=input.value.toLocaleLowerCase().trim()
-    const html=(q?row('Sparkles','Ask Linus about “'+input.value.slice(0,100)+'”','ask-search'):'')+targets
-      .filter(([name,,,glyph,context])=>(name+' '+(context||'')).toLocaleLowerCase().includes(q))
-      .slice(0,40).map(([label,cmd,id,glyph])=>row(glyph,label,cmd,id)).join('')
+    const matches=targets.filter(([name,,,,context])=>(name+' '+(context||'')).toLocaleLowerCase().includes(q))
+    const html=(q?row('Sparkles','Ask Linus about “'+input.value.slice(0,100)+'”','ask-search'):'')+
+      matches.slice(0,40).map(([label,cmd,id,glyph,,hint])=>row(glyph,label,cmd,id,hint?'<small>'+h(hint)+'</small>':'')).join('')
+    const status=$('#match-count',box)
+    const message=(matches.length>40?'First 40 of ':'')+matches.length+(matches.length===1?' result':' results')+
+      (q?'. Enter asks Linus. Arrow Down moves into results.':'. Use arrow keys to select an action.')
+    if(status.textContent!==message)status.textContent=message
     if(keep&&list.rendered===html)return
     const active=keep&&$('button:focus',list)
     const top=list.scrollTop
@@ -150,9 +159,10 @@ on('search',()=>{
       ;(next||input).focus()
     }
   }
-  input.oninput=()=>match()
+  input.oninput=()=>{box.requestID=null;match()}
   list.updateMatches=()=>match(true)
   box.addEventListener('keydown',e=>{
+    if(e.isComposing)return
     if(e.key==='Escape'){
       e.preventDefault()
       e.stopPropagation()
@@ -172,10 +182,24 @@ on('search',()=>{
 })
 afterDraw(() => $('#dialog[open] .matches')?.updateMatches?.())
 on('ask-search',async ()=>{
-  const prompt=$('#dialog [name=term]').value.trim()
-  const agent=lead(), target=mainThread(agent.id)
-  await action('job.send',{thread:target.id,prompt},{nonce:crypto.randomUUID()})
-  navigate('agents/'+agent.id)
+  const box=$('#dialog.palette[open] .dialog-body')
+  if(!box)return
+  const input=$('[name=term]',box)
+  if(box.getAttribute('aria-busy')==='true'||!input.value.trim())return
+  const agent=lead(), target=mainThread(agent.id), wid=s.ws.id
+  box.setAttribute('aria-busy','true')
+  input.readOnly=true
+  try{
+    box.requestID ||= crypto.randomUUID()
+    const job=await action('job.send',{thread:target.id,prompt:input.value.trim()},{nonce:box.requestID})
+    if(box.isConnected&&s.ws?.id===wid){
+      dismiss()
+      await fire('job',job.id)
+    }
+  }finally{
+    box.removeAttribute('aria-busy')
+    input.readOnly=false
+  }
 })
 document.addEventListener('keydown',e=>{
   if (!s.ws || s.busy || $('#dialog[open]') || e.defaultPrevented) return

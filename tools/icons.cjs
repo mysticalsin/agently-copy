@@ -5,7 +5,7 @@ const lucide = require('lucide')
 const names = `
 Search ChevronDown ChevronUp ChevronLeft ChevronRight ChevronsUpDown ArrowDown ArrowUp ArrowLeft ArrowRight ArrowUpRight
 PanelLeft PanelRight Bot LayoutDashboard LayoutGrid Brain Shapes Store Bug Settings Settings2 SlidersHorizontal ListFilter
-Plus X Mic MicOff Square Shield Check CheckCheck Ellipsis EllipsisVertical PlusCircle CirclePlus GripVertical Grip
+Plus X Command Mic MicOff Square Shield Check CheckCheck Ellipsis EllipsisVertical PlusCircle CirclePlus GripVertical Grip
 Activity Globe Monitor Folder Mail MessageCircle Repeat WandSparkles Gauge SquareArrowOutUpRight Minimize2 Maximize2
 Columns2 Copy Clipboard List ClipboardList ListChecks Sparkles Inbox LoaderCircle CalendarDays CalendarClock Timer
 UserRound UsersRound UserRoundPlus UserRoundCheck UserPlus Palette Bell Laptop Plug Building2 CreditCard Lock LockKeyhole
