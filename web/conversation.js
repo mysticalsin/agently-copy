@@ -1,3 +1,4 @@
+import {showThread} from './panes.js'
 import {requestCard} from './decisions.js'
 import {dayKey} from './time.js'
 import {chatLink} from './reader.js'
@@ -6,7 +7,7 @@ import {workCards} from './workflows.js'
 import {proposalCard,setupCard} from './teams.js'
 import {activeSkill} from './skills.js'
 import {icon,face} from './icons.js'
-import {s,all,agents,action,get,mine,jobs,draft,draw,afterDraw,navigate,refresh} from './state.js'
+import {s,all,agents,action,get,mine,jobs,draft,draw,afterDraw,refresh} from './state.js'
 import {api,upload} from './api.js'
 import {$,$$,on,fire,h,ib,button,menu,row,dialog,dismiss,field,date,clock,disabled,rev,guard,toast} from './ui.js'
 
@@ -69,7 +70,7 @@ function intro(target,thread) {
     const prior=get(thread.job)
     return `<div class="intro branch-intro">${icon('MessagesSquare',32)}<h2>${h(thread.name)}</h2>
       <p>${prior?h(prior.prompt):'With context from the main chat as of '+h(clock(thread.cutoff))}</p>
-      ${button('Back to main chat','agent',target.id,'link')}</div>`
+      ${button('Back to main chat','back-main',target.id,'link')}</div>`
   }
   const isRoom=target.kind==='room'
   return `<div class="intro">${isRoom?icon('UsersRound',44):face(target,48)}
@@ -287,7 +288,7 @@ on('receipt',id=>{
 on('job-thread',async id=>{
   const j=get(id)
   const t=await action('thread.new',{parent:j.thread,type:'job',job:id})
-  navigate('agents/'+t.target+'/'+t.id)
+  showThread(t)
 })
 on('copy-reply',async id=>{await navigator.clipboard.writeText(get(id).result);toast('Response copied')})
 on('voice',()=>toast('Voice input is disconnected. You can use system dictation in the message field.'))

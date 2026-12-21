@@ -461,6 +461,27 @@ class Studio:
         self.esc()
         self.bar(False)
 
+    def split_chats(self):
+        self.act("room.save", name="Trip journal", agents=list(self.agents.values()))
+        for name, face in [("Field notes", "clipboard"), ("Gear checklist", "badge"),
+                           ("Route planner", "calendar"), ("Expense log", "calculator")]:
+            self.act("agent.hire", name=name, title="Trip planning", face=face,
+                     purpose="Help prepare the trail plan.")
+        p = self.p
+        self.chat("Linus")
+        panes = p.locator(".conversation")
+        panes.first.locator("textarea").fill("Prepare a trip checklist")
+        for name in ["Company writer", "Research partner", "Trip journal", "Route planner",
+                     "Gear checklist", "Field notes", "Expense log"]:
+            p.locator(".roster-row").filter(has_text=name).click(modifiers=["Control"])
+            if name == "Company writer":
+                panes.last.locator("textarea").fill("Outline the weekend journal")
+                self.shot("U-split", "Independent conversations with unsent drafts")
+        expect(panes).to_have_count(8)
+        self.shot("U-eight", "Eight open chats with keyboard and pointer controls")
+        panes.first.get_by_role("button", name="Close pane").click()
+        expect(panes.first.locator("textarea")).to_have_value("Outline the weekend journal")
+
     def agent_import(self):
         import io
         from zipfile import ZipFile, ZIP_DEFLATED
@@ -619,7 +640,7 @@ class Studio:
 
 
 SCENES = ("reference", "catalogs", "creation", "panels", "loading", "agent_settings", "settings",
-          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import")
+          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats")
 
 
 def index(captures):

@@ -1,6 +1,7 @@
+import {paneThread} from './panes.js'
 import {icon,face} from './icons.js'
 import {s,all,agents,lead,needsAction,current,action,get,mine,jobs,active,mainThread,draw,preference,navigate,afterDraw} from './state.js'
-import {$,$$,on,fire,h,ib,button,menu,row,dialog,dismiss,field,area,footer,checked,disabled,rev,guard,toast,relative,selected,empty,confirmAction,select,checkbox} from './ui.js'
+import {$,$$,on,fire,h,ib,button,menu,row,dialog,field,area,footer,checked,disabled,rev,guard,relative,selected,empty,confirmAction,select,checkbox} from './ui.js'
 import {frame} from './shell.js'
 import {messages,composer,targetAgent} from './conversation.js'
 import './rooms.js'
@@ -45,9 +46,7 @@ function rooms(){
     <div class="rooms-page">${list.map(listRow).join('')}</div>`
 }
 export function activeThread(){
-  const target=current()
-  const thread=get(s.sub)
-  return thread?.kind==='thread' && thread.target===target.id ? thread:mainThread(target.id)
+  return paneThread(current().id)
 }
 function pane(target,thread,split=false) {
   const room=target.kind==='room', a=targetAgent(target)
@@ -59,9 +58,9 @@ function pane(target,thread,split=false) {
       ${button(`${room?icon('UsersRound',20):face(target,22)}<span class="clip">${h(target.name)}</span>`,room?'room-details':'panel-agent',target.id,'heading-agent')}
       ${side?'':`<span class="slash">/</span>${button(`<span class="clip">${h(thread?.name||'Main chat')}</span>${icon('ChevronDown',13)}`,'threads',target.id,'thread-name')}`}
       <div class="fill"></div>
-      ${split?ib('Maximize2','Open alone','agent',target.id)+ib('X','Close pane','close-pane',target.id):''}
+      ${compact?ib('Maximize2','Open on its own','open-alone',target.id)+ib('X','Close pane','close-pane',target.id):''}
       ${thread && thread.type!=='main'?ib('Ellipsis','Chat options','thread-actions',thread.id):''}
-      ${side?ib('X','Back to main chat','agent',target.id):''}
+      ${side?ib('X','Back to main chat','back-main',target.id):''}
       ${room && !split?ib('Activity','Status','room-status',target.id)+ib('UsersRound','Members','room-details',target.id)+ib('ListChecks','Workflows','flows',target.id):''}
       ${!split?ib('PanelRight','Toggle panel','toggle-panel','',selected(s.rail),16):''}
     </div>
@@ -76,7 +75,7 @@ export function chatPage() {
   if(!['agent','room'].includes(selectedAgent.kind) || (s.id&&!get(s.id))) return frame(list,empty('Lock','Conversation unavailable','Check the workspace and your access.',button('Back to Linus','go','agents','btn')),'chat')
   if(s.sub && activeThread()?.id!==s.sub)return frame(list,empty('Lock','Thread unavailable','Check the thread link and your access.',button('Back to main chat','agent',selectedAgent.id,'btn')),'chat')
   const panes=[selectedAgent,...s.extra.map(get).filter(Boolean)]
-  const content=`<div class="panes" data-count="${Math.min(panes.length,4)}">${panes.map((a,i)=>pane(a,i===0?activeThread():mainThread(a.id),i>0)).join('')}</div>${rail(selectedAgent,activeThread())}`
+  const content=`<div class="panes" data-scroll="panes" data-count="${Math.min(panes.length,4)}">${panes.map((a,i)=>pane(a,paneThread(a.id),i>0)).join('')}</div>${rail(selectedAgent,activeThread())}`
   return frame(list,content,'chat')
 }
 const opening=new Set()
@@ -89,27 +88,13 @@ afterDraw(()=>{
     }
   }
 })
-on('agent',async (id,el,event)=>{
-  dismiss()
-  if(event && (event.metaKey||event.ctrlKey||event.shiftKey)) return fire('split',id)
-  if (!mainThread(id) && get(id)?.kind==='agent') await action('thread.main',{id})
-  s.extra=[]
-  navigate('agents/'+id)
-})
-on('split',id=>{
-  if(id===current().id || s.extra.includes(id)) return
-  if (s.extra.length>=7) return toast('Up to eight chats can be open.')
-  s.extra.push(id)
-  draw()
-})
-on('close-pane',id=>{s.extra=s.extra.filter(key=>key!==id);draw()})
 on('panel-agent',id=>id===current().id?fire('panel','Agent'):fire('agent',id))
 on('toggle-list',()=>preference('member',{collapsed:!s.ws.member.collapsed}))
 on('agent-filter',(_,el)=>menu(el,['All','Mine','Workspace','A–Z'].map(k=>row('',k,'agent-order',k,(s.filters.agents||'All')===k?icon('Check'):'')).join(''),{width:168}))
 on('agent-order',key=>{s.filters.agents=key;draw()})
 on('threads',(id,el)=>{
   const list=all('thread').filter(t=>t.target===id)
-  menu(el,list.map(t=>row(t.type==='main'?'MessageCircle':'MessagesSquare',t.name+(t.closed?' · Closed':''),'go','agents/'+id+'/'+t.id,t.id===activeThread()?.id?icon('Check'):'')).join('')+
+  menu(el,list.map(t=>row(t.type==='main'?'MessageCircle':'MessagesSquare',t.name+(t.closed?' · Closed':''),'show-thread',t.id,t.id===paneThread(id)?.id?icon('Check'):'')).join('')+
     '<hr>'+row('Plus','New side chat','new-side',id),{width:238})
 })
 on('reopen',id=>action('thread.change',{...rev(get(id)),changes:{closed:false}}))
@@ -164,19 +149,3 @@ on('room-delete',id=>{
 on('room-leave',id=>confirmAction('Leave room?','You’ll lose access to the conversation and files.','Leave',async()=>{
   await action('room.leave',rev(get(id)));navigate('rooms')
 },true))
-document.addEventListener('contextmenu',e=>{
-  const btn=e.target.closest('.roster-row,.lead-card')
-  if(!btn) return
-  e.preventDefault()
-  const id=btn.dataset.key
-  menu(btn,row('Columns2','Open alongside','split',id)+row('Maximize2','Open alone','agent',id)+
-    (get(id).kind==='agent'?row('Pin','Agent dock','dock-menu',id):row('Settings','Room settings','room-details',id)))
-})
-document.addEventListener('dragstart',e=>{
-  const el=e.target.closest('.roster-row,.lead-card')
-  if(el) e.dataTransfer.setData('application/agent',el.dataset.key)
-})
-document.addEventListener('drop',e=>{
-  const id=e.dataTransfer.getData('application/agent')
-  if(id && get(id) && e.target.closest('.panes')) {e.preventDefault();guard(fire)('split',id)}
-})

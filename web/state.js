@@ -5,7 +5,7 @@ import {$,$$,announce,dismiss,fail,on,toast} from './ui.js'
 
 export const s={
   session:null, catalog:null, ws:null, objects:new Map(), page:'agents', id:'', sub:'',
-  pane:null, rail:'', previousPanel:'Agent', extra:[], branch:null, float:'', notch:false,
+  pane:null, rail:'', previousPanel:'Agent', extra:[], paneThreads:{}, branch:null, float:'', notch:false,
   drafts:new Map(), filters:{}, offline:false, busy:false, error:'', callbacks:[], renders:0
 }
 const localKey=()=> 'workspace-'+s.session.user.address
@@ -85,6 +85,7 @@ async function install(wid, reset=false) {
   s.ws=data
   useZone(data.personal.zone)
   s.objects=new Map(data.entries.map(o=>[o.id,o]))
+  s.extra=s.extra.filter(id=>get(id))
   if(!previous)restoreDrafts(s)
   reconcileDrafts(s,draw)
   s.offline=false
@@ -158,6 +159,7 @@ export function applyRoute() {
     s.branch=null
     s.pane=null
     s.extra=[]
+    s.paneThreads={}
   }
   s.float=''
   s.notch=false
@@ -181,7 +183,7 @@ export async function switchWorkspace(wid, preserve=false) {
   window.dispatchEvent(new Event('workspace-changing'))
   const companion=window.agentlyCompanion
   dismiss()
-  Object.assign(s,{ws:null,objects:new Map(),busy:true,filters:{},extra:[],pane:null,
+  Object.assign(s,{ws:null,objects:new Map(),busy:true,filters:{},extra:[],paneThreads:{},pane:null,
     float:'',branch:null,rail:'',notch:false,drafts:companion?.drafts||new Map(),error:''})
   if (!preserve && !companion) history.replaceState(null,'','#agents')
   applyRoute()

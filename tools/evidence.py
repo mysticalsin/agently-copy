@@ -78,6 +78,7 @@ FEATURES = {
     "Transitions": "V-open V-closed V-reopened V-computer V-files",
     "PlainConfirmation": "X-chat X-thinking X-followup",
     "Approval": "U-approval U-draft-approval",
+    "Split": "U-split U-eight",
     "Import": "U-import",
     "ImportReview": "U-import-review U-import-hire U-import-summary",
     "AgentShare": "U-copy",

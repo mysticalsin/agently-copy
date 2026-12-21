@@ -1,4 +1,5 @@
 import './model-picker.js'
+import {showThread} from './panes.js'
 import {panelLoading} from './panel-loading.js'
 import './resize.js'
 import {browser} from './reader.js'
@@ -154,6 +155,8 @@ function side(target){
 }
 on('new-side',async id=>{
   const thread=await action('thread.new',{parent:mainThread(id).id})
+  if(thread.workspace!==s.ws?.id)return
+  if(s.extra.includes(id))return showThread(thread)
   s.branch=thread.id
   openPanel('Side chat')
   focusComposer(thread.id,'side')
@@ -178,6 +181,7 @@ on('side-add',id=>{
   d.nonce=null
   d.text=combined
   signalDraft(parent)
+  if(s.extra.includes(get(parent).target))return showThread(get(parent))
   if(s.sub && s.sub!==parent)navigate('agents/'+get(parent).target)
   draw()
   focusComposer(parent)
@@ -196,7 +200,7 @@ on('thread-actions',(id,el)=>{
   menu(el,(t.type==='side'?row('Copy','Add reply to main chat','side-add',id):'')+
     (canEditThread(t)?row('Pencil','Rename','rename-thread',id)+
       (t.closed?row('RefreshCw','Reopen','reopen',id):row('X','Close','close-branch',id)):'')+
-    '<hr>'+row('MessageCircle','Back to main chat','agent',t.target),{align:'end'})
+    '<hr>'+row('MessageCircle','Back to main chat','back-main',t.target),{align:'end'})
 })
 on('close-branch',async id=>{
   await action('thread.change',{...rev(get(id)),changes:{closed:true}})

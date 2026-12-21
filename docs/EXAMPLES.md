@@ -153,3 +153,5 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-import-hire | [Imported agent before local confirmation](examples/U-import-hire.png) | Local only | [ImportReview](PARITY.md#importreview) |
 | U-import-summary | [Private import summary with page and agent links](examples/U-import-summary.png) | Local only | [ImportReview](PARITY.md#importreview) |
 | U-copy | [Review the portable text fields before downloading a copy](examples/U-copy.png) | Local only | [AgentShare](PARITY.md#agentshare) |
+| U-split | [Independent conversations with unsent drafts](examples/U-split.png) | Local only | [Split](PARITY.md#split) |
+| U-eight | [Eight open chats with keyboard and pointer controls](examples/U-eight.png) | Local only | [Split](PARITY.md#split) |
