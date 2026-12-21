@@ -88,8 +88,8 @@ on('person-form',()=>dialog('Add a person',`
   ${audience({scope:'workspace'})}
   ${footer('Add person')}`,{init:wireAudience,submit:async vals=>{
     const {title,slot,text}=vals
-    await action('brain.add',{title,slot,text,area:'People',...readAudience(vals)})
-    navigate('brain/people')
+    const item=await action('brain.add',{title,slot,text,area:'People',...readAudience(vals)})
+    navigate(item.state==='pending'?'brain/review':'brain/people')
   }}))
 on('source-file',key=>{
   const f=get(key)

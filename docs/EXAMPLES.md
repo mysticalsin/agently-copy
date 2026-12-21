@@ -186,3 +186,8 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-skipped | [Latest eligible run and grouped gaps after an absence](examples/U-skipped.png) | Local only | [ScheduleAway](PARITY.md#scheduleaway) |
 | U-gaps | [Actual skipped times and the reason for the gap](examples/U-gaps.png) | Local only | [ScheduleGaps](PARITY.md#schedulegaps) |
 | U-share-schedule | [Sharing preview before expanding the audience](examples/U-share-schedule.png) | Local only | [ScheduleShare](PARITY.md#scheduleshare) |
+| U-overview-review | [The overview links to pending knowledge](examples/U-overview-review.png) | Local only | [ReviewLine](PARITY.md#reviewline) |
+| U-review-person | [A proposed contact awaiting explicit review](examples/U-review-person.png) | Local only | [SharedReview](PARITY.md#sharedreview) |
+| U-contact | [An approved company contact and its source](examples/U-contact.png) | Local only | [ContactForget](PARITY.md#contactforget) |
+| U-forget | [Confirmation before removing a company contact](examples/U-forget.png) | Local only | [ContactForget](PARITY.md#contactforget) |
+| U-unreadable | [Retry found no readable document text, so Keep it stays disabled](examples/U-unreadable.png) | Local only | [ReviewFile](PARITY.md#reviewfile) |

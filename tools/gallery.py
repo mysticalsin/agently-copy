@@ -710,6 +710,32 @@ class Studio:
         p.locator('[data-widget="Schedules"] .ticket').click()
         self.shot("U-schedule-card", "Same question answered and write pending on the schedule")
 
+    def review(self):
+        p = self.p
+        self.act("brain.add", area="People", slot="Partners", title="Avery",
+                 text="Trail workshop coordinator", sourceType="Imported", scope="workspace")
+        self.navigate("brain", ".review-line")
+        self.shot("U-overview-review", "The overview links to pending knowledge")
+        self.click("Review", ".review-line")
+        self.shot("U-review-person", "A proposed contact awaiting explicit review")
+        self.click("Keep it", ".review-card")
+        self.navigate("brain/people", ".brain-directory .knowledge-line")
+        p.locator(".brain-directory .knowledge-line").click()
+        self.shot("U-contact", "An approved company contact and its source")
+        self.click("Forget", "#dialog")
+        self.shot("U-forget", "Confirmation before removing a company contact")
+        self.esc()
+        self.navigate("brain/business", ".brain-slot")
+        self.click("Add it")
+        self.click("Document", "#dialog")
+        p.locator("#dialog [data-type=Document] input").set_input_files({
+            "name": "Workshop.pdf", "mimeType": "application/pdf", "buffer": b"No readable document here."
+        })
+        p.locator("#dialog [type=submit]").click()
+        self.click("Retry", ".review-card")
+        expect(p.locator(".review-card")).to_contain_text("1 retry")
+        self.shot("U-unreadable", "Retry found no readable document text, so Keep it stays disabled")
+
     def schedules(self):
         p = self.p
         self.chat()
@@ -840,7 +866,7 @@ class Studio:
 
 
 SCENES = ("reference", "catalogs", "creation", "panels", "loading", "agent_settings", "settings",
-          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "attention", "schedules")
+          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "attention", "schedules", "review")
 
 
 def index(captures):

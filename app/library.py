@@ -8,7 +8,7 @@ from pydantic import Field, StringConstraints
 
 from .actions import Edit, Input, action
 from .extract import TEXT_LIMIT, filename
-from .store import valid
+from .store import require, valid
 
 Body = Annotated[str, StringConstraints(strip_whitespace=False, max_length=TEXT_LIMIT)]
 
@@ -177,8 +177,11 @@ def restore(ctx, p):
               "knowledge": ("title", "text", "area", "slot", "description"),
               "skill": ("name", "instructions")}
     valid(item["kind"] in fields, "That revision can only be viewed.")
-    if item["kind"] == "knowledge" and item["inferred"]:
-        item["state"] = "pending"
+    if item["kind"] == "knowledge":
+        from .brain import can_manage
+        require(can_manage(ctx, item))
+        if item["inferred"]:
+            item.update(state="pending", reviewed=0, reviewer="")
     item.update({k: values[k] for k in fields[item["kind"]]})
     return ctx.save(item, history=True)
 

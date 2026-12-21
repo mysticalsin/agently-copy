@@ -162,3 +162,5 @@
 @media(max-width:1280px){.area-content {gap:28px;grid-template-columns:minmax(0,2.5fr) minmax(180px,1fr)}.brain-map{grid-template-columns:1fr 32px 1.4fr 32px 1fr}.map-lines{width:100%}}
 @media(max-width:1030px){.brain-list {width:190px}.area-content {grid-template-columns:1fr}.brain-map{grid-template-columns:1fr;gap:20px}.map-lines{display:none}.brain-scroll{padding:30px 22px}.area-users{display:none}}
 @media(max-width:720px){.brain-list {width:148px}.brain-scroll {padding:24px 12px}.ask-brain kbd,.area-heading .btn{display:none}.area-heading{flex-wrap:wrap}.area-heading .fill{min-width:180px}.source-choices section>div{grid-template-columns:1fr}.add-knowledge .segment button{padding:2px 4px}.add-knowledge .segment button .ico{display:none}}
+.review-line {margin-top:32px}
+.review-line .btn {height:30px;font-size:.93rem}

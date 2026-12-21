@@ -2,7 +2,7 @@ import {s,all,get,draw,action} from './state.js'
 import {$,h,on,button,ib,selected,searchField,guard,segment} from './ui.js'
 import {icon,face} from './icons.js'
 import {frame} from './shell.js'
-import {areas,known,pending,folderCount,readers,sourceCount,summary,relations,knowledgeLine,sourceIcons} from './brain-data.js'
+import {areas,known,pending,folderCount,readers,sourceCount,summary,relations,knowledgeLine,sourceIcons,mayReview} from './brain-data.js'
 import {sources} from './sources.js'
 import {review} from './knowledge.js'
 import {organization} from './organization.js'
@@ -37,7 +37,7 @@ function lines(n,reverse=false){
     }).join('')}</svg>`
 }
 function overview(){
-  const items=known(),people=readers()
+  const items=known(),people=readers(),count=pending().filter(mayReview).length
   const sources=all('source').slice(-6).reverse()
   const total=sourceCount()
   const columns=Object.entries(areas).map(([key,area])=>{
@@ -61,7 +61,9 @@ function overview(){
         ${people.map(a=>entry(face(a,22),a.name,a.lead?'':a.title,'agent',a.id)).join('')}
         ${entry(symbol('Plus'),'Connect another AI','','go','settings/connected','map-new')}
       </div>
-    </div></div>`
+    </div>
+    ${count?`<div class="line card review-line"><span class="flex">${icon('Inbox',17)}${count} ${count===1?'thing':'things'} to review</span>
+      ${button('Review','go','brain/review','btn')}</div>`:''}</div>`
 }
 function accounts(items){
   const records=items.filter(k=>k.slot==='Accounts')

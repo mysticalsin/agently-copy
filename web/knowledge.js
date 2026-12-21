@@ -3,7 +3,7 @@ import {s,get,mine,action,all,who,afterDraw} from './state.js'
 import {refreshControls} from './websites.js'
 import {icon,face} from './icons.js'
 import {$,h,button,ib,on,fire,dialog,dismiss,field,area,rev,date,clock,select,footer,confirmAction,disabled,toast,choices} from './ui.js'
-import {known,pending,knowledgeLine,mayReview,sourceIcons,areas,summary,line} from './brain-data.js'
+import {known,pending,knowledgeLine,mayManage,mayReview,sourceIcons,areas,summary,line} from './brain-data.js'
 import {audience,readAudience,wireAudience,scopeLabel,readRecord} from './records.js'
 
 const status=k=>get(k.source)?.enabled?k.state:'Source disabled'
@@ -19,11 +19,20 @@ function reviewButtons(item){
 }
 function reason(k){
   if(!get(k.source)?.enabled) return '<small>Enable this source for use in the Brain.</small>'
-  if(!k.text.trim()) return '<small>Edit this item to describe the image or supply readable text before you keep it.</small>'
+  if(!k.text.trim()){
+    const src=get(k.source),file=get(src?.artifact)
+    const retry=file?.type==='Documents'&&k.state==='pending'&&mayManage(k)
+    return `<div class="stack">
+      ${src?.notice?`<small>${h(src.notice)}</small>`:''}
+      ${src?.attempts?`<small>Checked ${date(src.checked)} · ${clock(src.checked)} · ${src.attempts} ${src.attempts===1?'retry':'retries'}</small>`:''}
+      <small>Add a description or readable text before keeping this item.</small>
+      <div class="flex wrap">${retry?button('Retry','retry-brain-file',k.id+'|'+k.version,'btn'):''}
+      ${file?button('Open original','preview',file.id,'quiet'):''}</div></div>`
+  }
   return ''
 }
 export function review(){
-  const items=pending().sort((a,b)=>b.updated-a.updated)
+  const items=pending().sort((a,b)=>Number(!!mayReview(b))-Number(!!mayReview(a))||b.updated-a.updated)
   const rejected=all('knowledge').filter(k=>k.state==='rejected')
   const card=k=>`<article class="review-card card stack">
     <div class="line">${button(h(k.title),'knowledge',k.id,'link')}<span class="pill">${h(k.area)}</span></div>
@@ -68,7 +77,9 @@ on('knowledge',key=>{
     ${metadata(k)}
     ${src?line(sourceIcons[src.type],src.title,'Source · '+src.type,'source',src.id,icon('ChevronRight')):''}
     ${reviewButtons(k)}
-    ${mine(k)?`<div class="line">${button('Earlier versions','history',k.id,'quiet')}${button('Delete','knowledge-delete',k.id,'quiet danger')}</div>`:''}`,
+    ${mine(k)||mayManage(k)?`<div class="line">
+      ${mine(k)?button('Earlier versions','history',k.id,'quiet'):''}
+      ${mayManage(k)?button(k.area==='People'?'Forget':'Delete','knowledge-delete',k.id,'quiet danger'):''}</div>`:''}`,
     {form:false,cls:'side-sheet knowledge-record',width:576})
 })
 on('knowledge-review',async key=>{
@@ -77,8 +88,18 @@ on('knowledge-review',async key=>{
   if($('#dialog[open] [data-knowledge-id]')?.dataset.knowledgeId===id) dismiss()
   toast(decision==='approved'?'Kept in the Brain':'Marked not right')
 })
+on('retry-brain-file',async(key,el)=>{
+  const [id,version]=key.split('|')
+  el.disabled=true
+  try{
+    const updated=await action('brain.retry-file',{id,version:+version})
+    if($('#dialog[open] [data-knowledge-id]')?.dataset.knowledgeId===id)await fire('knowledge',id)
+    toast(updated.text?'Readable text recovered. Review it before use.':'The file still has no readable text. Add a description.')
+  }finally{el.disabled=false}
+})
 on('knowledge-delete',id=>{
   const k=get(id)
+  if(k.area==='People')return confirmAction('Forget this person?','Remove this contact and its saved knowledge from the Brain.','Forget',()=>action('brain.delete',rev(k)),true)
   confirmAction('Delete knowledge?','The saved text and any source used only by this item will be removed. Uploaded files remain in Artifacts.','Delete',()=>action('brain.delete',rev(k)),true)
 })
 on('knowledge-edit',id=>{
@@ -98,7 +119,7 @@ on('knowledge-edit',id=>{
 })
 on('source',key=>readRecord(key,src=>{
   const children=all('knowledge').filter(k=>k.source===key)
-  const admin=mine(src)
+  const admin=mayManage(src)
   const view=`${stamp(src)}
     <div class="line"><span class="pill">${icon(sourceIcons[src.type],14)}${h(src.type)}</span><small>${src.enabled?'Enabled':'Disabled'}</small></div>
     ${metadata(src)}
@@ -110,9 +131,9 @@ on('source',key=>readRecord(key,src=>{
     <div class="stack"><h3>Knowledge from this source</h3>${children.map(knowledgeLine).join('')}</div>
     <details class="original"><summary>Original text</summary><pre>${h(src.original||'No readable text.')}</pre></details>
     ${admin?`<div class="flex wrap">
-      ${!src.room?button('Change access','source-access',src.id,'btn'):''}
+      ${mine(src)&&!src.room?button('Change access','source-access',src.id,'btn'):''}
       ${button(src.enabled?'Disable':'Enable','source-enable',src.id,'btn')}
-      ${button('Earlier versions','history',src.id,'quiet')}
+      ${mine(src)?button('Earlier versions','history',src.id,'quiet'):''}
       ${button('Remove source','source-remove',src.id,'quiet danger')}
     </div>`:''}`
   dialog(src.title,view,{form:false,cls:'side-sheet knowledge-record',width:576})

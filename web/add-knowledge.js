@@ -66,8 +66,8 @@ function account(){
     ${field('description','Plan','','required maxlength="1200"')}
     ${field('text','A year','','required maxlength="150"')}
     ${audienceOptions()}${footer('Add account')}`,{init:explain,submit:async({title,text,access,description})=>{
-      await action('brain.add',{title,description,text,slot:'Accounts',area:'Customers',...scope(access)})
-      navigate('brain/customers')
+      const k=await action('brain.add',{title,description,text,slot:'Accounts',area:'Customers',...scope(access)})
+      navigate(k.state==='pending'?'brain/review':'brain/customers')
     }})
 }
 function explain(form){
@@ -75,7 +75,7 @@ function explain(form){
   input.onchange=()=>{
     const kind=scope(input.value)
     $('.audience-brain small',form).textContent=kind.scope==='workspace'?
-      'Every member, schedule and shared chat in the workspace can use this.':
+      (s.ws.admin?'Every member, schedule and shared chat in the workspace can use this.':'Everyone can see it. An owner or admin reviews it before agent use.'):
       kind.scope==='room'?'Only members of this room can see it.':
       kind.agent?'Only this agent can use the knowledge in your private conversations.':'Available in your personal chats and private work.'
   }
@@ -117,9 +117,10 @@ on('brain-new',key=>{
       const tab=current
       const opts={area:name||vals.area,slot,title:vals.title,description:vals.description,...scope(vals.access)}
       if(tab==='Memory'){
-        await action('brain.add',{...opts,text:vals.text})
-        if(!name) navigate('brain/'+opts.area.toLowerCase())
-        toast('Memory added')
+        const item=await action('brain.add',{...opts,text:vals.text})
+        if(item.state==='pending')navigate('brain/review')
+        else if(!name)navigate('brain/'+opts.area.toLowerCase())
+        toast(item.state==='pending'?'Waiting for an owner or admin to review':'Memory added')
       }else if(tab==='Webpage'){
         await api(path()+'/webpage',{...opts,sourceType:'Webpage',url:vals.url,cadence:vals.cadence||'By hand'})
         if(s.ws?.id===wid){await refresh();navigate('brain/review')}

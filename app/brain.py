@@ -8,7 +8,7 @@ from pydantic import Field
 
 from .actions import Input, Edit, action
 from .catalog import AREAS
-from .extract import TEXT_LIMIT
+from .extract import TEXT_LIMIT, inspect
 from .library import Audience, check_audience
 from .store import now, valid, require
 
@@ -51,9 +51,10 @@ def add(ctx, p, *, job=None, address=""):
     source = ctx.create("source", dict(title=title, type=p.sourceType, url=address,
                                        original=text, artifact=p.artifact, room=p.room, agent=p.agent, folder=p.folder,
                                        job=job["id"] if job else "", notice=notice, enabled=True), p.scope)
+    suggestion = p.scope == "workspace" and not ctx.admin
     return ctx.create("knowledge", dict(source=source["id"], area=p.area, slot=p.slot, title=title,
                                         text=text, description=p.description, room=p.room, agent=p.agent,
-                                        inferred=inferred, state="pending" if inferred else "approved",
+                                        inferred=inferred, state="pending" if inferred or suggestion else "approved",
                                         reviewed=0, reviewer=""), p.scope)
 
 
@@ -89,9 +90,21 @@ class Review(Edit):
     decision: Literal["approved", "rejected"]
 
 
+def can_manage(ctx, record):
+    if record["scope"] == "workspace":
+        return ctx.admin
+    return record["owner"] == ctx.actor
+
+
+def managed(ctx, key, kind, version=None):
+    record = ctx.get(key, kind, version=version)
+    require(can_manage(ctx, record), "Only a manager of this knowledge can change it.")
+    return record
+
+
 def reviewer(ctx, p):
     record = ctx.get(p.id, "knowledge", version=p.version)
-    require(record["owner"] == ctx.actor or (record["scope"] == "workspace" and ctx.admin) or
+    require(can_manage(ctx, record) or
             (record["room"] and ctx.get(record["room"], "room")["owner"] == ctx.actor))
     return record
 
@@ -100,6 +113,8 @@ def reviewer(ctx, p):
 def review(ctx, p):
     item = reviewer(ctx, p)
     valid(item["state"] != p.decision, "This knowledge was already reviewed.")
+    valid(p.decision == "rejected" or ctx.get(item["source"], "source")["enabled"],
+          "Enable this source before accepting its knowledge.")
     valid(p.decision == "rejected" or item["text"].strip(), "Add a description of the file first.")
     item.update(state=p.decision, reviewed=now(), reviewer=ctx.actor)
     return ctx.save(item, history=True)
@@ -127,7 +142,7 @@ class Switch(Edit):
 
 @action("source.toggle", Switch)
 def enable(ctx, p):
-    src = ctx.get(p.id, "source", own=True, version=p.version)
+    src = managed(ctx, p.id, "source", p.version)
     src["enabled"] = p.enabled
     if not p.enabled and src["type"] == "Webpage":
         src.update(cadence="By hand", webDue=0)
@@ -136,7 +151,7 @@ def enable(ctx, p):
 
 @action("source.delete", Edit)
 def remove(ctx, p):
-    src = ctx.get(p.id, "source", own=True, version=p.version)
+    src = managed(ctx, p.id, "source", p.version)
     for item in ctx.all("knowledge"):
         if item["source"] == p.id:
             ctx.remove(item)
@@ -145,8 +160,8 @@ def remove(ctx, p):
 
 @action("brain.delete", Edit)
 def delete(ctx, p):
-    item = ctx.get(p.id, "knowledge", own=True, version=p.version)
-    src = ctx.get(item["source"], "source", own=True)
+    item = managed(ctx, p.id, "knowledge", p.version)
+    src = managed(ctx, item["source"], "source")
     ctx.remove(item)
     if not any(i["source"] == src["id"] for i in ctx.all("knowledge")):
         ctx.remove(src)
@@ -204,7 +219,8 @@ class Access(Audience, Edit):
 @action("source.access", Access)
 def change_access(ctx, p):
     """A file and its knowledge must always agree on their audience."""
-    source = ctx.get(p.id, "source", own=True, version=p.version)
+    source = managed(ctx, p.id, "source", p.version)
+    require(source["owner"] == ctx.actor, "Only the creator can change this audience.")
     check_audience(ctx, p)
     valid(not source.get("folder") or p.scope == "private", "Folder imports stay private.")
     valid(source["room"] == p.room, "Room knowledge must stay in its room.")
@@ -217,9 +233,32 @@ def change_access(ctx, p):
         file.update(scope=p.scope, agent=p.agent)
         ctx.save(file)
     for item in items:
-        if item["inferred"]:
+        if item["inferred"] or (p.scope == "workspace" and not ctx.admin):
             item.update(state="pending", reviewed=0, reviewer="")
         item.update(scope=p.scope, agent=p.agent)
         ctx.save(item, history=True)
     source.update(scope=p.scope, agent=p.agent)
     return ctx.save(source, history=True)
+
+
+@action("brain.retry-file", Edit)
+def retry_file(ctx, p):
+    """Re-read the same scoped bytes. A parser may have become available since import."""
+    item = managed(ctx, p.id, "knowledge", p.version)
+    source = managed(ctx, item["source"], "source")
+    valid(item["state"] == "pending" and not item["text"].strip() and source["type"] == "File",
+          "Only unreadable files still awaiting review can be retried.")
+    file = ctx.get(source["artifact"], "artifact")
+    valid(file["type"] == "Documents" and file["uploaded"]
+          and all(file[field] == source[field] == item[field] for field in ("room", "agent", "scope")),
+          "Use the original document with the same audience.")
+    binary = ctx.one("SELECT content FROM binaries WHERE entry=?", file["id"])
+    valid(binary, "No original file was found.")
+    details = inspect(file["name"], binary["content"], "brain")
+    file.update(text=details["text"], notice=details["notice"])
+    ctx.save(file, history=True)
+    source.update(notice=details["notice"], original=details["text"], checked=now(),
+                  attempts=source.get("attempts", 0) + 1)
+    ctx.save(source, history=True)
+    item.update(text=details["text"], reviewed=0, reviewer="")
+    return ctx.save(item, history=True)
