@@ -63,6 +63,24 @@ class HTTP(Case):
         self.assertEqual(self.other.get(self.api + "/item/" + result.json()["knowledge"]).status_code, 404)
         self.assertEqual(self.me.post(self.api + "/upload", files=body, data={"metadata": "oops"}).status_code, 422)
 
+    def test_page_visibility_content_search_and_revoke(self):
+        self.join()
+        page = self.act("artifact.create", name="Outlook", text="forecast Àpril")
+        def search(user):
+            return user.post(self.api + "/library-search", json={"query": "àPRIL"}).json()
+        def change(user, version, scope):
+            data = dict(id=page["id"], version=version, scope=scope)
+            return user.post(self.api + "/action/artifact.share", json=data)
+        self.assertEqual(search(self.other), [])
+        self.assertEqual(search(self.me), [page["id"]])
+        self.assertEqual(change(self.me, 1, "workspace").status_code, 200)
+        self.assertEqual(search(self.other), [page["id"]])
+        self.assertEqual(change(self.other, 2, "private").status_code, 403)
+        self.assertEqual(change(self.me, 1, "private").status_code, 409)
+        self.assertEqual(change(self.me, 2, "private").status_code, 200)
+        self.assertEqual(search(self.other), [])
+        self.assertEqual(self.other.get(self.api + "/files/" + page["id"]).status_code, 404)
+
     def test_safe_replay_and_delete(self):
         headers = {"x-request-id": "client-event-123"}
         data = dict(prompt="/today", thread=self.main["id"])

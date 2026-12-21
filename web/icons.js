@@ -4,7 +4,7 @@ export function icon(name, size=16, weight=1.7) {
   return `<svg class="ico" aria-hidden="true" focusable="false" width="${size}" height="${size}" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="${weight}" stroke-linecap="round" stroke-linejoin="round"><use href="/symbols.svg#${name}"></use></svg>`
 }
 export const faces = {
-  orbit:['#8da3be','Bot'], search:['#388ad9','Search'], pen:['#ed82aa','PenTool'],
+  orbit:['#8da3be','Bot'],support:['#b980dc','Headphones'], search:['#388ad9','Search'], pen:['#ed82aa','PenTool'],
   calendar:['#ffbc5d','CalendarDays'], shield:['#99acff','Shield'], megaphone:['#ec8775','Megaphone'],
   tag:['#a294ec','Tag'], receipt:['#63b7a3','ReceiptText'], calculator:['#83bbd7','Calculator'],
   clipboard:['#efaf65','Clipboard'], badge:['#de92cf','BadgeCheck'], heart:['#fa828e','Heart'],

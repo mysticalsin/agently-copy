@@ -10,7 +10,7 @@ Activity Globe Monitor Folder Mail MessageCircle Repeat WandSparkles Gauge Squar
 Columns2 Copy Clipboard List ClipboardList ListChecks Sparkles Inbox LoaderCircle CalendarDays CalendarClock Timer
 UserRound UsersRound UserRoundPlus UserRoundCheck UserPlus Palette Bell Laptop Plug Building2 CreditCard Lock LockKeyhole
 RefreshCw RotateCw RotateCcw TriangleAlert CircleAlert Info CircleHelp Hash FolderOpen FolderPlus File FilePlus FileText
-FileImage FileMusic FileVideo FileCode CodeXml Music Video Image Images StickyNote Upload Download Trash2 Archive ArchiveRestore
+FileImage FileMusic FileVideo FileCode CodeXml Music Video Image Images Braces StickyNote Upload Download Trash2 Archive ArchiveRestore
 Eye EyeOff Pencil SquarePen BookOpen Bookmark Share2 ExternalLink Pause Play Clock3 CircleCheck CircleX CircleDot Dot
 Filter CheckSquare SquareCheck SquareDashed ListTodo FileSearch Send Paperclip AlignLeft Pin PinOff UserRoundCog
 Sun Moon SunMedium Volume2 VolumeX AudioLines AudioWaveform Phone Smartphone Link Link2 Unlink Cable LaptopMinimal

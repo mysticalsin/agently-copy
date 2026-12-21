@@ -217,6 +217,11 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
             obj.pop("claim", None)
             return obj
 
+    @app.post("/api/w/{wid}/library-search")
+    def search(wid: str, p: library.Query):
+        with store.connect(False) as db:
+            return library.matches(context(db, wid), p.query)
+
     @app.get("/api/w/{wid}/history/{key}")
     def history(wid: str, key: str):
         with store.connect(False) as db:

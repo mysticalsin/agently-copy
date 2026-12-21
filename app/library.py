@@ -2,16 +2,15 @@
 
 import json
 from io import BytesIO
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import Field, StringConstraints
-from typing import Annotated
-
-Body = Annotated[str, StringConstraints(strip_whitespace=False, max_length=250000)]
 
 from .actions import Edit, Input, action
 from .extract import TEXT_LIMIT, filename
-from .store import valid, require
+from .store import valid
+
+Body = Annotated[str, StringConstraints(strip_whitespace=False, max_length=TEXT_LIMIT)]
 
 
 class Audience(Input):
@@ -64,6 +63,32 @@ def author(ctx, p, job=None):
 @action("artifact.create", Page)
 def create(ctx, p):
     return author(ctx, p)
+
+
+class Share(Edit):
+    scope: Literal["workspace", "private"]
+
+
+@action("artifact.share", Share)
+def share(ctx, p):
+    item = ctx.get(p.id, "artifact", own=True, version=p.version)
+    valid(item["type"] == "Pages" and not item["room"], "Only personal and workspace pages can be shared here.")
+    valid(not ctx.one("SELECT 1 FROM entries WHERE workspace=? AND kind='source' AND "
+                      "json_extract(data,'$.artifact')=?", ctx.wid, item["id"]),
+          "This page is a Brain source. Make a separate copy to change its audience.")
+    item["scope"] = p.scope
+    # A page can keep provenance without granting access to its private conversation.
+    return ctx.save(item)
+
+
+class Query(Input):
+    query: str = Field(min_length=1, max_length=200)
+
+
+def matches(ctx, query):
+    needle = query.casefold()
+    return [item["id"] for item in ctx.all("artifact") if
+            needle in item["name"].casefold() or needle in item["text"].casefold()]
 
 
 class Revise(Edit):
@@ -158,7 +183,8 @@ def export(ctx, item, fmt):
         return name, item["mime"], ctx.one("SELECT content FROM binaries WHERE entry=?", item["id"])[0]
     if fmt in ("original", "txt", "md"):
         ext = "md" if fmt == "md" or fmt == "original" and item["type"] == "Pages" else "txt"
-        return name if "." in name else name + "." + ext, "text/plain", text.encode()
+        keep = fmt == "original" and "." in name or name.lower().endswith("." + ext)
+        return name if keep else name + "." + ext, "text/plain", text.encode()
     buf = BytesIO()
     if fmt == "docx":
         from docx import Document
