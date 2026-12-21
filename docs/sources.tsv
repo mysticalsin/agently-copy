@@ -1,0 +1,177 @@
+Path	Public page title
+/	Agently: Agents scale. Now you do too.
+/guides	Agently Guides
+/help	Agently Help Center
+/docs	Welcome to Agently
+/docs/welcome	Welcome to Agently
+/changelog	Changelog · Agently
+/integrations	Agently integrations
+/pricing	Pricing · Agently
+/docs/mcp-server	MCP Server
+/docs/security-and-privacy	Security & Privacy
+/docs/faq	FAQ & Troubleshooting
+/guides/set-up-your-first-agent	How to set up your first agent
+/guides/set-up-agently-on-your-mac	How to set up Agently on your Mac
+/guides/connect-your-claude-and-chatgpt-plans	How to run your agents on your Claude and ChatGPT subscriptions
+/guides/use-opencode-models	How to use OpenCode models, from free ones to your own keys
+/guides/use-your-own-api-key	How to use your own Anthropic, OpenAI or OpenRouter key
+/guides/choose-the-model-for-a-chat	How to choose the model for a chat
+/guides/import-what-ai-knows-about-you	How to import what ChatGPT or Claude already knows about you
+/guides/change-how-agently-looks	How to change how Agently looks: theme, accent, text size and icon
+/guides/chat-box-settings	How to set up the chat box: Send with, Show steps and Open links in
+/guides/start-a-task	How to start a task with Linus or one of your agents
+/guides/report-a-problem	How to report a problem or reach the Agently team
+/guides/what-is-agently	What is Agently? Agents, the Brain and Needs you, explained
+/guides/where-agents-run	Where do your agents run? Your Mac, a cloud computer or Agently’s cloud
+/guides/first-jobs-for-your-agents	15 jobs to hand your first agents
+/guides/on-your-mac	What your agents can and can’t do on your Mac
+/guides/how-approvals-work	How approvals work: what your agents do alone and what they ask
+/guides/is-my-data-safe	Is my data safe? Privacy and security in Agently
+/guides/how-many-tasks-at-once	How many tasks can your agents work on at once?
+/guides/hire-a-team	How to hire a ready-made team from the Marketplace
+/guides/find-agents-in-your-chats	How to turn your Claude Code and Codex chats into agents
+/guides/manage-your-agents	How to rename, change, archive or restore an agent
+/guides/give-agents-skills	How to give your agents skills
+/guides/agents-in-a-room	How to run one job with several agents in a room
+/guides/schedules	How to put an agent on a schedule
+/guides/agent-browser	How your agents browse the web, and how to take over
+/guides/agent-dock	How to pin agents to the dock for a quick chat
+/guides/pages	How to make, share and export pages with your agents
+/guides/share-an-agent	How to share an agent by link
+/guides/defaults-for-new-agents	How to choose what new agents think with, how hard and where
+/guides/fill-your-company-memory	How to fill your company memory
+/guides/connect-an-app	How to connect Gmail, Slack, HubSpot and your other apps
+/guides/correct-what-the-brain-remembers	How to correct what the Brain remembers
+/guides/sync-folders-from-your-mac	How to sync folders on your Mac into the Brain
+/guides/company-memory-in-your-ai-tools	How to use your company memory in Claude, ChatGPT and Cursor
+/guides/add-a-custom-mcp-server	How to add a custom MCP server
+/guides/disconnect-an-app	How to disconnect an app, and what happens to what it synced
+/guides/who-sees-what-syncs	Who on your team sees synced documents, email and calendar
+/guides/fix-sync-problems	How to fix sync problems and skipped files
+/guides/brain-sections	The Brain’s sections, and what To review means
+/guides/needs-you	How to answer your agents from Needs you
+/guides/approve-what-agents-ask	How to approve what your agents ask, and when to say don’t ask again
+/guides/notifications	How to choose what notifies you
+/guides/did-my-email-send	Did my email send? Drafts and unconfirmed sends
+/guides/talk-to-linus	How to talk to Linus out loud
+/guides/set-up-the-notch	How to set up the notch
+/guides/keyboard-shortcuts	Keyboard shortcuts, and ⌘K for everything else
+/guides/mac-settings	How to keep Agently working on your Mac: open at login, stay awake, free up space
+/guides/update-agently	How to update Agently for Mac and find your version
+/guides/mac-permissions	Linus can’t hear you? How to fix Agently’s Mac permissions
+/guides/command-line-tools	How your agents use git, the GitHub CLI and npm on your Mac
+/guides/invite-your-team	How to invite your team, set roles and manage workspaces
+/guides/plans-and-credits	How your plan, credits and limits work
+/guides/your-account	How to change your name, photo and time zone, and sign in or out
+/guides/export-or-delete-your-data	How to export your data or delete your account
+/guides/teams-in-a-workspace	How to group the people in your workspace into teams
+/guides/workspace-not-active	Workspace closed? What to do when your plan isn’t active
+/help/getting-started-on-the-web	Getting started on the web
+/help/connect-your-tools	Connect your tools
+/help/needs-you	Needs you
+/help/routines	Routines
+/help/use-jarvis	Use Linus
+/help/jarvis-in-slack	Connect Slack and use Linus in Slack
+/help/build-your-own-agents	Build your own agents
+/help/app/own-api-key	Use your own Anthropic, OpenAI or OpenRouter API key instead of credits
+/help/app/agent-location	Where an agent works and how it is paid: Runs on and For new agents
+/help/app/own-plan	Use your own Claude, ChatGPT, Google AI, Grok or OpenCode plan in the Mac app
+/help/app/appearance	Change how the app looks: light or dark theme, accent colour, agent colours or text size
+/help/app/language	Change Agently's language
+/help/app/change-voice	Change Linus's voice
+/help/app/talk-to-jarvis	Talk to Linus by voice
+/help/app/hey-jarvis	Turn "Hey, Linus" listening on or off
+/help/app/find-a-setting	Find a setting
+/help/app/two-settings	Mac settings
+/help/app/keyboard-shortcuts	Keyboard shortcuts
+/help/app/mac-window	Find the Agently window on a Mac, or quit
+/help/app/credits	See and buy credits
+/help/app/plan-billing	Your plan, upgrading, cancelling and invoices
+/help/app/plan-limits	What happens when you hit a plan limit or see Upgrade
+/help/app/locked-workspace	Workspace closed: "Your plan is not active" or "license not active"
+/help/app/web-access	Why the browser says to open Agently on your Mac: who can use the web
+/help/app/iphone-app	Who can use Agently on iPhone
+/help/app/mac-requirements	What Mac you need for Agently for Mac
+/help/app/mac-permissions	Mac permissions, and Linus can't hear me or see my screen
+/help/app/marketplace	Hire a ready-made agent or a team from the Marketplace
+/help/app/import-agent	Bring over an agent from ChatGPT, Gemini, Claude or another tool
+/help/app/agent-sharing	Share an agent by link
+/help/app/manage-agents	Rename, edit, archive or restore an agent
+/help/app/agents-skills	Skills: reusable instructions for your agents
+/help/app/new-task	Start a task or a chat with Linus or an agent
+/help/app/rooms	Rooms: a group chat with your agents and your team
+/help/app/room-setup	Ask Linus to set up a room: its agents, lead, where it works, rules and schedules
+/help/app/setup	Setting up Agently: the first steps on the web and on the Mac
+/help/app/workspaces	Switch, create, rename or delete a workspace
+/help/app/invite-teammate	Invite a teammate, change roles, remove someone
+/help/app/sign-in	Signing in, and joining a team from an invitation
+/help/app/confirm-its-you	Confirm it's you before sensitive changes: passkeys and Touch ID
+/help/app/runs-at-once	How many tasks work at once
+/help/app/vault	Keep the logins, contact info and keys your agents use: the Vault
+/help/app/mac-access	Let Linus use your Mac
+/help/app/agent-dock	The agent dock: pin agents at the screen edge for a quick chat
+/help/app/notch-settings	Notch settings: turn it off, size, what it shows, other displays and cards
+/help/app/notify-agents	Choose which agents notify you, and the sounds
+/help/app/call-name	Change what Linus and your agents call you
+/help/app/teams	Teams: group the people in a workspace
+/help/app/new-agent-defaults	What new agents think with, and how hard: Thinks with and Effort
+/help/app/agent-command-line-tools	Agents and the command-line tools on your Mac: git, the GitHub CLI, npm
+/help/app/chat-preferences	Chat box settings: Send with, Show steps and Open links in
+/help/app/app-icon	Change the Mac app's icon
+/help/app/mac-storage	See and clear what Agently stores on your Mac
+/help/app/approve-cards	Approve what Linus asks before doing
+/help/app/mac-command-cards	Allow or deny a command on your Mac
+/help/app/always-allowed	What Linus does without asking, and revoking it
+/help/app/email-sent	Did my email actually send? Drafts and unconfirmed sends
+/help/app/web-pages	Let Linus and your agents work on web pages
+/help/app/agent-browser	The agent's own browser on the Mac: take over and hand back
+/help/app/cloud-computer	Your cloud computer: put your agents and rooms on it and sign in your plan
+/help/app/connect-app	Connect an outside app (Gmail, Slack, HubSpot and more)
+/help/app/which-apps	Which apps can I connect?
+/help/app/disconnect-app	Disconnect an app, and what happens to data already synced
+/help/app/source-visibility	Who on the team sees synced documents and email
+/help/app/memory-reads-mail	Memory reading your mail and calendar: who reads it, and how to stop it
+/help/app/add-knowledge	Add knowledge to the Brain
+/help/app/brain-sections	The Brain's sections, and To review
+/help/app/org-chart	The Org chart, and who reports to whom
+/help/app/fix-memory	Correct or delete something wrong the Brain or Linus remembers
+/help/app/sync-problems	Sync problems and skipped files
+/help/app/schedules	Create a schedule (recurring work), and where it works
+/help/app/manage-schedule	Pause, change or see what a schedule did
+/help/app/schedules-calendar	See your schedules in Google Calendar, Outlook or Apple Calendar
+/help/app/needs-you	The Canvas and Needs you: what is waiting on you
+/help/app/notifications	Notifications and pausing them
+/help/app/pages	Pages: documents and files you and your agents make
+/help/app/page-sharing	Share a page, restore a version, export or import
+/help/app/model-choice	Choose the model for a chat
+/help/app/agently-api-keys	Agently API keys and MCP (Claude Code, Cursor, ChatGPT)
+/help/app/account	Sign out, and change your name, photo or time zone
+/help/app/data-and-deletion	Export your data or delete your account
+/help/app/analytics-privacy	Turn analytics off
+/help/app/updates	Update the Mac app, and find your version
+/help/app/support	Report a problem or contact the Agently team
+/help/app/room-standing-work	A room that runs standing work: starting it, its Workflows, changes, versions and pause
+/help/credits-and-your-own-api-key	Credits and your own API key
+/help/billing-plans-and-credits	Agently Pro, billing and cancelling
+/help/install-agently-for-mac	Install Agently for Mac
+/help/grant-permissions	Grant permissions
+/help/connect-your-own-plan	Connect your own Claude or ChatGPT plan
+/help/get-help	Get help
+/help/known-issues	Known issues
+/docs/getting-started	Getting Started with Agently
+/docs/core-concepts	Core Concepts
+/docs/meet-your-workforce	Meet Linus, Your AI Workforce
+/docs/work	Work
+/docs/routines	Routines
+/docs/skills	Skills
+/docs/chatting-with-agents	Chatting with Linus
+/docs/brain	Brain
+/docs/pages	Pages
+/docs/approvals	Approvals
+/docs/integrations	Integrations
+/docs/attio	Attio
+/docs/use-cases	Use Cases & Playbooks
+/docs/mcp-authentication	MCP Authentication & API
+/docs/mcp-tools	MCP Tools Reference
+/docs/workspace-management	Workspace Management
+/docs/billing-and-plans	Pricing, Plans & Billing

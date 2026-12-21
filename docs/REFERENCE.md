@@ -1,0 +1,49 @@
+# Reference ledger
+
+**Baseline** Agently for Mac 0.1.65, 21 December 2026. Measurements are in logical points unless specified. The user identified the window as approximately 1728 × 1084 at 2×. The recording confirms a 3456 × 2168 pixel raster. No Mac was available for live interaction. The ARM disk image exceeded this executor's 32 MiB transfer limit. No package internals were inspected. Original application code and media are out of scope.
+
+## Evidence keys
+
+- **C** User's redacted full-window Canvas. The personalized part of the greeting is obscured. The frame ends partway through the last visible row. The presence of a control says nothing about its click result.
+- **S** User's full-window Appearance. Graphite, the first accent and icon, Their own, Default and Automatic · English are selected. It shows headings and destinations for other settings but not their contents.
+- **B** User's full-window Browser open beside an idle specialist conversation. Empty address and browser state, back/forward, refresh, location and clear control. No navigation or login demonstrated.
+- **H** User's idle specialist chat with panel closed and Agents tooltip. Linus, Company writer, Research partner, room controls, outside agents, a dated welcome, permission, OpenCode, mic, send and a status bar. This is an existing workspace, not evidence of default agents for a new user.
+- **V** User's 5.892 s H.264 screen capture, 296 variable-rate frames. Browser open at 0, shut at 1.037 s, reopening at 3.220 s, Computer at 4.237 s, Files at 5.020 s. Throughout, a message is followed by Thinking, the sidebar says Replying, the composer offers to queue, a square replaces the up arrow and the footer counts one worker. No completed answer or action follows in this clip. The text inside the conversation is reference content only.
+- **D** Product statements from Agently's public [Help Center](https://agently.dev/help), [guides](https://agently.dev/guides), [documentation](https://agently.dev/docs), [release notes](https://agently.dev/changelog), [integrations](https://agently.dev/integrations) and marketing pages. [Source index](sources.tsv) records the public paths and titles retrieved via a public web connector. Direct Cloud HTTP was denied. Text extraction and search results cannot verify an app interaction, a count in a signed-in tenant or rendering. [Connector index](connector-index.tsv) distinguishes the 83 listed names and 27 coming attractions.
+- **U** User-requested behavior without direct evidence. A local implementation is a design choice, never a claim about the reference.
+
+Private images, recordings, original chat data, overlays and raw website content are excluded from Git. Do not import reference data as app content. Validate using synthetic workspaces.
+
+## Measurements
+
+Coordinates below use the outer top left as origin. V was decoded at native resolution with FFmpeg. Frame timestamps come from presentation timestamps, not assumed constant frame rate. Static dimensions from inline images are estimated against that same frame. The app runs on macOS. Linux Chromium can match logical and pixel sizes but cannot be a same-platform font, native chrome, pointer or animation comparison.
+
+| Surface | Position and size | Appearance or motion |
+| --- | --- | --- |
+| Global chrome C S H B V | Top 40, left 48. Main frame y40 to 1054, right gutter 8, status 30. Search 360 × 28, x684 y6. Workspace mark 20 near x16. | Rounded search field, muted magnifier and ⌘K keycap. Left controls centered x24, y60 to 196 in steps of 34. Roughly 16–18 icons in 32 squares. Tooltip starts near x49. |
+| Agents H B V | List width 248 between x48 and 296. Lead card x56 y48 232 × 110. Room and agent headings y183/219. Selected row approximately 232 × 51. | Left faces about 26, title about 14, status 12. Agent face in chat header about 20. List and thread controls flank 48-high header. |
+| Conversation H B V | Chat center x975 closed and x735.5 with Browser. Width cap 640. Composer at x655 or x415.5, y958, 640 × 82, bottom gap 14. Message caps about 580 agent, 460 user. | First-agent identity block bottom aligns above date and welcome. Large face about 46, title 18, body 14/20, detail 12. V places Thinking near y906, stop center y1014. |
+| Right strip H B V | Ends at x1720. Nominal 64 wide, centered x1688, separator near 1656. Centers y66,132,170,208,246,284,347,385,423,461,987,1025. | Separators near y100/315. Selected indicator 2 × 18, selected button about 34. Header of open panel is 48 high. |
+| Browser B V | Left rule x1175, right rule x1656. Address x1300 y88 340 × 32. Footer from y1016. Empty globe around x1416 y510. | First visible V frame 148 has chat already recentered. Globe maximum luma 48, 75, 113, 128, 139, 144, 150, 153, 154, 156, 158 at 3.220–3.428 s vs 159 settled. Closing occurs between adjacent frames 24–25. |
+| Computer / Files V | Left x1275, remaining chat center 785.5. Empty-state boxes 48 squares near y128 or y164. | New content visible at first switch frame. Thin active mark grows to full height in roughly 90–120 ms. No dragging or manual resize observed. |
+| Canvas C | Main frame x48. Title x68 y60. Customize about 110 × 32. Greeting x72 y112, counters around y165. Grid x72..1687, starts y200, 12 gap. | Needs you 666 × 436, Working now 530 × 436, Handled and Site health about 395 × 212 each. Rounded 16, subtle 1 rule, 16 inner inset. Empty symbols 40 squares. Today x72 y648 1614 × 184, Schedules and Brain start y872. |
+| Appearance S | List as wide as Agents, search at x50 y52. Main x296. Column x668, 680 wide. Title near y96. Look block y232, height 182. Colour and text block y486..910. | 5 swatches about 116 × 86. 7 accents, 6 app icons, 2 agent tints, 4 sizes. First accent ring, radiused icon ring, raised segmented selection. |
+| Unmeasured | All other locations, exact typography, text antialiasing, contrast, native safe areas, resizing limits and timing beyond V are unknown. | Request an unscaled redacted PNG and a short recording at the same Look, zoom, platform and text size. Include precondition, action, result and errors. |
+
+## Conflicts and evidence needed
+
+- Recent Mac help maps ⌘N to hiring and names Linus. Older docs describe New task, Work and legacy names. Prefer visible version 0.1.65 controls, followed by current app help. Keep differences explicit.
+- The first jobs guide is a set of examples, including team roles. It cannot independently establish a full 15-card catalog. The skill guide cites 29 built-ins and says they start off. Older docs say built-ins start on. The hire guide goes directly to a sheet while app help describes a proposal in chat first.
+- Remaining priority evidence includes full-size screens for all unobserved routes, scroll extents, menu choices, focus rings, durations, model failures, interrupted jobs, approval outcomes, member vs owner boundaries, the dock, notch, Mac permission prompts and real integration lifecycles. Use synthetic data and no secrets.
+- No grants, installs, outbound actions, browser account sign-ins, model purchases, deployment or account changes are implied by a reference. Connected flows need a separately authorized test environment. A disconnected state must stay visible until the dependency actually works.
+
+## Supplemental observations
+
+The four original PNGs are available for local measurement, all 3456 × 2168. In their encoded RGB the main chat fill is #1a1a1a, chrome #1b1a19, panel #1e1e1e, composer #2e2e2e, welcome #272727, Canvas and settings cards #202020. Account for image profiles and video compression in comparisons. All four additional clips have the same dimensions. IDs with a trailing time in the [matrix](PARITY.md) refer to these clips, rounded to the nearest second or interval start.
+
+| Key | Direct observation | Size and dependencies |
+| --- | --- | --- |
+| K | Brain 18.15 s. Business, Customers, Voice, Playbooks. Add it opens Add knowledge. Memory → Webpage → Document → Image, Cancel. Learnings, To review, Sources. Add a source, scroll, close. Blank workspace. | Area pages centered at x1012, 1000 wide. Main 664, gap 56, aside 280. Empty sections dashed. Right sheet x1140 y12, 576 wide, 12 from edges. Source dialog 768 wide, 24 from top, search and two-column scroll. |
+| M | Marketplace and Artifacts 11.675 s. Starts partway down Marketplace. Team cards, all 15 specialists, Open vs Add. Scroll down. All files → Kind menu → Made by menu → List → Grid. Brain overview, People. | Market x335, width about 1100, 3 columns with 16 gap. Team cards about 356 × 238, agent cards 356 × 214. Library left column ends at x280, content header 56, filters x464 y130. Menu width 200. Brain overview three connected columns, People 900 wide. |
+| T | Settings 14.372 s. Appearance, Notifications scroll, Devices, Privacy, Notch scroll, Plans and keys, How agents run scroll, Connected agents, Agent dock, Connections. No changes or authentication demonstrated. | Same column as S. Some sections have navigation anchors beneath the subtitle. Dedicated settings windows for billing and workspace management not shown. |
+| A | Company writer 22.045 s. Hover strip, Memory, Skills and Apps load into empty panels. Sliders → settings → Runs on → back → Model → Show all → cancel → Thinking → back → Permission dropdown → close. | Panels about 382, model dialog about 386 wide, 394 high folded and 746 expanded. Local-only option in Runs on. 14 choices combine a hosted catalog with local machine entries. This does not prove availability or general defaults. |

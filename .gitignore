@@ -1,0 +1,17 @@
+.local/
+*.sqlite*
+*.db
+*.db-*
+.env*
+*.dmg
+*.pem
+*.key
+*.log
+__pycache__/
+.venv/
+node_modules/
+coverage/
+playwright-report/
+test-results/
+evidence/
+.DS_Store
