@@ -1,5 +1,6 @@
 """Transactional SQLite store and the single read boundary for a workspace."""
 
+import fcntl
 import json
 import sqlite3
 import time
@@ -50,17 +51,28 @@ class Database:
     def __init__(self, path):
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
+        # Serialize the version check with upgrades across local app instances.
+        # A per-script BEGIN alone leaves both instances seeing the old number.
+        with open(f"{self.path}.migrate", "a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            if not self.path.exists():
+                self.path.touch(mode=0o600, exist_ok=False)
+            self.path.chmod(0o600)
+            self._migrate()
+
+    def _migrate(self):
+        scripts = sorted((ROOT / "migrations").glob("*.sql"))
+        if not scripts or any(not script.name.startswith(f"{i:03}_")
+                              for i, script in enumerate(scripts, 1)):
+            raise RuntimeError("Database migrations must be numbered consecutively from 001.")
         with self.connect() as db:
-            db.execute("PRAGMA journal_mode=WAL")
             version = db.execute("PRAGMA user_version").fetchone()[0]
-            scripts = sorted((ROOT / "migrations").glob("*.sql"))
             if version > len(scripts):
                 raise RuntimeError("The database is newer than this application.")
-            for index, script in enumerate(scripts, 1):
-                if index > version:
-                    db.executescript(f"BEGIN IMMEDIATE;\n{script.read_text()}\n"
-                                     f"PRAGMA user_version={index};\nCOMMIT;")
-        self.path.chmod(0o600)
+            db.execute("PRAGMA journal_mode=WAL")
+            for index, script in enumerate(scripts[version:], version + 1):
+                db.executescript(f"BEGIN IMMEDIATE;\n{script.read_text()}\n"
+                                 f"PRAGMA user_version={index};\nCOMMIT;")
 
     @contextmanager
     def connect(self, write=None):

@@ -2,6 +2,8 @@
 *.sqlite*
 *.db
 *.db-*
+*.worker
+*.migrate
 .env*
 *.dmg
 *.pem

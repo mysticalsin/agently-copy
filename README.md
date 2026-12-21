@@ -18,6 +18,8 @@ Open [127.0.0.1:4173](http://127.0.0.1:4173), create a workspace, and try `/toda
 
 This development server trusts the operator's local identity and stores SQLite data under the home directory. It provides no remote sign-in. Keep it on loopback, avoid real secrets and do not publish the data or original reference captures.
 
+See [storage, upgrades and recovery](docs/DATABASE.md) before opening an existing database.
+
 ## Check the build
 
 ```sh
