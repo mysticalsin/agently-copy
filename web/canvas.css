@@ -4,7 +4,7 @@
 .page-title .quiet {margin-left:-4px;padding:5px 6px}
 .canvas-body {flex:1;overflow:auto;padding:20px 34px 40px 24px;container:canvas/inline-size}
 .greetings {height:88px}
-.greetings h1 {line-height:36px;font-size:2rem;letter-spacing:-.047em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.greetings h1 {line-height:36px;font-size:2rem;letter-spacing:-.031em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .greetings h1 span {color:var(--quiet)}
 .counters {gap:16px;margin-top:7px}
 .counters button {font-size:.99rem;color:var(--muted);line-height:20px}
@@ -13,12 +13,12 @@
 .dash-grid {display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:212px;gap:12px}
 .widget {grid-column:span var(--cols);grid-row:span var(--rows);border-radius:16px;background:var(--card);box-shadow:inset 0 0 0 1px var(--edge);display:flex;flex-direction:column;overflow:hidden}
 .widget-title {display:flex;align-items:center;justify-content:space-between;height:52px;flex-shrink:0;padding:12px 16px 16px}
-.widget-title h4 {display:flex;align-items:center;gap:8px;font-weight:600}
+.widget-title h4 {padding-top:2px;display:flex;align-items:center;gap:8px;font-weight:600}
 .widget-title .quiet {margin-right:-10px;color:var(--muted)}
 .widget .empty,.empty-target {display:flex;flex:1;min-height:0;align-items:center;justify-content:center;width:100%;flex-direction:column}
 .empty-target:not(:disabled):hover {background:transparent}
-.widget .empty {padding:0 16px 16px;gap:6px}
-.widget .empty strong {margin-top:7px}
+.widget .empty {padding:0 16px 19px;gap:5px}
+.widget .empty strong {margin-top:6px}
 .widget .empty p {max-width:308px;text-wrap:wrap}
 .tickets {overflow:auto;padding:0 9px 10px}
 .ticket,.schedule-suggest {width:100%;display:flex;gap:12px;align-items:center;justify-content:flex-start;padding:8px;border-radius:9px;background:#ffffff02;min-height:54px;text-align:left}
@@ -46,11 +46,11 @@
 .times {position:relative;z-index:4;display:grid;grid-template-columns:repeat(12,1fr)}
 .times span {width:max-content;transform:translateX(-50%)}
 .time-row {position:relative;border-left:1px solid var(--line)}
-.time-row.calendar button {font-size:.93rem;min-height:28px;background:var(--selected);padding:5px 10px}
+.time-row.calendar button {letter-spacing:.006em;font-size:.93rem;min-height:28px;background:var(--selected);padding:5px 10px}
 .time-data {position:relative;background:repeating-linear-gradient(90deg,var(--line) 0px,transparent 1.5px, transparent 8.333%)}
 .time-data:before {content:"";position:absolute;inset:0 0 0 var(--pos);background:repeating-linear-gradient(-45deg,#ffffff03 0 6px,transparent 6px 12px);pointer-events:none}
 .now {width:2px;position:absolute;top:0;bottom:0;background:var(--text);left:var(--pos);pointer-events:none}
-.now span {position:absolute;bottom:calc(100% + 5px);left:1px;transform:translateX(-50%);white-space:nowrap;background:var(--text);color:var(--base);border-radius:6px;padding:2px 6px;font-size:.8rem;font-weight:600}
+.now span {line-height:16px;letter-spacing:.015em;position:absolute;bottom:calc(100% + 5px);left:1px;transform:translateX(-50%);white-space:nowrap;background:var(--text);color:var(--base);border-radius:6px;padding:2px 6px;font-size:.8rem;font-weight:600}
 .timeline-item {position:absolute;padding:5px 8px;border-radius:7px;font-size:.86rem;background:var(--box);color:var(--text);max-width:20%;overflow:hidden;white-space:nowrap;z-index:1}
 .timeline-item:hover {z-index:2}
 .editing {position:relative;outline:1px dashed var(--border);cursor:grab}

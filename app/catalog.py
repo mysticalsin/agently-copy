@@ -24,7 +24,7 @@ SPECIALISTS = [
                "Collects background and questions for your next conversation.",
                "Google Calendar,Gmail,HubSpot"),
     specialist("Research partner", "Sales and growth", "search", "Research analyst",
-               "Investigates open questions in company knowledge and prepares a sourced brief with a recommendation."),
+               "Researches open questions in the files and knowledge you share, then assembles a brief with sources for review."),
     specialist("Company writer", "Making things", "pen", "Writer",
                "Drafts in your company’s voice using the examples and knowledge you’ve shared.", task="draft"),
     specialist("Security review", "Engineering and data", "shield", "Questionnaire specialist",

@@ -8,7 +8,8 @@
 .conversation+.conversation {border-left:1px solid var(--line)}
 .roster {padding:8px;overflow:auto;scrollbar-width:none;flex:1}
 .lead-card {width:100%;min-height:110px;border-radius:12px;background:var(--hover);display:flex;flex-direction:column;gap:2px;padding:18px 6px 11px}
-.lead-card strong {margin-top:11px;font-weight:550}
+.lead-card strong {margin-top:11px;position:relative;top:1px;font-weight:550}
+.lead-card small {position:relative;top:1px}
 .lead-card small,.roster-names small {color:var(--muted)}
 .lead-card:not(:disabled):hover,.roster-row.active {background:var(--selected)}
 .list-head {display:flex;align-items:center;justify-content:space-between;min-height:36px;padding:2px 5px 2px 8px;color:var(--quiet);font-size:.86rem}
@@ -20,21 +21,22 @@
 .roster-row {width:100%;display:flex;gap:12px;justify-content:flex-start;padding:6px 8px 6px 10px;min-height:51px;border-radius:10px}
 .roster-row>.ico {width:28px}
 .roster-row>small {align-self:flex-start;padding-top:1px}
-.roster-names {flex:1;display:flex;flex-direction:column;gap:1px;font-size:.99rem;line-height:1.42;text-align:left}
+.roster-names {flex:1;display:flex;flex-direction:column;gap:0;font-size:.99rem;line-height:1.42;text-align:left}
 .resize-side,.resize-panel {position:absolute;inset:0 -3px 0 auto;width:6px;z-index:4;cursor:col-resize;touch-action:none}
 .resize-side:hover,.resize-panel:hover {background:var(--edge)}
 .chat-title {display:flex;align-items:center;gap:8px;height:48px;flex:none;padding:0 12px;border-bottom:1px solid var(--line)}
 .chat-title>.ib {width:32px;height:32px;color:var(--soft);border-radius:8px}
 .chat-title>.ib:first-child {margin-right:2px;color:var(--text)}
-.heading-agent {gap:10px;font-size:1.06rem;font-weight:550;padding:4px 3px}
+.heading-agent .clip {line-height:24px;padding-top:2px}
+.heading-agent {gap:9px;font-size:1.06rem;font-weight:550;padding:4px 3px}
 .slash {color:var(--quiet);padding:0 4px;font-size:1.1rem}
 .thread-name {font-size:.93rem;color:var(--soft);padding:4px 2px}
 .thread-name .ico {color:var(--quiet)}
 .transcript {overflow:auto;flex:1;overscroll-behavior:contain;display:flex;flex-direction:column;scrollbar-gutter:stable both-edges;min-height:0}
 .history {width:min(640px,calc(100% - 28px));margin:auto auto 0;flex-shrink:0;padding:32px 0 40px;display:flex;flex-direction:column;gap:0}
 .intro {text-align:center;align-self:center;display:flex;flex-direction:column;align-items:center;max-width:440px}
-.intro h2 {margin-top:12px;font-size:1.28rem;letter-spacing:-.022em;line-height:24px}
-.intro p {color:var(--soft);line-height:1.43;margin:2px 0 4px;font-size:.99rem;text-wrap:balance;overflow-wrap:anywhere}
+.intro h2 {margin-top:13px;font-size:1.28rem;letter-spacing:-.022em;line-height:24px}
+.intro p {color:var(--soft);line-height:1.43;margin:2px 0 3px;font-size:.99rem;text-wrap:wrap;letter-spacing:-.004em;overflow-wrap:anywhere}
 .intro small {font-size:.86rem}
 .day {color:var(--quiet);text-align:center;font-size:.82rem;margin:28px 0 16px;line-height:18px}
 .bubble {white-space:pre-wrap;overflow-wrap:anywhere;max-width:min(580px,94%);align-self:flex-start;background:var(--raised);border-radius:16px;line-height:1.45;font-size:.974rem;padding:8px 13px}

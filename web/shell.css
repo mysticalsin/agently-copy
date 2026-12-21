@@ -3,6 +3,7 @@
 .logo {width:20px;height:20px;object-fit:cover;border-radius:5px}
 .workspace .ico {color:var(--muted)}
 .omni {position:absolute;width:min(360px,45vw);left:50%;transform:translateX(-50%);height:28px;font-size:.925rem;color:var(--muted);border:1px solid var(--line);background:var(--input)}
+.omni span {padding-right:11px;letter-spacing:-.002em}
 .omni .ico {position:absolute;left:9px}
 .omni kbd {position:absolute;font-weight:500;right:5px;font-size:.77rem;line-height:16px;background:var(--hover);box-shadow:inset 0 0 0 1px var(--line)}
 .work-area {height:calc(100% - 70px);display:flex;padding-right:8px;align-items:stretch}
@@ -15,7 +16,7 @@
 #page:focus {outline:none}
 .side-list {width:var(--list);flex-shrink:0;display:flex;flex-direction:column;position:relative}
 .statusbar {height:30px;padding:0 10px;display:flex;gap:8px;align-items:center}
-.statusbar button {color:var(--muted);font-size:.86rem;min-height:22px;padding:3px 6px}
+.statusbar button {position:relative;top:1px;color:var(--muted);font-size:.86rem;min-height:22px;padding:3px 6px}
 .dot {width:6px;height:6px;display:inline-block;border-radius:50%;background:var(--accent)}
 .busy {animation:busy 1.4s infinite alternate}
 @keyframes busy {from{opacity:.4}to{opacity:1}}

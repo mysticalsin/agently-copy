@@ -1,0 +1,63 @@
+# Visual checks
+
+## Method
+
+- The four private Mac 0.1.65 PNGs and the local Chromium screenshots each measured 3456 × 2168. The local browser ran at 1728 × 1084, device scale 2, Graphite, default text. Engine used for this pass was Chromium 156.0.8078.79 built on Debian GNU/Linux 13 (trixie). Platform and type rendering differ. Same-platform validation is open.
+- Browser rendering, real localhost API responses and a disposable SQLite workspace produced the [public examples](EXAMPLES.md). The four comparison inputs from the build were captured at full device scale. Public thumbnails are captured separately at CSS scale. No resampling, offsets, registration or post-processing were applied before scoring.
+- The script compares encoded RGB values. Mean absolute error averages absolute differences across channels and pixels on a 0–255 scale. The last columns count pixels with at least one channel differing by the indicated amount. The single masked rectangle covers the Canvas redaction at logical [258,106] to [340,153], excluding 15,416 pixels. All other differences count, including the time, name, supplied model choice, local-only descriptions, original faces and differing message text.
+- Private 50% blends and 4× absolute-difference maps were inspected. They must remain out of Git. Most pixels are flat fills, which makes aggregate error look small even when text is different. The table measures rendering error. It does not measure functionality, accessibility or percentage of product parity.
+
+## Results
+
+| Key | Region | Pixels | Mean absolute channel error | Max channel error ≥ 16 | ≥ 64 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| H | Window | 7,492,608 | 1.536 | 1.36% | 0.86% |
+| H | Top bar | 276,480 | 1.902 | 1.80% | 0.84% |
+| H | Roster | 367,040 | 5.036 | 4.95% | 2.58% |
+| H | Header | 260,928 | 3.195 | 2.41% | 1.60% |
+| H | Intro | 606,720 | 4.766 | 4.58% | 3.10% |
+| H | Welcome | 243,616 | 14.060 | 10.32% | 8.21% |
+| H | Composer | 256,368 | 2.687 | 2.63% | 1.45% |
+| H | Rail | 263,640 | 2.156 | 2.42% | 1.55% |
+| B | Window | 7,492,608 | 1.986 | 1.76% | 1.15% |
+| B | Top bar | 276,480 | 1.892 | 1.80% | 0.84% |
+| B | Browser | 1,950,936 | 1.759 | 1.58% | 1.11% |
+| B | Address | 69,264 | 2.588 | 3.15% | 0.85% |
+| B | Globe and guidance | 342,912 | 7.679 | 6.97% | 5.18% |
+| B | Composer | 254,800 | 2.700 | 2.65% | 1.46% |
+| C | Window | 7,477,192 | 2.057 | 1.71% | 1.07% |
+| C | Top bar | 276,480 | 1.927 | 1.80% | 0.84% |
+| C | Page controls | 374,528 | 2.203 | 1.68% | 1.17% |
+| C | Greeting | 240,808 | 8.365 | 7.31% | 5.76% |
+| C | Work cards | 2,816,560 | 1.926 | 1.94% | 1.20% |
+| C | Timeline | 1,188,640 | 2.603 | 1.57% | 0.85% |
+| C | Lower widgets | 1,175,720 | 2.212 | 1.87% | 1.16% |
+| S | Window | 7,492,608 | 1.850 | 1.74% | 1.03% |
+| S | Top bar | 276,480 | 2.073 | 2.05% | 0.84% |
+| S | Search and list | 590,240 | 4.536 | 4.31% | 2.90% |
+| S | Themes | 495,040 | 3.254 | 4.37% | 1.54% |
+| S | Colour and text | 1,153,280 | 5.651 | 5.28% | 3.36% |
+
+The initial window errors were 1.611 for H, 2.062 for B, 2.250 for C and 2.020 for S. Changes included search centering and tracking, lead and roster alignment, agent heading and introduction spacing, Canvas empty-state baselines, timeline badges and appearance typography. A first adjustment to the lead card moved the whole roster down, worsening its error from 5.466 to 6.400. Shifting the text inside the card instead brought that region to 5.036. Results are specific to the capture environment and fixture date.
+
+The welcome and Browser copy are intentionally different to describe available capabilities. The Mac service and model labels are absent from the build when unavailable. The logo, agent art, calendar glyph and connector symbols are original approximations. Native fonts, graphics, caret and pointer behavior, corner shapes, shadows, scrollbars, transitions outside V and the populated states need more evidence.
+
+## Motion and dimensions
+
+- [Geometry checks](../tests/test_geometry.py) assert window, roster, chat cap, panel bounds, composer, rail centers, settings cards and each Canvas widget within 1 to 1.5 logical points. This does not guarantee subpixel edge or text matching.
+- V showed the content recentered on the first observed frame. The Browser globe’s video levels rose from 48 to 158 over 208 ms, with estimated floor 27 and settled 159. A 225 ms opacity curve from 0.16 through cubic-bezier(0.26, 0.82, 0.19, 0.92) approximates that ramp. The test seeks the browser animation at 11 measured relative times and checks predicted levels within 3 codes, and checks open, closed and switched geometry at the first animation frame. This is a computed style check. Frame delivery, compositor blending, grading and macOS timing remain unverified.
+- F has an inline-only reference. The [local crop](examples/F-detail.png) uses 621 × 785 at CSS scale, outer card 380 × 540, 20-point side inset, 340 × 48 focusable composer, 56 × 104 dock and 10-point gap. Dock tests exercise both edges and top clamping. No F pixel comparison or OS overlay is implied.
+- Video walkthroughs other than V support control observations and approximate positions. See [reference ledger](REFERENCE.md). The gallery recreates keyframes using local states and synthetic prompts. There is no full-video equivalence test.
+
+## Reproduce
+
+Run from the repository root. Supply an existing Chromium binary with the CHROMIUM environment variable if needed. These paths are placeholders for authorized private images and directories outside the repository.
+
+```sh
+python3 -m unittest -v tests.test_geometry tests.test_panels_ui
+python3 -m tools.gallery --private-only --native "$OUTPUT" reference
+python3 -m tools.compare --renders "$OUTPUT" --private-output "$OVERLAYS" \
+  --H "$CHAT_PNG" --B "$BROWSER_PNG" --C "$CANVAS_PNG" --S "$APPEARANCE_PNG"
+```
+
+The comparison fails on any mismatched raster. Keeping an authorized copy on a Mac and capturing this build there with matching scale, window size, date, font and identical synthetic content is still required for a Mac-to-Mac result.

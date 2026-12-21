@@ -1,5 +1,5 @@
 import {skillRail} from './skills.js'
-import {s,all,get,mine,agents,current,action,mainThread,draft,draw,preference,afterDraw,navigate,path} from './state.js'
+import {s,all,get,mine,agents,current,action,refresh,mainThread,draft,draw,preference,afterDraw,navigate,path} from './state.js'
 import {api} from './api.js'
 import {$,$$,on,fire,h,ib,button,menu,row,dialog,dismiss,field,area,footer,date,clock,checked,disabled,rev,guard,toast,relative,selected,empty,confirmAction,clamp,fields,segment} from './ui.js'
 import {icon,face} from './icons.js'
@@ -9,7 +9,8 @@ const topTools={Browser:'Globe',Computer:'Monitor',Files:'Folder',Drafts:'Mail',
 const lowerTools={Schedules:'Repeat',Memory:'Brain',Skills:'WandSparkles',Apps:'LayoutGrid'}
 const footTools={Usage:'Gauge','Agent settings':'SlidersHorizontal'}
 const glyphs={...topTools,...lowerTools,...footTools}
-let changed=0
+let changed=0, checkSequence=0
+const dynamicPanels=new Set(['Drafts','Memory','Skills','Apps','Files','Schedules','Usage'])
 function toolButtons(list){
   return Object.keys(list).map(label=>ib(glyphs[label],label,'panel',label,'tool'+selected(s.rail===label),20,
     `aria-pressed="${s.rail===label}"`)).join('')
@@ -31,11 +32,31 @@ export function openPanel(panel,sub=null) {
   if(panel) s.previousPanel=panel
   s.rail=panel
   s.pane=sub
+  s.panelCheck=null
+  checkSequence++
   changed=performance.now()
   draw()
 }
-on('panel',panel=>openPanel(s.rail===panel?'':panel))
-on('toggle-panel',()=>openPanel(s.rail?'':s.previousPanel))
+async function inspectPanel(panel){
+  openPanel(panel)
+  if(!dynamicPanels.has(panel))return
+  const sequence=checkSequence, wid=s.ws.id, id=s.id
+  const stillOpen=()=>sequence===checkSequence && s.ws?.id===wid && s.id===id && s.rail===panel
+  s.panelCheck={loading:true}
+  draw()
+  try {
+    const info=await api(path()+'/revision?panel='+encodeURIComponent(panel))
+    if(!stillOpen())return
+    if(s.ws.revision!==info.workspace || info.user!==s.session.user.revision)await refresh(true)
+    if(stillOpen())s.panelCheck=null
+  } catch (error) {
+    if(stillOpen())s.panelCheck={error:error.message}
+  }
+  if(stillOpen())draw()
+}
+on('panel',panel=>inspectPanel(s.rail===panel?'':panel))
+on('retry-panel',()=>inspectPanel(s.rail))
+on('toggle-panel',()=>inspectPanel(s.rail?'':s.previousPanel))
 on('subpanel',key=>openPanel(s.rail,key||null))
 function back(name) {
   return button(icon('ChevronLeft',14)+h(name),'subpanel','','panel-back')
@@ -46,6 +67,8 @@ function unavailable(title,body) {
 }
 on('computer-info',()=>unavailable('Computer control is disconnected','This build has no permission to read your screen, interact with applications, or run a shell. Local tools work with files you explicitly add.'))
 function panelBody(target,t,a){
+  if(s.panelCheck?.error)return empty('WifiOff','Couldn’t refresh '+s.rail,s.panelCheck.error,button('Retry','retry-panel','','btn'))
+  if(s.panelCheck?.loading)return `<div class="skeleton" role="status" aria-label="Loading ${h(s.rail)}">${'<div><i></i><span></span></div>'.repeat(3)}</div>`
   const room=target.kind==='room'?target.id:''
   const scoped=item=>room?item.room===room:!item.room && item.agent===a.id
   const items=kind=>all(kind).filter(scoped).sort((i,j)=>j.updated-i.updated)
@@ -69,7 +92,6 @@ function panelBody(target,t,a){
         empty('Folder','No files yet','What '+a.name+' makes or reads for you lands here.'))
     }
     case 'Drafts': {
-      if(s.pane==='loading') return `<div class="skeleton" role="status" aria-label="Loading drafts">${'<div><i></i><span></span></div>'.repeat(3)}</div>`
       const files=items('artifact').filter(i=>i.type==='Drafts')
       return files.length?files.map(f=>row('Mail',f.name,'preview',f.id)).join(''):
         `<p class="muted small-copy">Nothing waiting. ${h(a.name)} never sends on its own.</p>`

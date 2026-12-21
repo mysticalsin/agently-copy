@@ -12,7 +12,9 @@
 .panel-heading {height:48px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 14px 0 20px}
 .panel-heading h3 {font-size:1.06rem;letter-spacing:-.015em}
 .panel-body {flex:1;overflow:auto;padding:0 20px 20px}
-.panel-body.entering {animation:reduce-fade .22s cubic-bezier(.12,.68,.27,.98)}
+/* V, full browser opening. Geometry changes at once, then content fades in. */
+@keyframes browser-enter {from{opacity:.16}}
+.browser-panel .panel-body.entering {animation:browser-enter .225s cubic-bezier(.26,.82,.19,.92)}
 .panel-body .empty {padding:40px 24px 32px;gap:7px}
 .panel-body .symbol {width:48px;height:48px;border-radius:14px;background:var(--raised);box-shadow:none;color:var(--muted)}
 .panel-body .empty strong {margin-top:0;font-size:.99rem;font-weight:550}

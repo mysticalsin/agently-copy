@@ -59,25 +59,33 @@ export function dock(){
   const waiting=all('job').some(j=>j.status==='waiting' && mine(j))
   const a=get(s.float)
   return notch()+`<div class="dock-assembly ${p.edge.toLowerCase()} ${p.hideDock&&!a?'auto-hide':''} ${p.strip?'strip':''} ${waiting?'waiting':''}" style="--mag:${p.dockSize/100};--dy:${p.dockY}%">
-    <nav class="agent-dock" aria-label="Agent dock">
+    <nav class="agent-dock" aria-label="Agent dock" data-scroll="dock">
       ${pinned(lead())}${list.map(key=>pinned(get(key))).join('')}
       ${temporary.map(a=>pinned(a,true)).join('')}
       ${ib('Plus','Pin an agent','dock-add','','',18)}
     </nav>
     ${a?floating(a):''}</div>`
 }
-afterDraw(()=>{
+function placeDock(){
   const box=$('.dock-assembly')
   if(!box) return
   const margin=Math.min(innerHeight/2,box.clientHeight/2+10)
-  const y=clamp(innerHeight*s.ws.personal.dockY/100,margin,innerHeight-margin)
+  const y=clamp(drag?.to??innerHeight*s.ws.personal.dockY/100,margin,innerHeight-margin)
   box.style.top=y+'px'
   const chat=$('.float-chat',box)
   if(chat) {
-    const gap=chat.clientHeight/2+10
-    chat.style.top=(box.clientHeight/2+clamp(y,gap,innerHeight-gap)-y)+'px'
+    const trigger=$('.dock-face.active',box)?.getBoundingClientRect()
+    const origin=box.getBoundingClientRect().top
+    const center=trigger?trigger.top+trigger.height/2:y
+    const gap=chat.offsetHeight/2+10
+    chat.style.top=(clamp(center,gap,innerHeight-gap)-origin)+'px'
   }
-})
+}
+afterDraw(placeDock)
+window.addEventListener('resize',placeDock)
+document.addEventListener('scroll',event=>{
+  if(event.target.matches?.('.agent-dock'))placeDock()
+},true)
 on('float',async id=>{
   if(wasDragged) { wasDragged=false;return }
   dismiss()
@@ -162,11 +170,14 @@ document.addEventListener('pointermove',e=>{
   if(!drag || Math.abs(e.clientY-drag.y)<5 && !wasDragged) return
   wasDragged=true
   drag.to=clamp(drag.initial+e.clientY-drag.y,0,innerHeight)
-  drag.el.style.top=drag.to+'px'
+  placeDock()
+})
+document.addEventListener('pointercancel',()=>{
+  if(drag){drag=null;wasDragged=false;placeDock()}
 })
 document.addEventListener('pointerup',()=>{
   if(drag && wasDragged){
-    guard(preference)('personal',{dockY:Math.round(100*drag.to/innerHeight)})
+    guard(preference)('personal',{dockY:Math.round(100*drag.to/innerHeight)}).finally(placeDock)
     setTimeout(()=>{wasDragged=false},80)
   }
   drag=null

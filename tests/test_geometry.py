@@ -1,0 +1,107 @@
+"""Reference-derived tolerances in logical points, Chromium at device scale 2."""
+
+import struct
+
+from playwright.sync_api import expect
+
+from tests.ui_base import BrowserCase
+
+
+class Geometry(BrowserCase):
+    def setUp(self):
+        super().setUp()
+        self.p = self.new_tab(width=1728, height=1084, scale=2)
+        self.seed()
+        self.server.act(self.wid, "agent.hire", name="Research partner",
+                        face="search", purpose="Research in the local workspace.")
+        self.p.reload()
+        self.p.locator(".roster-row").click()
+        expect(self.p.locator(".heading-agent")).to_contain_text("Research partner")
+
+    def box(self, selector, expected, tolerance=1):
+        el = self.p.locator(selector).first
+        expect(el).to_be_visible()
+        rect = el.bounding_box()
+        for field, target in zip(("x", "y", "width", "height"), expected):
+            if target is not None:
+                self.assertAlmostEqual(rect[field], target, delta=tolerance, msg=f"{selector} {field}: {rect}")
+
+    def test_window_chat_browser_canvas_and_appearance(self):
+        self.assertEqual(struct.unpack(">II", self.p.screenshot()[16:24]), (3456, 2168))
+        self.box(".top", (0, 0, 1728, 40))
+        self.box(".omni", (684, 6, 360, 28))
+        self.box(".nav-rail", (0, 40, 48, 1014))
+        self.box(".statusbar", (0, 1054, 1728, 30))
+        self.box(".side-list", (48, 40, 248, 1014))
+        self.box(".lead-card", (56, 48, 232, 110))
+        self.box(".roster-row", (56, None, 232, 51))
+        self.box(".chat-title", (296, 40, 1359, 48))
+        self.box(".composer", (655, 958, 640, 82))
+        self.box(".tool-rail", (1655, 40, 65, 1014))
+        icons = self.p.locator(".tool-rail button").evaluate_all(
+            "buttons => buttons.map(b => b.getBoundingClientRect().y + b.offsetHeight/2)")
+        self.assertEqual(len(icons), 12)
+        for actual, y in zip(icons, (66, 132, 170, 208, 246, 284, 347, 385, 423, 461, 987, 1025)):
+            self.assertAlmostEqual(actual, y, delta=1)
+        self.click("Browser")
+        self.box(".panel", (1175, 40, 481, 1014))
+        self.box(".address label", (1300, 88, 340, 32))
+        self.box(".composer", (415.5, 958, 640, 82))
+        self.box(".browser-foot", (1176, 1016, 480, 38))
+        self.click("Computer")
+        self.box(".panel", (1275, 40, 381, 1014))
+        self.box(".composer", (465.5, 958, 640, 82))
+        self.click("Canvas")
+        self.box(".frame", (48, 40, 1672, 1014))
+        for title, geometry in {
+            "Needs you": (72, 200, 666, 436),
+            "Working now": (750, 200, 530, 436),
+            "Handled": (1292, 200, 395, 212),
+            "Site health": (1292, 424, 395, 212),
+            "Today": (72, 648, 1614, 184),
+            "Schedules": (72, 872, 666, 212),
+            "Brain": (750, 872, 937, 212)
+        }.items():
+            self.box(f'[data-widget="{title}"]', geometry, 1.5)
+        self.click("Settings")
+        self.click("Appearance")
+        self.box(".settings-page", (668, 40, 680, None))
+        self.box(".settings-menu .search-field", (50, 52, 234, 36))
+        self.box(".looks .setting-box", (668, 232, 680, 182))
+        self.box(".colours .setting-box", (668, 486, 680, 424))
+
+    def test_v_transition_samples_and_first_frame_geometry(self):
+        # Sample the computed browser animation at V's actual relative timestamps.
+        # Seeking makes this deterministic under contention. This measures the
+        # opacity curve, not real-time frame delivery or platform compositor lag.
+        times = [0, 17, 42, 58, 75, 92, 117, 133, 150, 192, 208]
+        observed = [48, 75, 113, 128, 139, 144, 150, 153, 154, 156, 158]
+        result = self.p.evaluate("""async times => {
+          const tool = name => document.querySelector('.tool-rail [aria-label="'+name+'"]').click()
+          const left = sel => document.querySelector(sel).getBoundingClientRect().x
+          const frame = () => new Promise(resolve => requestAnimationFrame(resolve))
+          tool("Browser")
+          await frame()
+          const el = document.querySelector(".panel-body")
+          const animation = el.getAnimations().find(a => a.animationName === 'browser-enter')
+          const x = left(".composer")
+          const opacity = times.map(time => {
+            animation.pause()
+            animation.currentTime = time
+            return Number(getComputedStyle(el).opacity)
+          })
+          tool("Browser")
+          await frame()
+          const closed = left(".composer")
+          tool("Computer")
+          await frame()
+          const computer = left(".panel")
+          tool("Files")
+          await frame()
+          return {opacity, x, closed, computer, files:left('.panel')}
+        }""", times)
+        self.assertAlmostEqual(result["x"], 415.5, delta=1)
+        self.assertAlmostEqual(result["closed"], 655.5, delta=1)
+        self.assertEqual((result["computer"], result["files"]), (1275, 1275))
+        for alpha, code in zip(result["opacity"], observed):
+            self.assertAlmostEqual(27 + alpha * (159 - 27), code, delta=3)

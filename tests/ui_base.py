@@ -110,8 +110,8 @@ class BrowserCase(unittest.TestCase):
         self.addCleanup(server.close)
         return server.start()
 
-    def new_tab(self):
-        context = self.browser.new_context(viewport={"width": 1440, "height": 940},
+    def new_tab(self, *, width=1440, height=940, scale=1):
+        context = self.browser.new_context(viewport={"width": width, "height": height}, device_scale_factor=scale,
                                            locale="en-US", timezone_id="UTC")
         self.addCleanup(context.close)
         context.route("**/*", lambda route: block_outbound(route, self.errors))

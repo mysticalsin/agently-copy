@@ -1,0 +1,412 @@
+"""Capture the actual local build with synthetic data. Never opens user files or a user profile.
+
+Run from the repository root with python3 -m tools.gallery. Chromium renders at
+2x. Public PNG files use one pixel per logical point. --native additionally
+saves the full raster out of tree for private comparison.
+"""
+
+import argparse
+import fcntl
+import re
+import tempfile
+from contextlib import ExitStack
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+from app.server import configuration
+from app.store import Database
+from app.worker import Worker
+from tests.ui_base import CHROMIUM, Loopback, ROOT, block_outbound
+
+EXAMPLES = ROOT / "docs" / "examples"
+WIDE = {"width": 1728, "height": 1084}
+MAC_BAR = dict(WIDE, height=1117)
+
+
+class Studio:
+    def __init__(self, stack, native, public):
+        self.native, self.public = native, public
+        self.captures = []
+        self.errors = []
+        db = Path(stack.enter_context(tempfile.TemporaryDirectory())) / "gallery.sqlite"
+        # Hold the same dispatcher lock as the background process. Advancing the
+        # real worker a phase at a time lets us capture otherwise short states.
+        lock = stack.enter_context(open(str(db) + ".worker", "a"))
+        fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+        self.server = Loopback(db)
+        stack.callback(self.server.close)
+        self.server.start()
+        self.worker = Worker(Database(db), configuration())
+        stack.callback(self.worker.close)
+        self.wid = self.server.post("workspaces", name="My Workspace")["id"]
+        self.prefs(name="Test", setup=True, dock=False)
+        self.agents = {}
+        for spec in reversed(self.server.get("catalog")["agents"][1:3]):
+            fields = {key: spec[key] for key in ("face", "name", "title", "purpose")}
+            agent = self.act("agent.hire", template=spec["name"], **fields)
+            self.agents[agent["name"]] = agent["id"]
+        self.agents["Linus"] = self.items("agent")[0]["id"]
+        pw = stack.enter_context(sync_playwright())
+        if not CHROMIUM:
+            raise RuntimeError("Set CHROMIUM to an existing Chromium executable")
+        browser = pw.chromium.launch(executable_path=CHROMIUM)
+        stack.callback(browser.close)
+        self.context = browser.new_context(viewport=WIDE, device_scale_factor=2,
+                                           timezone_id="UTC", locale="en-US", color_scheme="dark")
+        self.context.route("**/*", lambda route: block_outbound(route, self.errors))
+        self.p = self.context.new_page()
+        self.p.set_default_timeout(6500)
+        self.p.on("pageerror", lambda error: self.errors.append(str(error)))
+        self.p.on("console", lambda msg: self.errors.append(msg.text) if msg.type == "error" else None)
+        self.morning = (datetime.now(timezone.utc) + timedelta(days=1)).replace(
+            hour=10, minute=31, second=0, microsecond=0)
+        self.p.clock.set_fixed_time(self.morning)
+
+    def act(self, op, **kwargs):
+        return self.server.act(self.wid, op, **kwargs)
+
+    def items(self, kind):
+        return [i for i in self.server.get(f"w/{self.wid}")["entries"] if i["kind"] == kind]
+
+    def prefs(self, **values):
+        self.act("settings", group="personal", values=values)
+
+    def navigate(self, route, ready="#page"):
+        p = self.p
+        if self.server.url in p.url:
+            p.goto("about:blank")
+        p.goto(self.server.url + "#" + route)
+        p.wait_for_selector(ready)
+        p.mouse.move(560, 6)
+
+    def chat(self, agent="Research partner"):
+        self.navigate("agents/" + self.agents[agent], ".conversation .composer")
+
+    def click(self, name, scope=None):
+        area = self.p.locator(scope) if scope else self.p
+        area.get_by_role("button", name=name, exact=True).first.click()
+
+    def esc(self):
+        self.p.keyboard.press("Escape")
+
+    def shot(self, key, note, hover=None, clip=None):
+        p = self.p
+        if hover:
+            p.locator(hover).first.hover()
+            p.wait_for_selector("#tip:visible")
+        else:
+            p.mouse.move(540, 6)
+        p.evaluate("""async () => {
+            await document.fonts.ready
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+            await Promise.allSettled(document.getAnimations().filter(a =>
+              a.effect.getComputedTiming().endTime < 1000).map(a => a.finished))
+        }""")
+        assert re.fullmatch(r"[A-Za-z0-9-]+", key) and key not in dict(self.captures)
+        assert not self.errors, self.errors
+        name = key + ".png"
+        if self.native:
+            p.screenshot(path=self.native / name, scale="device", caret="hide", clip=clip)
+        if self.public:
+            p.screenshot(path=EXAMPLES / name, scale="css", caret="hide", clip=clip)
+        print(key, note, flush=True)
+        self.captures.append((key, note))
+
+    def reference(self):
+        self.chat()
+        self.shot("H", "Idle Research partner and the Agents tooltip", '[data-tip="Agents"]')
+        self.click("Browser", ".tool-rail")
+        self.shot("B", "Browser open beside the conversation, local reader disconnected")
+        self.navigate("canvas", ".dash-grid")
+        self.shot("C", "Canvas overview at 10:31 with no runs", '[data-tip="Canvas"]')
+        self.click("Customize")
+        self.shot("C-customize", "Keyboard and pointer layout controls")
+        self.navigate("settings/appearance", ".colours")
+        self.shot("S", "Appearance in Graphite at default text size")
+
+    def catalogs(self):
+        p = self.p
+        self.navigate("brain", ".brain-map")
+        self.shot("M-brain", "Brain overview with connected columns")
+        for title in ("Business", "Customers", "People", "Voice", "Playbooks", "Learnings",
+                      "To review", "Sources"):
+            p.locator(".brain-nav").get_by_role("button", name=re.compile("^" + title)).click()
+            code = title.lower().replace(" ", "-")
+            self.shot(("M-" if title == "People" else "K-") + code, "Brain · " + title)
+            if title == "Playbooks":
+                self.click("Add it")
+                for kind in ("Memory", "Webpage", "Document", "Image"):
+                    self.click(kind, "dialog")
+                    self.shot("K-add-" + kind.lower(), "Add knowledge · " + kind)
+                self.esc()
+        self.click("Add a source")
+        self.shot("K-source-dialog", "Selectable source types and integration availability")
+        self.esc()
+        self.navigate("marketplace", ".ready-team")
+        p.locator(".ready-team").first.evaluate(
+            "e => document.querySelector('.market-scroll').scrollTop += e.getBoundingClientRect().top - 114")
+        self.shot("M-browse", "Marketplace · team and specialist rows")
+        p.locator(".specialist").last.scroll_into_view_if_needed()
+        self.shot("M-specialists", "Marketplace · more specialists")
+        for title in ("Teams", "Agents", "Skills", "Apps", "Yours"):
+            self.click(title, ".market-toolbar")
+            self.shot("M-" + title.lower(), "Marketplace · " + title)
+        self.navigate("artifacts", ".file-filter")
+        for i, name in enumerate(["Kind", "Made by"]):
+            p.locator(".file-filter").nth(i).click()
+            self.shot("M-" + name.lower().replace(" ", "-"), "Artifacts · " + name)
+            self.esc()
+        for name in ("List", "Grid"):
+            self.click(name)
+            self.shot("M-" + name.lower(), "Artifacts · empty " + name.lower() + " view")
+
+    def settings(self):
+        self.navigate("settings/profile", ".setting-block")
+        p = self.p
+        for title in ("Profile", "Notifications", "Devices", "Privacy", "Linus", "Notch",
+                      "Plans and keys", "How agents run", "Connected agents", "Agent dock",
+                      "Billing", "Connections", "Workspace"):
+            self.click(title, ".settings-menu")
+            expect(p.locator("main h1").first).to_have_text(title)
+            key = ("W-" if title == "Workspace" else "T-") + title.lower().replace(" ", "-")
+            self.shot(key, "Settings · " + title)
+        self.click("Invite")
+        self.shot("W-invite", "Local invitation form with a role selector")
+        self.esc()
+        self.click("Delete workspace…")
+        self.shot("W-delete", "Delete confirmation with the destructive action disabled")
+        self.esc()
+        self.bar(True)
+        self.navigate("settings/plans", ".setting-block")
+        for title in ("OpenCode free models, Ollama", "Your ChatGPT plan", "Your Claude plan",
+                      "Your Google AI plan", "Your Grok plan"):
+            p.get_by_text(title, exact=True).first.click()
+            name = title.split()[0] if title.startswith("OpenCode") else title.split()[1]
+            self.shot("P-" + name.lower(), "Provider sheet · " + title)
+            if name == "OpenCode":
+                self.click("Add key", "dialog")
+                self.shot("P-key", "Key storage unavailable, no credential entered")
+            self.esc()
+        self.bar(False)
+
+    def bar(self, visible):
+        self.prefs(notch=visible)
+        self.p.set_viewport_size(MAC_BAR if visible else WIDE)
+
+    def creation(self):
+        self.chat("Company writer")
+        self.click("New room")
+        self.shot("N-room", "Room name and available participants")
+        self.p.locator("dialog .participant").last.click()
+        self.shot("N-participants", "Selected participants before room creation")
+        self.esc()
+        self.click("Hire an agent")
+        self.shot("N-hire", "Agent job prompt and six presets")
+        self.click("Chase late invoices")
+        self.shot("N-preset", "Selected preset and enabled Draft action")
+        self.esc()
+        self.click("Add an outside agent")
+        self.shot("N-outside", "Outside agent menu")
+        self.p.locator("#popover").get_by_role("menuitem", name="Add an outside agent").click()
+        self.p.wait_for_selector("dialog[open].outside-form")
+        self.shot("N-card", "Agent Card form")
+        self.p.select_option("select[name=signIn]", label="An API key")
+        self.shot("N-sign-in", "API key sign-in selected with credential entry disabled")
+        self.esc()
+
+    def panels(self):
+        self.chat("Company writer")
+        p = self.p
+        for title in ("Agent", "Browser", "Computer", "Files", "Drafts", "Side chat", "Schedules",
+                      "Memory", "Skills", "Apps"):
+            self.click(title, ".tool-rail")
+            expect(p.locator(".panel-heading h3")).to_have_text(title)
+            expect(p.locator(".skeleton")).to_have_count(0)
+            self.shot("R-" + title.lower().replace(" ", "-"), "Company writer · " + title)
+        self.click("Schedules", ".tool-rail")
+        self.click("New schedule", ".panel")
+        box = p.locator(".conversation .composer textarea")
+        expect(box).to_have_value("Set up a schedule to ")
+        self.shot("Q-prefill", "Schedule prompt inserted in the main composer")
+        box.fill("")
+        self.click("Memory", ".tool-rail")
+        self.click("Tell it something")
+        self.shot("Q-memory", "Single memory form before entry")
+        self.click("Side chat", ".tool-rail")
+        self.click("New", ".panel")
+        p.wait_for_selector(".side-branch")
+        self.shot("Q-side", "Empty side chat with separate composer")
+        self.click("Side chat menu")
+        self.shot("Q-menu", "Side chat actions")
+        p.locator("#popover").get_by_role("menuitem", name="Open as a page").click()
+        p.wait_for_selector(".branch-intro")
+        self.shot("Q-page", "Side chat as a full page")
+        p.locator(".chat-title [aria-label='Back to main chat']").click()
+
+    def agent_settings(self):
+        p = self.p
+        for name, code in [("Company writer", "A"), ("Research partner", "L")]:
+            self.bar(code == "L")
+            self.chat(name)
+            if code == "L":
+                self.click("Usage", ".tool-rail")
+                self.shot("L-usage", "Usage · seven days with no metered activity")
+            self.click("Agent settings", ".tool-rail")
+            self.shot(code + "-overview", name + " · settings")
+            for setting in ("Runs on", "Model", "Thinking", "Permission"):
+                p.locator("button.agent-setting").filter(has_text=setting).first.click()
+                if setting == "Model":
+                    if code == "L":
+                        p.get_by_role("searchbox", name="Search models").fill("local")
+                    self.shot(code + "-model", name + " · models configured on this server")
+                    self.click("Cancel", "dialog")
+                else:
+                    if setting == "Permission":
+                        self.click("Ask me first", ".panel")
+                    self.shot(code + "-" + setting.lower().replace(" ", "-"), name + " · " + setting)
+                    if setting == "Permission":
+                        self.esc()
+                    p.locator(".panel-back").click()
+        self.bar(False)
+
+    def run(self, prompt, ticks=2, surface=".conversation"):
+        """Use the real composer and transaction API, step the worker and wait for the revision."""
+        before = len(self.items("job"))
+        box = self.p.locator(surface + " .composer textarea")
+        box.fill(prompt)
+        with self.p.expect_response(lambda res: res.url.endswith("/action/job.send")) as response:
+            box.press("Enter")
+        assert response.value.ok and len(self.items("job")) == before + 1
+        job = response.value.json()
+        expect(self.p.locator(surface + " .turn").last).to_contain_text(prompt)
+        return self.advance(job["id"], ticks, surface)
+
+    def advance(self, key, ticks, surface=".conversation"):
+        for _ in range(ticks):
+            self.worker.tick()
+        updated = next(j for j in self.items("job") if j["id"] == key)
+        turn = self.p.locator(surface + ' [data-job="' + key + '"]')
+        expect(turn).to_have_attribute("aria-label", updated["agentName"] + " · " + updated["status"])
+        return updated
+
+    def floating(self):
+        self.prefs(dock=True, notch=False, transient=False, dockY=52)
+        self.navigate("artifacts", ".file-filter")
+        self.click("Chat with Linus")
+        self.run("Plan a room", surface=".float-chat")
+        self.p.locator(".float-chat textarea").focus()
+        self.shot("F", "Linus, 4 steps, numbered room questions and the dock")
+        self.shot("F-detail", "Floating conversation and dock at the reference crop size",
+                  clip={"x": 1107, "y": 172, "width": 621, "height": 785})
+        self.p.locator(".float-chat .steps button").click()
+        self.shot("F-steps", "Local run details expanded")
+        self.click("Conversation menu", ".float-chat")
+        self.shot("F-menu", "Open the same conversation in full or review room settings")
+        self.esc()
+        self.click("Close floating chat")
+        self.prefs(dock=False, transient=True, dockY=50)
+
+    def conversation(self):
+        self.chat()
+        request = self.run("/search trail notes", 0)
+        self.shot("V-queued", "Persistent local work queue")
+        self.advance(request["id"], 1)
+        for tool, code in [("Browser", "open"), ("Browser", "closed"),
+                           ("Browser", "reopened"), ("Computer", "computer"), ("Files", "files")]:
+            self.click(tool, ".tool-rail")
+            self.shot("V-" + code, "Runner active · " + code)
+        self.advance(request["id"], 1)
+        self.bar(True)
+        self.chat()
+        self.run("/check-file Field.txt | The lake is green.")
+        self.shot("X-chat", "Text-only discussion of a proposed local file")
+        reply = self.run("Yes, only if it does not exist. Do not overwrite any file.", 1)
+        self.shot("X-thinking", "Conditional reply, Thinking, queue composer and stop")
+        self.advance(reply["id"], 1)
+        assert not self.items("artifact")
+        self.shot("X-followup", "Local tool explains the separate decision, no write")
+        self.click("Review file")
+        self.p.locator(".turn").last.wait_for()
+        review = self.items("job")[-1]["id"]
+        self.advance(review, 2)
+        self.shot("U-approval", "Local approval card, reference outcome unknown")
+        with self.p.expect_response(lambda res: res.url.endswith("/action/job.respond")):
+            self.click("Save file")
+        result = self.advance(review, 2)
+        assert result["status"] == "completed"
+        self.shot("U-result", "Durable artifact created after approval")
+        self.p.locator(".turn").last.get_by_role("button", name="Receipt").click()
+        self.shot("U-receipt", "Local receipt with steps and output link")
+        self.click("Field.txt", "#dialog")
+        self.p.locator("#dialog pre").first.wait_for()
+        self.shot("U-preview", "Text preview opened from the receipt")
+        self.esc()
+        self.bar(False)
+
+
+SCENES = ("reference", "catalogs", "creation", "panels", "agent_settings", "settings",
+          "floating", "conversation")
+
+
+def index(captures):
+    rows = [
+        "# Examples in Git",
+        "",
+        "These are screenshots of this build running on Linux Chromium with synthetic data. "
+        "The [observation ledger](REFERENCE.md) describes the original Mac captures. "
+        "Each letter identifies the matching reference or request. "
+        "U marks local outcomes that were never observed in the supplied videos.",
+        "",
+        "The browser uses 1728 × 1084 at 2×, or 1728 × 1117 with a 33-point in-window activity area. "
+        "Public images contain one pixel per logical point. "
+        "F-detail uses the 621 × 785 logical crop. No original screenshots, "
+        "recordings, account information, provider inventory or unrelated desktop content are included.",
+        "",
+        "Regenerate from a temporary database with `python3 -m tools.gallery`. "
+        "This exercises the same worker used by the application. It advances one transaction at a "
+        "time for short-lived states. The date, time, sample prompts, empty services, agent "
+        "configuration and local controls differ from the reference. No credentials are needed.",
+        "",
+        "[Chat](examples/H.png) · [Browser](examples/B.png) · [Canvas](examples/C.png) · "
+        "[Appearance](examples/S.png) · [Floating Linus](examples/F-detail.png) · "
+        "[Thinking](examples/X-thinking.png)",
+        "",
+        "![Floating Linus with a local room checklist](examples/F-detail.png)",
+        "",
+        "| Key | Local example |",
+        "| --- | --- |",
+    ]
+    rows += [f"| {key} | [{caption}](examples/{key}.png) |" for key, caption in captures]
+    (EXAMPLES.parent / "EXAMPLES.md").write_text("\n".join(rows) + "\n")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("scenes", nargs="*", help="Optional selection from " + ", ".join(SCENES))
+    parser.add_argument("--native", type=Path, help="Optional directory outside Git for 2x screenshots")
+    parser.add_argument("--private-only", action="store_true", help="Leave all tracked examples unchanged")
+    args = parser.parse_args()
+    if args.private_only and not args.native:
+        parser.error("--private-only needs --native")
+    if args.native:
+        if args.native.resolve().is_relative_to(ROOT):
+            parser.error("--native must be outside the repository")
+        args.native.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if not set(args.scenes) <= set(SCENES):
+        parser.error("Use --help to list available scenes")
+    if not args.private_only:
+        EXAMPLES.mkdir(parents=True, exist_ok=True)
+    with ExitStack() as stack:
+        studio = Studio(stack, args.native, not args.private_only)
+        for method in args.scenes or SCENES:
+            getattr(studio, method)()
+        if studio.errors:
+            raise RuntimeError(studio.errors)
+        if not args.scenes and not args.private_only:
+            index(studio.captures)
+
+
+if __name__ == "__main__":
+    main()

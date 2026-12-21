@@ -1,1 +1,27 @@
 # agently-copy
+
+An independent, local implementation of the Agently desktop workflows. The public example gallery uses a temporary database, synthetic people and original UI artwork. This is a work in progress.
+
+[101 example screenshots](docs/EXAMPLES.md) · [Parity matrix](docs/PARITY.md) · [Reference ledger](docs/REFERENCE.md) · [Visual comparisons](docs/COMPARISONS.md)
+
+[![Graphite workspace with the Browser panel open](docs/examples/B.png)](docs/EXAMPLES.md)
+
+## Try the local workspace
+
+On a trusted single-user computer with Python 3.12, FastAPI, Uvicorn, Pydantic 2, python-multipart and HTTPX already available, run the following from the repository root.
+
+```sh
+python3 -m app
+```
+
+Open [127.0.0.1:4173](http://127.0.0.1:4173), create a workspace, and try `/today`, `/room` or `/page Field notes` with Linus. The page command asks for text and then a separate review. Approved output appears in Artifacts. The local tools perform explicit operations. Open-ended model chat requires a compatible provider that you already run and opt into.
+
+This development server trusts the operator's local identity and stores SQLite data under the home directory. It provides no remote sign-in. Keep it on loopback, avoid real secrets and do not publish the data or original reference captures.
+
+## Check the build
+
+```sh
+python3 -m unittest discover -s tests -v
+```
+
+Browser tests and the gallery use an existing Chromium binary and Python Playwright. The [comparison method](docs/COMPARISONS.md) covers matching viewport and device scale. Local tests cannot establish Mac equivalence.

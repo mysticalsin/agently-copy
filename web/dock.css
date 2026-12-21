@@ -5,7 +5,7 @@
 .dock-assembly {position:fixed;top:var(--dy);transform:translateY(-50%);z-index:27;--dock-width:calc(56px * var(--mag));width:var(--dock-width);transition:translate .17s ease-out;user-select:none}
 .dock-assembly.right {right:0}
 .dock-assembly.left {left:0}
-.agent-dock {background:#101010;display:flex;flex-direction:column;align-items:center;gap:calc(4px * var(--mag));padding:calc(10px * var(--mag)) 0;max-height:calc(100dvh - 20px);overflow:auto;scrollbar-width:none;touch-action:none}
+.agent-dock {background:#101010;display:flex;flex-direction:column;align-items:center;gap:calc(4px * var(--mag));padding:calc(12px * var(--mag)) 0 calc(8px * var(--mag));max-height:calc(100dvh - 20px);overflow:auto;scrollbar-width:none;touch-action:none}
 .right .agent-dock {border-radius:16px 0 0 16px}
 .left .agent-dock {border-radius:0 16px 16px 0}
 .agent-dock button {height:calc(40px * var(--mag));width:calc(40px * var(--mag));border-radius:12px;flex-shrink:0;color:#aaa;position:relative}
@@ -29,7 +29,10 @@
 .float-chat .bubble {max-width:90%;font-size:.98rem;line-height:20px;padding:8px 13px}
 .float-chat .turn .sent+.steps {margin-top:24px}
 .float-chat .steps button {font-size:.92rem;gap:4px}
-.float-chat .mini textarea {font-size:1rem}
+.float-chat .mini:focus-within {box-shadow:0 0 0 3px var(--hover)}
+.float-chat .mini textarea {font-size:.975rem;padding-left:4px}
+.float-chat .send:disabled {color:var(--quiet);background:var(--raised)}
+.float-chat .send:disabled .ico {opacity:.63}
 .notch {position:fixed;top:0;left:50%;transform:translateX(-50%);width:var(--nw);background:#050505;color:white;z-index:28;border-radius:0 0 14px 14px;transition:width .16s}
 .notch.open {width:min(400px,100vw);box-shadow:var(--shadow)}
 .notch-trigger {height:var(--nh);width:100%;padding:0 12px}

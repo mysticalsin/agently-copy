@@ -62,7 +62,7 @@ pre {font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-
 .mark,.face {width:var(--size);height:var(--size);color:var(--tone)}
 .face svg,.mark svg {width:100%;height:100%}
 .mark {background:var(--icon-bg);color:var(--icon-fg);border-radius:calc(.22 * var(--size));border:1px solid var(--edge)}
-.orbit {width:var(--size);height:var(--size);border-radius:50%;position:relative;background:radial-gradient(ellipse at 50% 55%,#f6e6eb 3%,#b4a6c7 11%,#413749 25%,transparent 33%),radial-gradient(ellipse at 62% 28%,#263644,transparent 37%),radial-gradient(ellipse at 42% 90%,#342333,transparent 32%),#0c0c0e;border:1px solid #71717b;box-shadow:inset 0 0 4px #000}
+.orbit {width:var(--size);height:var(--size);border-radius:50%;position:relative;background:radial-gradient(ellipse at 50% 55%,#f6e6eb 3%,#b4a6c7 11%,#413749 25%,transparent 33%),radial-gradient(ellipse at 62% 28%,#263644,transparent 37%),radial-gradient(ellipse at 42% 90%,#342333,transparent 32%),#0c0c0e;border:1px solid #505055;box-shadow:inset 0 0 4px #000, inset 0 0 0 .5px #17171b}
 .orbit i {width:92%;height:30%;border-radius:50%;background:radial-gradient(ellipse,#dbd8ef80 25%,transparent 69%);position:relative}
 .orbit i:before,.orbit i:after {content:"";background:white;position:absolute;top:32%;width:16%;height:66%;border-radius:50%;left:25%;box-shadow:0 0 3px #afdbff,0 0 5px #efa9df}
 .orbit i:after {left:59%}

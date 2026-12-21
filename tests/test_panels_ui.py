@@ -1,0 +1,152 @@
+"""Native-point geometry, transitions, keyboard operation and real panel actions."""
+
+from playwright.sync_api import expect
+
+from tests.ui_base import BrowserCase
+
+
+class Panels(BrowserCase):
+    def panel(self, name):
+        self.click(name, self.p.locator(".tool-rail"))
+        expect(self.p.locator(".panel")).to_have_accessible_name(name)
+        expect(self.p.locator(".panel .skeleton")).to_have_count(0)
+        return self.p.locator(".panel")
+
+    def test_loading_failure_retry_and_disconnected_integrations(self):
+        self.seed()
+        p = self.p
+        held = []
+        p.route("**/revision?panel=Drafts", lambda route: held.append(route), times=1)
+        self.click("Drafts")
+        expect(p.get_by_role("status", name="Loading Drafts")).to_be_visible()
+        self.assertEqual(len(held), 1)
+        held[0].abort()
+        expect(p.locator(".panel")).to_contain_text("Couldn’t refresh Drafts")
+        self.click("Retry")
+        expect(p.locator(".panel")).to_contain_text("Nothing waiting.")
+        self.panel("Browser")
+        box = p.get_by_label("Website address")
+        box.fill("https://example.invalid")
+        box.press("Enter")
+        expect(p.locator(".browser .form-error")).to_contain_text("isn’t enabled")
+        self.click("Clear browser data")
+        self.submit()
+        expect(box).to_have_value("")
+        self.panel("Computer")
+        p.locator(".control-row").click()
+        expect(self.dialog).to_contain_text("disconnected")
+        p.keyboard.press("Escape")
+        self.panel("Apps")
+        self.click("Connect an app")
+        expect(p.locator(".app-card").first).to_be_visible()
+
+    def test_rail_model_permission_and_memory_scope(self):
+        self.seed()
+        p = self.p
+        self.panel("Agent settings")
+        p.locator(".agent-setting[data-key='Thinking']").click()
+        self.click("High")
+        expect(p.locator(".panel")).to_contain_text("Limits passages")
+        p.locator(".panel-back").click()
+        p.locator(".agent-setting[data-key='Permission']").click()
+        self.click("Ask me first", p.locator(".panel"))
+        self.choose("Read only")
+        expect(p.locator(".composer")).to_contain_text("Read only")
+        self.p.reload()
+        expect(p.locator(".composer")).to_contain_text("Read only")
+        self.click("Local tools", p.locator(".composer"))
+        self.dialog.get_by_role("searchbox").fill("this-model-is-absent")
+        expect(self.dialog).to_contain_text("No matching models")
+        self.click("Cancel", self.dialog)
+        self.panel("Memory")
+        self.click("Tell it something")
+        form = p.locator(".memory-form")
+        expect(form.locator("button[type=submit]")).to_be_disabled()
+        form.get_by_label("Title").fill("Research rule")
+        form.get_by_label("Text").fill("Maple sites have seven gates.")
+        self.click("Save", form)
+        expect(p.locator(".panel")).to_contain_text("Research rule")
+        field = p.locator(".composer textarea")
+        field.fill("/search maple")
+        field.press("Enter")
+        expect(p.locator(".result-links")).to_contain_text("Research rule")
+        p.locator(".source-link").click()
+        expect(self.dialog).to_contain_text("seven gates")
+        p.keyboard.press("Escape")
+        field.fill("/file rule.txt | Maple")
+        field.press("Enter")
+        expect(p.locator(".turn").last).to_contain_text("Read only prevents saving.")
+        self.assertEqual(self.entries("artifact"), [])
+        self.assertEqual(self.entries("agent")[0]["effort"], "High")
+        self.panel("Usage")
+        expect(p.locator(".usage")).to_contain_text("2 runs")
+        p.locator(".usage .control-row").first.click()
+        expect(self.dialog).to_contain_text("/search maple")
+
+    def test_keyboard_resize_escape_and_reduced_motion(self):
+        self.seed()
+        p = self.p
+        p.emulate_media(reduced_motion="reduce")
+        self.panel("Browser")
+        sep = p.get_by_role("separator", name="Resize panel")
+        side = p.get_by_role("separator", name="Resize sidebar")
+        for el, key, size in ((sep, "ArrowLeft", "497"), (side, "ArrowRight", "264")):
+            with p.expect_response(lambda r: r.url.endswith("/action/settings") and r.ok):
+                el.press(key)
+            expect(el).to_have_attribute("aria-valuenow", size)
+            expect(el).to_be_focused()
+        p.reload()
+        expect(side).to_have_attribute("aria-valuenow", "264")
+        self.panel("Browser")
+        expect(sep).to_have_attribute("aria-valuenow", "497")
+        self.assertLess(p.locator(".panel-body").evaluate(
+            "e => parseFloat(getComputedStyle(e).animationDuration)"), 0.002)
+        p.keyboard.press("Escape")
+        expect(p.locator(".panel")).to_have_count(0)
+        expect(p.get_by_role("button", name="Browser", exact=True)).to_be_focused()
+        p.keyboard.press("Control+\\")
+        expect(p.locator(".roster")).to_have_count(0)
+        p.keyboard.press("Control+\\")
+        expect(p.locator(".roster")).to_be_visible()
+
+    def test_dock_alignment_and_drag_on_both_edges(self):
+        self.seed("canvas", dock=True)
+        p = self.p
+        self.server.act(self.wid, "agent.hire", name="Reader", purpose="Notes")
+        p.reload()
+        self.click("Pin an agent")
+        self.choose("Reader")
+        self.click("Chat with Reader")
+        dock = p.locator(".agent-dock")
+        chat = p.locator(".float-chat")
+        button = dock.locator(".dock-face.active")
+
+        def align(side):
+            expect(chat).to_be_visible()
+            a, b, d = chat.bounding_box(), button.bounding_box(), dock.bounding_box()
+            self.assertAlmostEqual(a["y"] + a["height"]/2, b["y"] + b["height"]/2, delta=.5)
+            gap = a["x"] - d["width"] if side == "Left" else d["x"] - a["x"] - a["width"]
+            self.assertAlmostEqual(gap, 10, delta=.5)
+
+        align("Right")
+        self.click("Close floating chat")
+        self.server.act(self.wid, "settings", group="personal", values={"edge": "Left"})
+        p.reload()
+        self.click("Chat with Reader")
+        align("Left")
+        b = button.bounding_box()
+        p.mouse.move(b["x"] + 20, b["y"] + 20)
+        p.mouse.down()
+        p.mouse.move(b["x"] + 20, 15, steps=7)
+        with p.expect_response(lambda r: r.url.endswith("/action/settings") and r.ok):
+            p.mouse.up()
+        expect(chat).to_be_visible()
+        self.assertGreaterEqual(chat.bounding_box()["y"], 9)
+        p.reload()
+        expect(dock).to_be_visible()
+        self.assertLess(dock.bounding_box()["y"], 100)
+        self.click("Chat with Reader")
+        self.click("Conversation menu")
+        self.choose("Remove from dock")
+        expect(chat).to_have_count(0)
+        expect(dock.locator(".dock-face")).to_have_count(1)
