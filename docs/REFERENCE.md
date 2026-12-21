@@ -53,3 +53,15 @@ The four original PNGs are available for local measurement, all 3456 × 2168. In
 The additional recordings establish the visible 15 specialist names in the matrix. Team membership outside the three visible cards still comes from the guide. App labels and screen geometry can be reproduced from observations. Alternate themes, supported actions beyond the recorded clicks, populated states, approvals, offline behavior and private areas remain unmeasured.
 
 **N** New-room and hire clip, 22.77 s at 2×. At 0–2 s a 522 × 376 modal shows focus, checkbox selection and cancel. The Rooms page has a centered New room action. At 4–13 s a 582-wide job prompt shrinks from 278 to 200 high when a preset is picked. At 15–21 s the outside agent menu leads to Connected agents and a 450-wide form. The sign-in menu and API-key variant are visible. No room creation, hiring, credential entry or connection outcome was demonstrated.
+
+## Follow-up examples
+
+| Key | Evidence and measurements | Boundary |
+| --- | --- | --- |
+| P | Plans and keys, 16.88 s. 3456 × 2234 including a 33 pt black top area. Right sheet x1268, width 450. OpenCode checks providers, fills list, Add key expands inline and focuses. ChatGPT at 10 s, Claude at 12 s, Google AI at 14 s, Grok at 16 s. | Availability indicators are specific to a device. No key entry, grant, download, installation or connection shown. |
+| L | Usage and settings, 24.70 s, same size. Agent rail, UTC last seven days, credits and breakdown, hover, back, model search, thinking and permissions. Search matches four local rows, modal x672, width 386. | Configuration changes and availability on other hosts unknown. Machine-specific model names omitted. |
+| X | Confirmation, 6.00 s, same size. Ordinary agent bubble followed by a conditional user reply, small face and Thinking, queue prompt and stop. | No native approval, grant, write or receipt demonstrated. A chat line confers no application permission. |
+| F | Two inline captures, floating chat and wider view over another application. At assumed 2×, crop is 621 × 785. Panel x175 y102, 380 × 540, corner radius about 20. Face 20, header controls spaced 38. Bubbles inset 20, user height 36, assistant width 306, body near 14/20. Steps left, numbered response, focused composer x195 y580 340 × 48 with outer ring, 32 send. Dock 56 × 104 at right, active face in 40 square, plus below, 10 gap to chat. | The underlying application is incidental. Ellipsis items, step expansion, keyboard handling, drag, offscreen placement and close behavior are unseen. Geometry estimated from inline images. |
+| W | User reports logo, name, teams, people, role options and delete confirmation in Workspace. | Verbal observation only. No inferred invitation delivery, exact controls, authorization semantics or deletion result. |
+
+These examples are represented in Git by the control inventory, dimensions and synthetic checks as implemented. Original captures remain outside the public tree. Retain no private paths, account labels, model identifiers, messages or unrelated app content in fixtures.

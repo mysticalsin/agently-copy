@@ -1,6 +1,6 @@
 # Parity matrix
 
-Each row is a reference target or an explicitly unverified requirement. Routes are local destinations. See the [reference ledger](REFERENCE.md) for dimensions, states, evidence keys, timing and limitations. Unlisted dimensions and unshown actions are unknown. D links describe claims. U means no direct evidence. Numbers following K, M, T and A are approximate seconds. A passing local test does not establish reference parity.
+Each row is a reference target or an explicitly unverified requirement. Routes are local destinations. See the [reference ledger](REFERENCE.md) for dimensions, states, evidence keys, timing and limitations. Unlisted dimensions and unshown actions are unknown. D links describe claims. U means no direct evidence. Numbers following recording keys are approximate seconds. A passing local test does not establish reference parity.
 
 | ID | Local destination | Evidence | Control or state to compare | Dependency | Implementation and limits | Check |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -305,3 +305,14 @@ Each row is a reference target or an explicitly unverified requirement. Routes a
 | App108 | `#marketplace` | [D](https://agently.dev/integrations) | WordPress.com · Marketing & email · coming | catalog | Open | Pending · Connectors |
 | App109 | `#marketplace` | [D](https://agently.dev/integrations) | Wrike · Projects & code · coming | catalog | Open | Pending · Connectors |
 | App110 | `#marketplace` | [D](https://agently.dev/integrations) | Zendesk · Customer support · coming | catalog | Open | Pending · Connectors |
+| PlanCheck | `#settings/plans` | P1 P3 | OpenCode checking → free warning, Ollama, Copilot sign in, Zen, Go, model list, browser and disconnect | native runtime | Open | Pending · Providers |
+| PlanKey | `#settings/plans` | P4 | Add key → empty field, Get a key, Cancel and disabled Save for OpenAI. Anthropic, Gemini, OpenRouter, xAI, Groq, DeepSeek and Mistral rows | keychain | Open | Pending · Providers |
+| PlanAccounts | `#settings/plans` | P10 | Signed-out ChatGPT plan, Default, ellipsis, Add account, Disconnect, Codex host and Remove | account | Open | Pending · Providers |
+| PlanInstall | `#settings/plans` | P12 P14 P16 | Claude Code, Antigravity CLI and Grok Build, setup and install or use another installation | Mac binaries | Open | Pending · Providers |
+| Usage | `#agents/usage` | L0 L5 | UTC seven-day chart, zero credits with two runs, Chats, payer and hover highlight | accounting | Open | Pending · Runner |
+| ModelFilter | `#agents/settings` | L12 | Typing narrows model rows, clear search icon, Save disabled with no selection, Cancel | available providers | Open | Pending · Runner |
+| AgentNext | `#agents/settings` | L7 L16 | Local plan change applies on next run. Chat override wins. Permission explains exceptions | runner policy | Open | Pending · Policy |
+| PlainConfirmation | `#agents` | X0 X5 | Plain agent reply asks for confirmation in text. Conditional follow-up → Thinking and queued composer. No visible approval card or final result | conversation | Open | Pending · Decisions |
+| DockChat | `#agents` | F | Edge dock floating Linus, three-dot menu, close, steps disclosure, numbered reply, pill composer with caret and disabled send | main conversation | Open | Pending · Dock |
+| DockOverlay | `system` | F P L | Dock face then plus visible on top of a second app and plan sheet. Notch face and three dots | Mac window manager | Open | Pending · Native |
+| WorkspaceReport | `#settings/workspace` | W | Workspace name and logo, teams, people, invite Member or Admin, delete confirmation | admin | Open | Pending · Workspace |

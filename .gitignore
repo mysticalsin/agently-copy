@@ -15,3 +15,8 @@ playwright-report/
 test-results/
 evidence/
 .DS_Store
+
+*.mov
+*.mp4
+*.zip
+*.har
