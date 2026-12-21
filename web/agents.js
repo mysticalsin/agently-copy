@@ -4,7 +4,7 @@ import {$,$$,on,fire,h,ib,button,menu,row,dialog,dismiss,field,area,footer,date,
 import {frame} from './shell.js'
 import {messages,composer,targetAgent,focusComposer} from './conversation.js'
 import './rooms.js'
-import {rail} from './rail.js'
+import {rail,canEditThread} from './rail.js'
 
 function listRow(a){
   const history=all('job').filter(j=>a.kind==='room'?j.room===a.id:j.agent===a.id)
@@ -50,12 +50,13 @@ function pane(target,thread,split=false) {
       ${side?'':`<span class="slash">/</span>${button(`<span class="clip">${h(thread?.name||'Main chat')}</span>${icon('ChevronDown',13)}`,'threads',target.id,'thread-name')}`}
       <div class="fill"></div>
       ${split?ib('Maximize2','Open alone','agent',target.id)+ib('X','Close pane','close-pane',target.id):''}
+      ${thread && thread.type!=='main'?ib('Ellipsis','Chat options','thread-actions',thread.id):''}
       ${side?ib('X','Back to main chat','agent',target.id):''}
       ${room && !split?ib('Activity','Status','room-status',target.id)+ib('UsersRound','Members','room-details',target.id)+ib('ListChecks','Workflows','flows',target.id):''}
       ${!split?ib('PanelRight','Toggle panel','toggle-panel','',selected(s.rail),16):''}
     </div>
     ${thread?messages(thread):'<div class="load" role="status">Opening chat…</div>'}
-    ${thread && a && !a.archived && !thread.closed?composer(thread):thread?`<div class="chat-notice">${thread.closed?'This chat is closed.':'This agent is unavailable.'}${thread.closed?button('Reopen','reopen',thread.id,'link'):button('Manage','go','marketplace/yours','link')}</div>`:''}
+    ${thread && a && !a.archived && !thread.closed?composer(thread):thread?`<div class="chat-notice">${thread.closed?'This chat is closed.':'This agent is unavailable.'}${thread.closed?(canEditThread(thread)?button('Reopen','reopen',thread.id,'link'):''):button('Manage','go','marketplace/yours','link')}</div>`:''}
   </section>`
 }
 export function chatPage() {

@@ -127,7 +127,7 @@ function side(target){
   if(t && !t.closed && t.target===target.id) return `<div class="side-branch">
     <div class="line">${button(icon('ChevronLeft',14)+' Side chats','side-branch','','quiet')}${ib('Ellipsis','Side chat menu','side-menu',t.id)}</div>
     ${messages(t,'side')}
-    <p class="muted small-copy">Picks up from ${h(target.name)}’s chat as of ${new Date(t.cutoff).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}. Nothing here changes the main chat.</p>
+    <p class="muted small-copy">Picks up from ${h(target.name)}’s chat as of ${new Date(t.cutoff).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}. Nothing here changes the main chat.${target.shared?' Room members can read this branch.':''}</p>
     ${composer(t,'side')}</div>`
   const list=all('thread').filter(t=>t.target===target.id && t.type==='side' && !t.closed)
   return `<div class="line"><small>Side chats</small>${add('New','new-side',target.id)}</div>`+
@@ -145,20 +145,40 @@ on('side-branch',id=>{s.branch=id;draw();if(id)focusComposer(id,'side')})
 on('side-menu',(id,el)=>{
   const t=get(id)
   menu(el,row('Maximize2','Open as a page','side-page',id)+row('Copy','Add reply to main chat','side-add',id)+
-    (mine(t)?'<hr>'+row('X','Close','close-branch',id):''),{align:'end',width:210})
+    (canEditThread(t)?'<hr>'+row('Pencil','Rename','rename-thread',id)+row('X','Close','close-branch',id):''),{align:'end',width:210})
 })
 on('side-page',id=>{
   s.rail=''
   navigate('agents/'+get(id).target+'/'+id)
 })
 on('side-add',id=>{
-  const result=all('job').findLast(j=>j.thread===id && j.status==='completed')?.result
+  const result=all('job').findLast(j=>!j.parentJob && j.thread===id && j.status==='completed')?.result
   if(!result) return toast('Finish a run in this side chat first.')
   const parent=get(id).parent
   const d=draft(parent)
-  d.text=[d.text,result].filter(Boolean).join('\n')
+  const combined=[d.text,result].filter(Boolean).join('\n')
+  if(combined.length>32000)return toast('Space is limited to 32,000 characters. Copy the part you need.',true)
+  d.nonce=null
+  d.text=combined
+  if(s.sub && s.sub!==parent)navigate('agents/'+get(parent).target)
   draw()
   focusComposer(parent)
+})
+export function canEditThread(t){
+  return t && t.type!=='main' && (mine(t) || mine(get(t.room)))
+}
+on('rename-thread',id=>{
+  const t=get(id)
+  dialog('Rename chat',field('name','Name',t.name,'autofocus required maxlength="120"')+footer(),{
+    submit:({name})=>action('thread.change',{...rev(t),changes:{name}})
+  })
+})
+on('thread-actions',(id,el)=>{
+  const t=get(id)
+  menu(el,(t.type==='side'?row('Copy','Add reply to main chat','side-add',id):'')+
+    (canEditThread(t)?row('Pencil','Rename','rename-thread',id)+
+      (t.closed?row('RefreshCw','Reopen','reopen',id):row('X','Close','close-branch',id)):'')+
+    '<hr>'+row('MessageCircle','Back to main chat','agent',t.target),{align:'end'})
 })
 on('close-branch',async id=>{
   await action('thread.change',{...rev(get(id)),changes:{closed:true}})
@@ -248,7 +268,7 @@ on('model',key=>{
   const [type,id]=key.split('|')
   const obj=get(id), thread=type==='thread'
   const title=thread?'Model for this chat':'Model for '+obj.name
-  const can=mine(obj)
+  const can=mine(obj)||(thread && mine(get(obj.room)))
   const available=s.session.capabilities.models
   let value=obj.model,expanded=false
   const form=dialog(title,`<p class="dialog-hint">${thread?'A chat selection takes priority over the agent’s default.':'Choose a local runner. A chat’s own pick still wins. Applies from its next run.'}</p>

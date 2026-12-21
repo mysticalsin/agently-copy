@@ -139,7 +139,7 @@ export function runCard(j,compact=false) {
     ${!running && !compact ?`<div class="run-actions flex">
       ${button(icon('ReceiptText',13)+' Receipt','receipt',j.id,'quiet')}
       ${canReply?button('Thread','job-thread',j.id,'quiet'):''}
-      ${j.status==='completed' && canReply?button('Hand off','handoff',j.id,'quiet'):''}
+      ${j.status==='completed' && canReply && j.proposal?.tool!=='remember'?button('Hand off','handoff',j.id,'quiet'):''}
       ${j.status==='waiting' && mine(j)?button('Stop','stop',j.id,'quiet'):''}
       ${['failed','denied','cancelled'].includes(j.status) && mine(j)?button(icon('RefreshCw',13)+' Retry','retry-job',j.id,'btn'):''}
       ${j.room && mine(j) && j.decision==='denied' && !j.lesson?button('Tell the room why','room-lesson',j.id,'quiet'):''}
@@ -269,6 +269,8 @@ on('receipt',id=>{
     ${j.proposal?`<details><summary>${h(j.proposal.name)} · ${h(j.decision||'pending')}</summary><pre>${h(j.proposal.text)}</pre></details>`:''}
     ${j.usage?`<small>Prompt tokens ${h(j.usage.prompt_eval_count)} · Reply tokens ${h(j.usage.eval_count)}</small>`:''}
     ${workCards(j)}<div>${prose(j.result)}</div>${outputLink(j)}${links(j)}
+    ${j.handoff && get(j.handoff)?button('Handed-off result','receipt',j.handoff,'btn'):''}
+    ${j.historyIds?.length?`<details><summary>Earlier messages · ${j.historyIds.length}</summary>${j.historyIds.filter(get).map(key=>row('MessageCircle',get(key).prompt.slice(0,90),'receipt',key)).join('')}</details>`:''}
     ${j.retryOf && get(j.retryOf)?button('Original attempt','receipt',j.retryOf,'btn'):''}
     ${button('Open conversation','job',id,'btn')}</div>`,{form:false,width:520})
 })
@@ -299,27 +301,32 @@ function threadHasWorkflow(id){
   const room=get(id)?.room
   return room && all('workflow').some(f=>f.room===room&&!f.paused)
 }
+const recipient=id=>get(draft(id).delegate)||actorFor(get(id))
 on('compose-plus',(id,el)=>{
-  const a=actorFor(get(id))
+  const a=recipient(id)
   menu(el,`${row('Paperclip','Attach files','attach',id)}${row('Folder','From Artifacts','from-library',id)}
   ${row('UsersRound','Delegate','delegate',id)}
   ${a.skills.some(activeSkill)?row('WandSparkles','Use a skill','use-skill',id):''}
   ${threadHasWorkflow(id)?row('ListChecks','Run workflow','prefill',id+'|work'):''}
   <hr><small>Local tools</small>${[['Search','Search Brain','search'],['FileText','Prepare a page','page'],['Mail','Write a draft','draft'],['File','Create text file','file'],['Shield','Plan a file in chat','check-file'],...(a.lead?[['UsersRound','Plan a room','room']]:[]),['Brain','Suggest a memory','remember'],['BookOpen','Sourced brief','brief'],['List','Summarize','summary'],['ListChecks','Extract action items','actions'],['CalendarDays','Brief me on today','today'],['CircleHelp','List commands','help']].map(([glyph,name,tool])=>row(glyph,name,'prefill',id+'|'+tool)).join('')}`,{above:true,width:240})
 })
-on('prefill',key=>{const [id,tool]=key.split('|');focusComposer(id,'main','/'+tool+' ')})
-on('handoff',id=>{
-  const j=get(id)
-  draft(j.thread).handoff=j.id
-  return fire('delegate',j.thread)
+on('prefill',key=>{
+  const [id,tool]=key.split('|')
+  const rest=draft(id).text.replace(/^\/[\w-]+(?:\s+|$)/,'')
+  focusComposer(id,'main','/'+tool+' '+rest)
 })
-on('delegate',id=>{
+on('handoff',id=>delegates(get(id).thread,id))
+on('delegate',id=>delegates(id))
+function delegates(id,prior=''){
   const thread=get(id), room=get(thread.room)
   const list=agents().filter(a=>!room||room.agents.includes(a.id))
-  dialog('Delegate',`<p class="dialog-hint">Give one agent this message and the files you select. The result returns to this conversation.</p>${list.map(a=>button(`${face(a,26)}<span>${h(a.name)}</span>${icon('ChevronRight')}`,'pick-chip',id+'|delegate|'+a.id,'menu-item')).join('')}`,{form:false})
-})
+  const source=get(prior)
+  const details=source?`<div class="card"><small>Result from ${h(source.agentName)}</small><p>${h(source.result.slice(0,280))}${source.result.length>280?'…':''}</p></div>`:''
+  dialog('Delegate',`<p class="dialog-hint">Share your next message${source?', this result':''} and the files you select. The agent can use its own approved sources. The result returns here.</p>
+    ${details}${list.map(a=>button(`${face(a,26)}<span>${h(a.name)}</span>${icon('ChevronRight')}`,'pick-chip',id+'|delegate|'+a.id+'|'+prior,'menu-item')).join('')}`,{form:false})
+}
 on('use-skill',id=>{
-  const a=actorFor(get(id))
+  const a=recipient(id)
   dialog('Use a skill',a.skills.filter(activeSkill).map(key=>row('WandSparkles',get(key)?.name||key,'pick-chip',id+'|skill|'+key)).join(''),{form:false})
 })
 on('from-library',id=>{
@@ -329,9 +336,13 @@ on('from-library',id=>{
   dialog('From Artifacts',files.map(x=>row('Paperclip',x.name,'pick-chip',id+'|file|'+x.id)).join('') || '<p class="muted">No available files in this conversation.</p>',{form:false})
 })
 function chip(encoded,remove=false) {
-  const [id,kind,value]=encoded.split('|'), d=draft(id)
+  const [id,kind,value,prior]=encoded.split('|'), d=draft(id)
   if(kind==='file') d.attachments=remove?d.attachments.filter(x=>x!==value):[...new Set([...d.attachments,value])]
   else d[kind]=remove?'':value
+  if(kind==='delegate'){
+    d.handoff=remove?'':prior||''
+    if(d.skill && !recipient(id).skills.includes(d.skill))d.skill=''
+  }
   d.nonce=null
   dismiss()
   draw()

@@ -6,7 +6,7 @@ from pydantic import Field
 
 from .actions import Input, Edit, Target, action
 from .catalog import LEAD, FACES, SPECIALISTS
-from . import skills
+from . import history, skills
 from .settings import EFFORTS, PERMISSIONS
 from .store import Context, require, valid, now
 
@@ -179,15 +179,16 @@ def branch(ctx, p):
     valid(thread["type"] == "main" and not thread["closed"], "Start from the main chat.")
     if p.type == "job":
         job = ctx.get(p.job, "job")
-        valid(job["thread"] == thread["id"], "Choose a job in this chat.")
+        valid(job["thread"] == thread["id"] and not job.get("parentJob"), "Choose a job in this chat.")
         for item in ctx.all("thread"):
             if item.get("job") == p.job:
                 return item
     if not thread["room"]:
         available(ctx, thread["target"])
+    fork = [p.job] if p.type == "job" else [item["id"] for item in history.recent(ctx, p.parent)]
     name = p.name or ("Side chat" if p.type == "side" else job["prompt"][:80])
     return ctx.create("thread", dict(target=thread["target"], type=p.type, parent=p.parent,
-                                     cutoff=now(), room=thread["room"], name=name, job=p.job,
+                                     fork=fork, cutoff=now(), room=thread["room"], name=name, job=p.job,
                                      model=thread["model"], closed=False), thread["scope"])
 
 

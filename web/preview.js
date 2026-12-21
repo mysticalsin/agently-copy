@@ -98,7 +98,9 @@ on('ask-file',key=>{
   if(!thread||thread.closed) throw new Error('Open this agent’s main chat first.')
   const d=draft(thread.id)
   if(!d.attachments.includes(key)) d.attachments.push(key)
+  d.nonce=null
   d.delegate=''
+  d.handoff=''
   navigate('agents/'+agent.id)
   requestAnimationFrame(()=>focusComposer(thread.id))
 })

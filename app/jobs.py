@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import Field
 
-from . import skills
+from . import history, skills
 from .actions import Edit, Input, Target, action
 from .agents import available
 from .extract import filename
@@ -126,6 +126,8 @@ def submit(ctx, p, *, retry="", schedule="", child_of=""):
                phase="plan", status="queued", steps=[], citations=[], wait="", question="",
                started=0, ended=0, answer="", result="", output="", proposal=None, decision="",
                retryOf=retry, handoff=p.handoff, schedule=schedule)
+    if p.handoff:
+        history.handoff(ctx, job, prior, agent, room)
     if child_of:
         job["parentJob"] = child_of
     files = attachments(ctx, job, agent)
@@ -228,6 +230,8 @@ def validate_job(ctx, job):
         valid(agent["id"] in room["agents"] and sender["id"] in room["agents"],
               "Room participants changed.")
     skills.validate(ctx, job)
+    valid(history.allowed(ctx, job.get("evidence", {}), agent, room),
+          "An input from an earlier message changed or became unavailable. Start again with current inputs.")
     for citation in job["citations"]:
         from .brain import permitted
         item = ctx.get(citation["id"], "knowledge")

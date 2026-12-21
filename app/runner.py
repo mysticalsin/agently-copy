@@ -7,7 +7,7 @@ local operations below can propose a write. Approval and application are separat
 import re
 from datetime import datetime, timezone
 
-from . import brain, plans, skills, workflows
+from . import brain, history, plans, skills, workflows
 from .catalog import TEAMS
 from .extract import filename
 from .jobs import finish, step, validate_job
@@ -19,8 +19,8 @@ def parse(text, agent):
     """Small, documented command language. Conservative about implicit writes."""
     text = re.sub("^@" + re.escape(agent["name"]) + r"[:,\s]*", "", text, flags=re.I).strip()
     if text.startswith("/"):
-        cmd, _, args = text.partition(" ")
-        return cmd[1:].lower(), args.strip()
+        parts = text.split(maxsplit=1)
+        return parts[0][1:].lower(), parts[1] if len(parts) > 1 else ""
     for pattern, tool in (
         (r"^(?:please )?(?:plan|set up|create) a room(?: named| called)?\b", "room"),
         (r"^(?:please )?remember(?: that)?\s+", "remember"),
@@ -62,21 +62,6 @@ def today(ctx, job):
         lines.append(f"{i}. {title}")
         lines.extend("• " + (j.get("name") or j["prompt"])[:100] for j in items[-5:])
     return "\n".join(lines)
-
-
-def prior_turns(ctx, thread, job):
-    if job.get("parentJob"):
-        return []
-    turns = []
-    for item in ctx.all("job"):
-        if item["status"] != "completed" or item["id"] == job["id"] or item.get("parentJob"):
-            continue
-        current = item["thread"] == thread["id"] and item["created"] <= job["created"]
-        branch = item["thread"] == thread.get("parent") and item["ended"] <= thread.get("cutoff", 0)
-        if (current or (branch and (not thread.get("job") or item["id"] == thread["job"]))):
-            turns.extend([{"role": "user", "content": item["prompt"][:3000]},
-                          {"role": "assistant", "content": item["result"][:3000]}])
-    return turns[-14:]
 
 
 def extract(lines, query, count, actions=False):
@@ -126,7 +111,7 @@ def model_request(ctx, job, thread, agent, room, material, skill):
         request += "\n\nSource material:\n" + material[:25000]
     step(job, "Prepared conversation and authorized context", "Local model")
     return {"model": job["model"].removeprefix("Ollama · "), "stream": False,
-            "messages": [{"role": "system", "content": system}] + prior_turns(ctx, thread, job) +
+            "messages": [{"role": "system", "content": system}] + history.turns(ctx, thread, job, agent, room) +
                         [{"role": "user", "content": request}],
             "options": {"num_predict": {"Low": 512, "Auto": 2048, "Medium": 2048, "High": 4096}[job["effort"]]}}
 
