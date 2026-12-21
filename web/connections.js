@@ -1,4 +1,4 @@
-import {all,get,action,navigate,refresh,path} from './state.js'
+import {s,all,get,action,navigate,refresh,path} from './state.js'
 import {api} from './api.js'
 import {icon} from './icons.js'
 import {$,h,button,on,fire,field,area,footer,disabled,dialog,confirmAction,menu,row,guard,rev} from './ui.js'
@@ -25,8 +25,31 @@ export function connections(){
     setting('Import from ChatGPT or Claude','Review memories you paste into the Brain.',open('Import','import-memories'),'','Download'),'each asks before it changes anything')+
     block('Custom MCP servers',setting('This computer only','Connecting a Model Context Protocol server gives a client access to its tools. A private server may only be reachable from this computer or network. Check its address and the data each tool needs before allowing a call. No connected server can see your other conversations.','','','Laptop')+
       setting('Connect a custom MCP','Review a server and the tools it offers. No credentials are stored on this server.',muted('Disconnected'),'','Plus'),'extra tools your agents can use')+
-    block('Tools that read your Brain',setting('Connect a tool','No external AI tool has a grant to read your Brain.',muted('Disconnected'),'','Plus'),'no connected tools')
+    block('Tools that read your Brain',setting('Connect a tool','This host issues no keys. A trusted local client can read shared knowledge over standard input and output.',s.ws.admin?open('Local setup','brain-client'):muted('Admin only'),'','Plus'),'no hosted grants')
 }
+on('brain-client',async(_,el)=>{
+  const wid=s.ws.id
+  const {knowledge,skills,revision}=await api(path()+'/brain-client')
+  if(!el?.isConnected||s.ws?.id!==wid||!s.ws.admin)return
+  const items=(list,cmd)=>list.map(v=>`<div class="line">${button(h(v.title||v.name),cmd,v.id,'link')}<small>${h(v.type||(v.builtIn?'Built-in':'Workspace'))}</small></div>`).join('')
+  dialog('Read the Brain locally',`
+    <p class="dialog-hint">A trusted local MCP client can start a read-only process for ${h(s.ws.name)}. Opening this preview connects nothing. Only use a client you trust with all the items below.</p>
+    <div class="card stack">
+      <strong>Approved knowledge · ${knowledge.length}</strong>
+      ${items(knowledge,'knowledge')||'<small>No shared knowledge available.</small>'}
+      <strong>Enabled skills · ${skills.length}</strong>
+      ${items(skills,'skill')||'<small>No shared skills enabled.</small>'}
+    </div>
+    <p>Personal notes, room content, agent-specific material and items waiting for review stay out. Future changes apply to the next request.</p>
+    <div class="line"><small>Snapshot ${revision}</small>${button(icon('RefreshCw',14)+' Refresh','brain-client','','quiet')}</div>
+    <details><summary>Local process details</summary>
+      <div class="stack"><p>From the project folder, the operator can run <code>python3 -m app.brain_mcp</code> with these arguments.</p>
+      ${field('workspace','Workspace ID',wid,'readonly')}
+      <small>Set --workspace to the ID above, --db to the existing local database, --user to the owner or admin address and include --shared-read-only. The app cannot monitor external processes. Stop the client to end its session.</small>
+      </div>
+    </details>
+  `,{form:false,width:490})
+})
 on('outside-menu',(_,el)=>menu(el,row('Plus','Add an outside agent','outside-setup'),{width:216}))
 on('outside-setup',()=>{
   navigate('settings/connected')

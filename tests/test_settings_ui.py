@@ -222,6 +222,30 @@ class SettingsUI(BrowserCase):
         self.change_switch("Show the agent dock", False)
         expect(dock).to_have_count(0)
 
+    def test_local_client_preview_and_drilldown(self):
+        self.seed("settings/connections")
+        targets = []
+        for word, args in [("Shareable", {"scope": "workspace"}), ("Personal", {}),
+                           ("Waiting", {"sourceType": "Imported", "scope": "workspace"})]:
+            m = self.server.act(self.wid, "brain.add", text=word + " body", title=word, **args)
+            targets.append(m)
+        self.server.act(self.wid, "skill.save", name="Team method", scope="workspace", instructions="Review.")
+        self.p.reload()
+        self.click("Local setup")
+        expect(self.dialog).to_contain_text("Approved knowledge · 1")
+        expect(self.dialog.get_by_role("button", name="Personal")).to_have_count(0)
+        expect(self.dialog.get_by_role("button", name="Waiting")).to_have_count(0)
+        expect(self.dialog.get_by_role("button", name="Team method")).to_be_visible()
+        self.dialog.locator("summary").click()
+        expect(self.dialog.get_by_label("Workspace ID")).to_have_value(self.wid)
+        self.click("Refresh", self.dialog)
+        self.click("Shareable", self.dialog)
+        expect(self.dialog).to_contain_text("Shareable body")
+        self.p.keyboard.press("Escape")
+        self.click("Local setup")
+        self.click("Team method", self.dialog)
+        expect(self.dialog).to_contain_text("Review.")
+
     def test_connection_headers_and_import_are_navigable(self):
         self.seed("settings/connected")
         self.click("Add an outside agent")

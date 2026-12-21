@@ -68,6 +68,7 @@ FEATURES = {
     "DockSettings": "T-agent-dock",
     "Billing": "T-billing",
     "Connections": "T-connections",
+    "MCPShared": "U-shared-brain",
     "WorkspaceReport": "W-workspace W-invite W-delete",
     "PlanCheck": "P-opencode",
     "PlanKey": "P-key",

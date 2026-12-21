@@ -48,6 +48,19 @@ class HTTP(Case):
         self.assertEqual(self.me.get("/api/session").json()["user"]["address"], OWNER)
         self.assertEqual(len(self.me.get("/api/catalog").json()["agents"]), 15)
 
+    def test_shared_brain_preview_uses_admin_rights_and_only_metadata(self):
+        self.join()
+        url = self.api + "/brain-client"
+        self.assertEqual(self.other.get(url).status_code, 403)
+        self.act("brain.add", title="Private", text="Text")
+        shared = self.act("brain.add", title="Available", text="Shared text", scope="workspace")
+        self.act("skill.save", name="Team method", instructions="Private instructions")
+        reply = self.me.get(url).json()
+        self.assertEqual(reply["knowledge"], [dict(id=shared["id"], title="Available", type="Memory")])
+        self.assertEqual(reply["skills"], [])
+        self.act("people.role", role="admin", address=OTHER)
+        self.assertEqual(self.other.get(url).json()["knowledge"], reply["knowledge"])
+
     def test_upload_edit_access_and_ranges(self):
         self.join()
         body = {"file": ("sample.md", b"welcome here", "text/plain")}

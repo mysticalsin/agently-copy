@@ -172,6 +172,15 @@ class Studio:
             self.click(name)
             self.shot("M-" + name.lower(), "Artifacts · empty " + name.lower() + " view")
 
+    def shared_brain(self):
+        self.act("brain.add", scope="workspace", title="Service hours", text="Monday through Thursday.")
+        self.act("brain.add", scope="private", title="Personal note", text="Excluded.")
+        self.act("skill.save", scope="workspace", name="Review notes", instructions="Cite the relevant sources.")
+        self.navigate("settings/connections", ".setting-block")
+        self.click("Local setup")
+        expect(self.p.locator("dialog")).to_contain_text("Approved knowledge · 1")
+        self.shot("U-shared-brain", "Preview the scope of the local read-only Brain client")
+
     def settings(self):
         self.navigate("settings/profile", ".setting-block")
         p = self.p
@@ -640,7 +649,7 @@ class Studio:
 
 
 SCENES = ("reference", "catalogs", "creation", "panels", "loading", "agent_settings", "settings",
-          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats")
+          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain")
 
 
 def index(captures):

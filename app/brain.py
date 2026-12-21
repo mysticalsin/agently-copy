@@ -174,11 +174,15 @@ def words(text):
 
 
 def search(ctx, query, agent="", room=None, limit=6):
+    allowed = (item for item in ctx.all("knowledge") if permitted(ctx, item, agent, room))
+    return [result for _, result in passages(allowed, query, limit)]
+
+
+def passages(allowed, query, limit):
+    """Rank an already-authorized collection. No access is inferred from the query."""
     terms = words(query)
     found = []
-    for item in ctx.all("knowledge"):
-        if not permitted(ctx, item, agent, room):
-            continue
+    for item in allowed:
         heading = " ".join(item[k] for k in ("title", "description", "area", "slot"))
         # Prefer matches in headings, then the best matching extract.
         boost = len(terms & words(heading)) * 2
@@ -190,7 +194,7 @@ def search(ctx, query, agent="", room=None, limit=6):
             snippet = "\n".join(pieces[-best[1]:-best[1]+3])[:1200]
             found.append((score, item["updated"], dict(id=item["id"], version=item["version"],
                          source=item["source"], title=item["title"], excerpt=snippet)))
-    return [r[2] for r in sorted(found, key=lambda r: r[:2], reverse=True)[:limit]]
+    return [(r[0], r[2]) for r in sorted(found, key=lambda r: r[:2], reverse=True)[:limit]]
 
 
 class Access(Audience, Edit):

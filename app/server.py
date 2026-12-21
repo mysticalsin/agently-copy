@@ -10,7 +10,8 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import Field, ValidationError
 
-from . import agent_imports, agents, brain, library, model_status, org, outside, rooms, schedules, settings, updates, web, workspaces
+from . import (agent_imports, agents, brain, library, model_status, org, outside, rooms,
+               schedules, settings, shared_brain, updates, web, workspaces)
 from .actions import Edit, Input, execute
 from .catalog import CATALOG
 from .extract import inspect
@@ -183,6 +184,17 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
     def state(wid: str):
         with store.connect(False) as db:
             return snapshot(context(db, wid))
+
+    @app.get("/api/w/{wid}/brain-client")
+    def client_access(wid: str):
+        """Preview the read surface without attaching a client or issuing a grant."""
+        with store.connect(False) as db:
+            ctx = context(db, wid)
+            require(ctx.admin)
+            return dict(revision=ctx.revision,
+                        knowledge=[dict(id=item["id"], title=item["title"], type=source["type"])
+                                   for item, source in shared_brain.approved(ctx)],
+                        skills=[meta for meta, _ in shared_brain.active_skills(ctx)])
 
     @app.get("/api/w/{wid}/revision")
     def revision(wid: str):
