@@ -89,7 +89,7 @@ function panelBody(target,t,a){
       ${row('SlidersHorizontal','Agent settings','panel','Agent settings',icon('ChevronRight'))}
       ${row('Brain','Memory','panel','Memory',icon('ChevronRight'))}
       ${room?row('UsersRound','Room members','room-details',room):row('Pin','Agent dock','dock-menu',a.id)}</div>`
-    case 'Browser': return browser(a)
+    case 'Browser': return browser(target)
     case 'Computer': return empty('Monitor',a.name+' isn’t using this computer','Apps and clicks would appear here.')+
       button(`<span class="symbol">${icon('MousePointerClick')}</span><span class="fill">Use this computer<small>Screen access and computer control are unavailable.</small></span><span class="switch"></span>`,'computer-info','','control-row')
     case 'Files': {

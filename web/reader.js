@@ -30,13 +30,15 @@ export function browser(a){
         <p class="form-error">${h(b.error)}</p>${button('Retry','browser-refresh',a.id,'btn')}${page?button('Return to page','reader-return',a.id,'quiet'):''}</div>`:
       page?article(page,a.id,b.index):
       `<div class="browser-empty">${icon('Globe',28,2)}<strong>${h(a.name)}’s browser</strong>
-        <p>Read public pages enabled on this computer. Each agent keeps a separate history in this window.</p>
+        <p>Read public pages enabled on this computer. Each room and agent has a separate history in this window.</p>
         <p class="muted">Website sign-ins require an isolated native browser.</p></div>`}
     <div class="browser-foot"><small>On this computer</small>${button('Clear browser data','browser-clear',a.id,'quiet')}</div>
   </div>`
 }
 
 async function read(id,url,replace=false) {
+  const target=get(id)
+  if(!target || target.archived)return
   const b=session(id)
   if(!url?.trim())return $('.address input')?.focus()
   const seq=++b.revision
@@ -45,8 +47,9 @@ async function read(id,url,replace=false) {
   b.url=url.trim()
   draw()
   try {
-    const data=await api(path()+'/read-page',{agent:id,url:b.url})
-    if(seq!==b.revision)return
+    const context=target.kind==='room'?{agent:target.lead,room:id}:{agent:id}
+    const data=await api(path()+'/read-page',{...context,url:b.url})
+    if(seq!==b.revision || s.filters[sessionKey(id)]!==b || !get(id))return
     if(!replace){b.index++;b.entries.length=b.index}
     b.entries[b.index]=data
     if(b.entries.length>25){b.entries.shift();b.index--}
@@ -88,7 +91,7 @@ on('reader-link',key=>{
   return read(id,b.entries[b.index]?.links[n])
 })
 on('browser-clear',id=>confirmAction('Clear browser data?',
-  'This removes this agent’s page history from this window. Saved Brain sources stay in the workspace.',
+  'Remove this window’s page history for '+(get(id)?.name||'this browser')+'? Saved Brain sources stay in the workspace.',
   'Clear',()=>{delete s.filters[sessionKey(id)];draw()}))
 afterDraw(()=>{
   for(const key of Object.keys(s.filters)){
@@ -130,8 +133,11 @@ on('open-web',(url,el)=>{
       <footer class="form-end">${button('Cancel','dismiss','','quiet')}<a class="btn" href="${h(src)}" rel="noopener noreferrer" target="_blank">Open website</a></footer>`,{form:false})
   }
   if(!job)return toast('Open the message in chat first.')
-  if(window.agentlyCompanion)return window.agentlyCompanion.browse(job.agent,src)
-  return fire('read-link',{agent:job.agent,url:src})
+  // A delegated reply still belongs to its originating conversation.
+  const owner=get(job.thread)?.target
+  if(!owner)return toast('Open the conversation to follow this link.')
+  if(window.agentlyCompanion)return window.agentlyCompanion.browse(owner,src)
+  return fire('read-link',{agent:owner,url:src})
 })
 on('read-link',async ({agent,url})=>{
   const src=site(url),wid=s.ws.id
@@ -139,12 +145,12 @@ on('read-link',async ({agent,url})=>{
   dismiss()
   const here=current()
   s.float=''
-  if(s.page!=='agents'||(here.kind==='room'?here.lead:here.id)!==agent){
+  if(s.page!=='agents'||here.id!==agent){
     const ready=new Promise(resolve=>window.addEventListener('hashchange',resolve,{once:true}))
     await fire('agent',agent)
     await ready
   }
-  if(wid!==s.ws?.id)return
+  if(wid!==s.ws?.id || current()?.id!==agent)return
   if(s.rail!=='Browser')await fire('panel','Browser')
   await read(agent,src)
 })

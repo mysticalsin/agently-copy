@@ -31,6 +31,7 @@ class Answer(Input):
 class Browse(Input):
     url: str = Field(min_length=1, max_length=2048)
     agent: str
+    room: str = ""
 
 
 class Upload(library.Audience):
@@ -272,9 +273,18 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
 
     @app.post("/api/w/{wid}/read-page")
     def read(wid: str, p: Browse):
-        with store.connect(False) as db:
-            agents.available(context(db, wid), p.agent)
-        return web.fetch(config, p.url)
+        def check_access():
+            with store.connect(False) as db:
+                ctx = context(db, wid)
+                if p.room:
+                    room = ctx.get(p.room, "room")
+                    valid(room["lead"] == p.agent, "The room lead changed. Reopen the browser.")
+                agents.available(ctx, p.agent)
+        check_access()
+        page = web.fetch(config, p.url)
+        # Membership and the room lead may change while the page loads.
+        check_access()
+        return page
 
     @app.post("/api/w/{wid}/webpage")
     def website(wid: str, p: web.ImportPage):

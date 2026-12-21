@@ -1,11 +1,13 @@
 import json
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from fastapi.testclient import TestClient
 
 from app.server import app_for, configuration
-from tests.base import Case, OWNER, OTHER
+from tests.base import Case, OWNER, OTHER, rev
+from tests.local_site import site
 
 
 class Fixture(BaseHTTPRequestHandler):
@@ -158,3 +160,27 @@ class HTTP(Case):
             "enabled": False, "available": [], "missing": [], "status": "disabled"})
         self.assertEqual(self.me.post(self.api + "/read-page", json=dict(
             agent=self.lead["id"], url="https://fixture.invalid/")).status_code, 403)
+
+    def test_room_reader_requires_current_access_before_and_after_loading(self):
+        self.join()
+        host = self.hire(scope="workspace")
+        room = self.act("room.save", name="Map", agents=[host["id"]], members=[OTHER])
+        web = site(self)
+        client = self.client(OTHER, configuration(sites=[web.origin]))
+        endpoint = self.api + "/read-page"
+        data = dict(room=room["id"], agent=host["id"], url=web.origin + "/slow")
+        wrong = client.post(endpoint, json=dict(data, agent=self.lead["id"]))
+        self.assertEqual(wrong.status_code, 422)
+        self.assertEqual(web.requests, [])
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            response = pool.submit(client.post, endpoint, json=data)
+            try:
+                self.assertTrue(web.entered.wait(4))
+                self.act("room.save", **rev(room), name=room["name"], agents=room["agents"])
+            finally:
+                web.release.set()
+            result = response.result(timeout=5)
+        self.assertEqual(result.status_code, 404)
+        self.assertNotIn("Ridge", result.text)
+        self.assertEqual(client.post(endpoint, json=data).status_code, 404)
+        self.assertEqual(len(web.requests), 1)
