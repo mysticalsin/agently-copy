@@ -8,7 +8,7 @@ import re
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from . import attention, brain, browsing, folder_output, history, note_requests, page_chats, page_edits, plans, revenue, schedule_review, skills, todos, workflows
+from . import attention, brain, browsing, folder_output, history, note_requests, page_chats, page_edits, plans, revenue, room_requests, schedule_review, skills, todos, workflows
 from .catalog import TEAMS
 from .extract import filename
 from .jobs import finish, step, validate_job
@@ -177,8 +177,16 @@ def prepare(ctx, job):
         return note_requests.plan(ctx, job, agent, tool, arg)
     if tool == "work":
         return workflows.start(ctx, job, room, agent, arg, files)
+    if tool == "chat" and job["model"] == "Local tools" and (agent["lead"] or room):
+        literal = room_requests.literal(arg)
+        if literal:
+            tool, arg = literal
     if tool == "room":
-        return plans.room(ctx, job, agent, arg)
+        if "|" not in arg:
+            return plans.room(ctx, job, agent, arg)
+        tool = "create-room"
+    if tool in room_requests.TOOLS:
+        return room_requests.prepare(ctx, job, tool, arg)
     if tool == "check-file":
         return plans.file(ctx, job, agent, arg)
     if tool == "save":
@@ -218,6 +226,8 @@ def prepare(ctx, job):
                       "/save Folder | name.txt | contents (requires an enabled destination)\n"
                       "/browse public-page-url another-url | phrase (requires Browser and an enabled site)\n"
                       "/check-file new.txt | contents\n/room name (Linus)\n/work card (room)\n"
+                      "/room name | Linus, Analyst | first request\n/open-room name\n"
+                      "/change-room name | add Analyst | lead Analyst\n/delete-room name (owner)\n"
                       "/remember text\n/correct note title | full replacement (Linus)\n"
                       "/forget note title (Linus)\nUse + to attach files or delegate to an agent.")
     valid(tool in ("chat", "search", "summary", "actions"), "Unknown tool. Use /help to list local tools.")
@@ -280,6 +290,8 @@ def apply(ctx, job):
           "Approval required.")
     change = job["proposal"]
     tool = change["tool"]
+    if job.get("roomRequest"):
+        return room_requests.apply(ctx, job)
     if tool in note_requests.TOOLS:
         return note_requests.apply(ctx, job)
     if tool == "revise":

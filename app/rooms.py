@@ -29,12 +29,20 @@ class Room(Input):
 
 
 @action("room.save", Room)
-def save_room(ctx, p):
-    room = ctx.get(p.id, "room", own=True, version=p.version) if p.id else None
+def save_room(ctx, p, *, approved_job=""):
+    room = ctx.get(p.id, "room", version=p.version) if p.id else None
+    owner = room["owner"] if room else ctx.actor
+    if owner != ctx.actor:
+        # The public editor is owner-only. A reviewed request may add
+        # participants to an already shared room or rename it. Nothing else.
+        require(approved_job and room["shared"] and p.shared and not p.shareAgents)
+        require(set(room["members"]) <= set(p.members) and set(room["agents"]) <= set(p.agents))
+        require(all(getattr(p, key) == room.get(key, "") for key in
+                    ("goal", "lead", "rules", "reports", "location", "permission")))
     valid(not p.reports or ctx.member(p.reports), "Choose someone in the workspace.")
     valid(len(set(p.agents)) == len(p.agents), "Remove duplicate agents.")
     valid(not p.lead or p.lead in p.agents, "Choose a room participant as lead.")
-    valid(ctx.actor not in p.members and all(ctx.member(x) for x in p.members),
+    valid(owner not in p.members and all(ctx.member(x) for x in p.members),
           "Choose teammates from this workspace.")
     valid(len(set(p.members)) == len(p.members), "Remove duplicate people.")
     valid(1 + len(p.agents) + len(p.members) <= 50, "Choose up to 50 people and agents, including yourself.")
@@ -68,7 +76,7 @@ def save_room(ctx, p):
         if any(room.get(k) != data[k] for k in (
             "agents", "members", "lead", "shared", "rules", "location", "permission"
         )):
-            stop_dependent(ctx, room["id"], "Room participants or policy changed.", True)
+            stop_dependent(ctx, room["id"], "Room participants or policy changed.", True, except_job=approved_job)
         room_tasks.retire(ctx, room, set(room["members"]) - set(p.members))
         room.update(data)
         return ctx.save(room, history=True)

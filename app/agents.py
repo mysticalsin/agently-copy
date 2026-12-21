@@ -120,13 +120,13 @@ def change(ctx, p):
     return ctx.save(agent, history=True)
 
 
-def stop_dependent(ctx, key, reason, room=False):
+def stop_dependent(ctx, key, reason, room=False, *, except_job=""):
     from .jobs import interrupt
     query = ("SELECT id,owner FROM entries WHERE workspace=? AND kind IN ('job','schedule','website') AND "
              + ("json_extract(data,'$.room')=?" if room else
                 "(json_extract(data,'$.agent')=? OR json_extract(data,'$.delegatedBy')=?)"))
     for row in ctx.many(query, ctx.wid, *([key] if room else [key, key])):
-        if not ctx.member(row["owner"]):
+        if row["id"] == except_job or not ctx.member(row["owner"]):
             continue
         origin = Context(ctx.db, ctx.wid, row["owner"], ctx.config)
         obj = origin._load(row["id"])

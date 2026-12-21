@@ -211,7 +211,7 @@ def retry(ctx, p):
 
 
 class Respond(Edit):
-    choice: Literal["answer", "approve", "deny", "edit", "forget"]
+    choice: Literal["answer", "approve", "deny", "edit", "forget", "delete-room"]
     text: str = Field("", max_length=50000)
     name: str = Field("", max_length=180)
 
@@ -245,6 +245,11 @@ def respond(ctx, p):
     else:
         forget = (job.get("proposal") or {}).get("tool") == "forget"
         allowed = ("forget",) if forget else ("approve", "edit")
+        if job.get("roomRequest"):
+            from . import room_requests
+            validate_job(ctx, job)
+            room_requests.approve(ctx, job, p)
+            allowed = ("approve", "delete-room")
         valid(job["wait"] in ("approval", "draft") and p.choice in allowed,
               "Use the approval controls to decide.")
         if job.get("pageTarget"):
@@ -289,7 +294,7 @@ def respond(ctx, p):
             job["edited"] = True
             step(job, "Proposal edited. Awaiting a new decision.")
             return ctx.save(job)
-        valid(not p.text and not p.name, "Save edits before approving.")
+        valid(not p.text and (not p.name or job.get("confirmedDeletion")), "Save edits before approving.")
         job.update(decision="approved", phase="apply")
         step(job, "Approved by the requester")
     job.update(wait="", status="queued")

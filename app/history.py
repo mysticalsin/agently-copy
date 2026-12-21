@@ -76,7 +76,7 @@ def inherit(ctx, job, prior, agent, room):
     # ultimate memory was accepted. Retrieve the approved entry via Brain.
     if (prior.get("proposal") or {}).get("tool") in ("remember", "MCP", "email", "correct", "forget", "revise", "save") or prior.get("parentJob"):
         return False
-    if prior.get("todo") or prior.get("inboxReport"):
+    if prior.get("todo") or prior.get("inboxReport") or prior.get("roomRequest") or prior.get("roomLink"):
         return False
     refs = references(prior)
     combined = {**job.get("evidence", {}), **refs}

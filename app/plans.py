@@ -39,7 +39,7 @@ def literal_request(text):
 
 
 def room(ctx, job, agent, name):
-    valid(not job["room"] and agent["lead"], "Plan a room in a private conversation with Linus.")
+    valid(not job["room"] and not job["schedule"] and agent["lead"], "Plan a room in a private conversation with Linus.")
     valid(len(name) <= 100, "Use up to 100 characters in a room name.")
     job["roomPlan"] = name
     step(job, "Prepared a participant checklist", "Rooms")
