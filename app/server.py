@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import Field, ValidationError
 
-from . import agents, brain, library, model_status, org, outside, rooms, schedules, settings, updates, web, workspaces
+from . import agent_imports, agents, brain, library, model_status, org, outside, rooms, schedules, settings, updates, web, workspaces
 from .actions import Edit, Input, execute
 from .catalog import CATALOG
 from .extract import inspect
@@ -192,14 +192,17 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
         with store.connect(True) as db:
             ctx = context(db, wid)
             nonce = request.headers.get("x-request-id")
-            if op == "job.send" and nonce:
+            replay = {"job.send": "job", "agent.import": "agentImport"}.get(op)
+            if replay and nonce:
                 valid(re.fullmatch("[a-zA-Z0-9-]{10,80}", nonce), "Invalid request ID.")
+                if replay != "job":
+                    nonce = replay + "/" + nonce
                 saved = ctx.one("SELECT result FROM submissions WHERE workspace=? AND actor=? AND request_id=?",
                                 wid, actor, nonce)
                 if saved:
-                    return ctx.get(saved["result"], "job", own=True)
+                    return ctx.get(saved["result"], replay, own=True)
             result = execute(ctx, op, payload)
-            if op == "job.send" and nonce:
+            if replay and nonce:
                 ctx.db.execute("INSERT INTO submissions VALUES(?,?,?,?)", (wid, actor, nonce, result["id"]))
             return result
 
