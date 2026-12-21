@@ -208,3 +208,8 @@
 .room-review summary {font-weight:500}
 .room-review details>*+* {margin-top:8px}
 .room-review details .check {padding:10px;background:var(--raised);border-radius:8px}
+
+.invoice-review {max-width:100%;align-self:stretch;margin-top:10px}
+.invoice-row {padding:10px 0 2px;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.invoice-row .fill {flex:1 1 210px}
+.invoice-row small {display:block;margin-top:4px}

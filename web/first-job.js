@@ -10,7 +10,7 @@ const examples={
   'Security review':['search','published policies and controls','Search approved company answers. Check each source before using it.'],
   'Launch desk':['actions','launch milestones','Attach release notes to identify the steps still open.'],
   'Pricing desk':['search','price list discounts','Find approved prices and discount rules.'],
-  'Collections':['summary','invoice due date balance','Attach an invoice summary to check the amounts and dates.'],
+  'Collections':['collections','','Attach a private invoice CSV. You can filter by age with /collections over 30 days.'],
   'Bookkeeper':['month-close','','Attach a ledger CSV for the previous month, or add YYYY-MM to choose one.'],
   'Ops runner':['actions','meeting actions owners due dates','Attach meeting notes to find action items.'],
   'Recruiter':['actions','interview next steps','Attach interview notes to review follow-ups.'],
@@ -39,7 +39,7 @@ function starter(agent){
     command='summary'
     detail='Brain access is off. Attach files to read relevant passages.'
   }
-  if(!can('Attachments')&&['weekly-numbers','month-close'].includes(command)){
+  if(!can('Attachments')&&['weekly-numbers','month-close','collections'].includes(command)){
     command='search'
     topic='financial reports'
     detail='Attachments are off. Find approved notes or enable Attachments to read a ledger.'
@@ -54,6 +54,12 @@ function starter(agent){
   return {thread,spec,detail,request:('/'+command+' '+topic).trim()}
 }
 
+function commandDetails(request){
+  if(request!=='/collections')return ''
+  return `<details><summary>Invoice columns</summary><p>id, account, email, due, amount, currency, status</p>
+    <p>Use a unique ID, a due date in YYYY-MM-DD, the outstanding amount and one of open, paid, void or disputed. New reports withdraw pending reminders from the previous snapshot.</p></details>`
+}
+
 export function firstJobCard(agent){
   const job=starter(agent)
   if(!job)return ''
@@ -62,6 +68,7 @@ export function firstJobCard(agent){
     <div class="line"><h3>Try a first task</h3>${button('Dismiss','dismiss-first-job',thread.id,'quiet')}</div>
     ${spec.apps.length?`<p>Disconnected · ${spec.apps.map(h).join(', ')}. You can work with local data.</p>`:''}
     <p>${h(detail)}</p>
+    ${commandDetails(request)}
     ${['Bookkeeper','Weekly numbers'].includes(agent.template)&&agent.tools.includes('Attachments')?
       `<details><summary>Ledger columns</summary><p>id, date, type, status, amount, currency, account, category</p>
         <p>Use a unique ID and YYYY-MM-DD for each payment, payout or refund. Set status to settled, pending or failed.</p></details>`:''}

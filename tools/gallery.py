@@ -517,6 +517,43 @@ class Studio:
         picker.value.set_files(dict(name=name, mimeType="text/csv", buffer=contents.encode()))
         expect(self.p.locator(".conversation .chips")).to_contain_text(name)
 
+    def collections(self):
+        p = self.p
+        invoices = (ROOT / "docs" / "samples" / "invoices.csv").read_text()
+        # Keep the age bands reproducible when run on other dates.
+        stamp = datetime.now(timezone.utc).date()
+        ages = {"2026-11-02": 49, "2026-12-03": 18, "2026-12-16": 5}
+        invoices = re.sub("|".join(ages), lambda m: (stamp - timedelta(days=ages[m[0]])).isoformat(), invoices)
+        agent = self.act("agent.hire", template="Collections", name="Collections", face="receipt",
+                         title="Collections specialist", purpose="Review unpaid invoices for a reminder.")
+        self.navigate("agents/" + agent["id"], ".conversation .composer")
+        self.attach_csv("invoices.csv", invoices)
+        report = self.run("/collections")
+        assert report["status"] == "completed"
+        expect(p.locator(".invoice-review")).to_contain_text("Disputed")
+        self.shot("U-invoices", "Open invoices by currency, excluded disputes and an individual review action")
+        self.click("Next", ".invoice-review")
+        expect(p.locator(".invoice-review")).to_contain_text("6–7")
+        self.shot("U-invoice-skips", "Excluded invoice rows with reasons and source positions")
+        self.click("Previous", ".invoice-review")
+        self.click("Prepare reminder for I-100")
+        expect(p.locator(".request[data-decision]")).to_contain_text("accounts@example.invalid")
+        self.click("Drafts", ".tool-rail")
+        self.click("Review", ".panel")
+        expect(p.locator("dialog")).to_contain_text("210.50")
+        self.shot("U-reminder-review", "A single reminder awaiting a local save decision in Drafts")
+        self.click("Close", "dialog")
+        expect(p.locator(".request[data-decision]")).to_be_visible()
+        self.attach_csv("updated.csv", invoices.replace("USD,open", "USD,disputed"))
+        latest = self.run("/collections")
+        assert latest["status"] == "completed"
+        draft = next(j for j in self.items("job") if j.get("invoiceRequest"))
+        assert draft["decision"] == "withdrawn" and not draft["output"]
+        item = p.locator(f'.turn[data-job="{draft["id"]}"]')
+        expect(item).to_contain_text("withdrawn")
+        item.evaluate("e=>e.scrollIntoView({block:'center',behavior:'instant'})")
+        self.shot("U-dispute", "A later dispute withdraws the waiting reminder without saving or sending")
+
     def statements(self):
         ledger = (ROOT / "docs" / "samples" / "ledger.csv").read_text()
         team = self.act("team.hire", name="Back office", template="Finance team")
@@ -1904,7 +1941,7 @@ class Studio:
         self.esc()
 
 
-SCENES = ("reference", "catalogs", "first_task", "creation", "room_roster", "composer", "room_tasks", "room_requests", "statements", "panels", "loading", "agent_settings", "settings", "profile", "sessions",
+SCENES = ("reference", "catalogs", "first_task", "creation", "room_roster", "composer", "room_tasks", "room_requests", "statements", "collections", "panels", "loading", "agent_settings", "settings", "profile", "sessions",
           "floating", "dock_activity", "notch_activity", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "account_removal", "queue", "attention", "todos", "schedules", "review", "corrections", "note_chat", "page_chat", "web_sources", "agent_browser", "onboarding", "find_agents", "documents", "text_reader", "folders", "folder_output")
 
 

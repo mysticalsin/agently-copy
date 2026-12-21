@@ -99,6 +99,7 @@ FEATURES = {
     "HireSteps": "U-hire-providers U-hire-timing U-hire-checks",
     "StartDraft": "U-hire-missing U-hire-ready",
     "MonthClose": "U-book-close",
+    "CollectInvoices": "U-invoices U-invoice-skips U-reminder-review U-dispute",
     "WeekReport": "U-weekly U-weekly-receipt",
     "SkillList": "M-skills",
     "AppList": "M-apps",

@@ -5,9 +5,11 @@ import {activeSkill,selectedSkill,slug} from './skills.js'
 import {icon,face} from './icons.js'
 import {$,$$,h,announce} from './ui.js'
 
-export function localCommands(a){
+export function localCommands(a,thread){
   if(!a)return []
   return [
+    ...(a.tools.includes('Attachments')&&['Collections','Ledger'].includes(a.template)&&a.owner===s.ws.actor&&thread?.target===a.id?
+      [['ReceiptText','Review overdue invoices from a private CSV','collections']]:[]),
     ...(a.tools.includes('Attachments')&&a.template==='Bookkeeper'?[['Calculator','Close a month from a ledger CSV','month-close']]:[]),
     ...(a.tools.includes('Attachments')&&a.template==='Weekly numbers'?[['ChartColumn','Compare two weeks of transactions','weekly-numbers']]:[]),
     ['Search','Search Brain','search'],
@@ -57,7 +59,7 @@ function options(input) {
   const skills=items.filter(x=>match(slug(x.name))).map(x=>({
     id:x.id,name:x.name,info:'/'+slug(x.name),type:'skill',symbol:icon('WandSparkles',17)
   }))
-  const base=localCommands(a).filter(([,name,key])=>match(key)||match(name))
+  const base=localCommands(a,thread).filter(([,name,key])=>match(key)||match(name))
     .filter(([, ,key])=>!items.some(x=>slug(x.name)===key))
     .map(([glyph,name,key])=>({id:key,name,info:'/'+key,type:'local',symbol:icon(glyph,17)}))
   return [...skills,...base]

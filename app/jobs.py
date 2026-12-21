@@ -346,6 +346,9 @@ def validate_job(ctx, job):
                   "The room owner must approve this run.")
         valid(agent["id"] in room["agents"] and sender["id"] in room["agents"],
               "Room participants changed.")
+    if job.get("invoiceRequest"):
+        from .invoices import check as check_invoice
+        check_invoice(ctx, job)
     if job.get("followupFor"):
         from .mail import check_followup
         check_followup(ctx, job)

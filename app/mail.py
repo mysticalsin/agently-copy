@@ -69,6 +69,9 @@ def retry(ctx, job):
     item = check_followup(ctx, job) if job.get("followupFor") else None
     next_job = begin(ctx, Prepare(thread=job["thread"], to=c["to"], cc=c["cc"],
                                   subject=c["name"], text=c["text"]), retry=job["id"])
+    if job.get("invoiceRequest"):
+        from .invoices import carry
+        return carry(ctx, job, next_job)
     return link(ctx, next_job, item) if item else next_job
 
 
@@ -93,7 +96,10 @@ def replace(ctx, p):
     args = p.model_dump(exclude={"id", "version"})
     new = begin(ctx, Prepare(thread=old["thread"], **args))
     new["revises"] = old["id"]
-    if old.get("followupFor"):
+    if old.get("invoiceRequest"):
+        from .invoices import carry
+        carry(ctx, old, new)
+    elif old.get("followupFor"):
         link(ctx, new, check_followup(ctx, old))
     else:
         ctx.save(new)

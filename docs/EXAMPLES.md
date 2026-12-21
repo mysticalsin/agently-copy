@@ -359,3 +359,7 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-book-close | [Bookkeeper totals, unsettled rows and missing categories by currency](examples/U-book-close.png) | Local only | [MonthClose](PARITY.md#monthclose) |
 | U-weekly | [Net collections and changes by paying customer across two weeks](examples/U-weekly.png) | Local only | [WeekReport](PARITY.md#weekreport) |
 | U-weekly-receipt | [Weekly numbers receipt with the local tool steps and source](examples/U-weekly-receipt.png) | Local only | [WeekReport](PARITY.md#weekreport) |
+| U-invoices | [Open invoices by currency, excluded disputes and an individual review action](examples/U-invoices.png) | Local only | [CollectInvoices](PARITY.md#collectinvoices) |
+| U-invoice-skips | [Excluded invoice rows with reasons and source positions](examples/U-invoice-skips.png) | Local only | [CollectInvoices](PARITY.md#collectinvoices) |
+| U-reminder-review | [A single reminder awaiting a local save decision in Drafts](examples/U-reminder-review.png) | Local only | [CollectInvoices](PARITY.md#collectinvoices) |
+| U-dispute | [A later dispute withdraws the waiting reminder without saving or sending](examples/U-dispute.png) | Local only | [CollectInvoices](PARITY.md#collectinvoices) |

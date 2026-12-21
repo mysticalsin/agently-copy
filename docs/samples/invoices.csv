@@ -1,0 +1,8 @@
+id,account,email,due,amount,currency,status
+I-100,Oak,accounts@example.invalid,2026-11-02,210.50,USD,open
+I-101,Pine,team@example.invalid,2026-12-03,87,USD,open
+I-102,Alder,billing@example.invalid,2026-12-16,26,EUR,open
+I-103,Maple,office@example.invalid,2026-09-10,145,USD,disputed
+I-104,Ash,mail@example.invalid,2026-09-15,135,EUR,paid
+I-105,Birch,accounts@example.invalid,2026-10-01,15,EUR,void
+I-106,Fir,,2026-11-02,99,USD,open

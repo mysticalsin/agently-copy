@@ -1,3 +1,4 @@
+import {invoiceCard,invoiceReference,invoiceCanRetry} from './invoices.js'
 import {roomLink} from './room-review.js'
 import {assign,roomTaskCard} from './room-tasks.js'
 import {taskCard} from './todos.js'
@@ -190,6 +191,7 @@ function runCard(j,kind) {
     ${browseProgress(j)}
     ${j.status==='waiting'?requestCard(j):''}
     ${response}
+    ${invoiceCard(j,compact)}${invoiceReference(j)}
     ${deferred(j)?button('Restore draft','restore-decision',j.id+'|'+j.version,'btn'):''}
     ${plan?'':planLink(j,compact)}
     ${j.teamProposal?proposalCard(j):''}
@@ -199,10 +201,10 @@ function runCard(j,kind) {
       ${canReply?button('Thread','job-thread',j.id,'quiet'):''}
       ${j.status==='completed' && canReply && !j.todo && !j.inboxReport && !j.roomRequest && !j.roomLink && !j.toolCall && !j.pageTarget && !j.folderTarget && !['remember','email','correct','forget'].includes(j.proposal?.tool)?button('Hand off','handoff',j.id,'quiet'):''}
       ${j.status==='waiting' && mine(j)?button('Stop','stop',j.id,'quiet'):''}
-      ${!deferred(j) && !j.unconfirmed && !j.replacedBy && ['failed','denied','cancelled'].includes(j.status) && mine(j)?
+      ${!deferred(j) && !j.unconfirmed && !j.replacedBy && invoiceCanRetry(j) && ['failed','denied','cancelled'].includes(j.status) && mine(j)?
         (j.toolCall&&get(j.toolCall.id)?.version!==j.toolCall.version?button('Review connections','go','settings/connections','quiet'):
           button(icon('RefreshCw',13)+' Retry','retry-job',j.id,'btn')):''}
-      ${j.replacedBy && get(j.replacedBy)?button('Replacement request','job',j.replacedBy,'btn'):''}
+      ${j.replacedBy && get(j.replacedBy)?button(j.invoiceRequest&&get(j.replacedBy).invoiceReport?'Latest invoice review':'Replacement request','job',j.replacedBy,'btn'):''}
       ${j.room && mine(j) && j.decision==='denied' && !j.lesson?button('Tell the room why','room-lesson',j.id,'quiet'):''}
       ${get(j.lesson)?button('Room feedback','knowledge',j.lesson,'quiet'):''}
       ${j.result?ib('Copy','Copy response','copy-reply',j.id,'',13):''}
@@ -346,10 +348,10 @@ on('receipt',id=>{
     ${j.proposal?`<details><summary>${h(j.proposal.name)} · ${h(j.decision||'pending')}</summary>${j.proposal.to?`<p>To · ${h(j.proposal.to.join(', '))}</p>${j.proposal.cc.length?`<p>Cc · ${h(j.proposal.cc.join(', '))}</p>`:''}`:''}<pre>${h(j.proposal.text)}</pre></details>`:''}
     ${j.fileResult?`<small>Created · ${h(j.folderTarget.name)} / ${h(j.fileResult.name)} · ${j.fileResult.bytes} bytes · ${clock(j.fileResult.at)}</small>`:''}
     ${j.usage?`<small>Prompt tokens ${h(j.usage.prompt_eval_count??'unreported')} · Reply tokens ${h(j.usage.eval_count??'unreported')}</small>`:''}
-    ${browserReceipt(j)}${workCards(j)}<div>${responseText(j)}</div>${outputLink(j)}${links(j)}
+    ${browserReceipt(j)}${workCards(j)}<div>${responseText(j)}</div>${invoiceReference(j)}${outputLink(j)}${links(j)}
     ${j.handoff && get(j.handoff)?button('Handed-off result','receipt',j.handoff,'btn'):''}
     ${j.historyIds?.length?`<details><summary>Earlier messages · ${j.historyIds.length}</summary>${j.historyIds.filter(get).map(key=>row('MessageCircle',get(key).prompt.slice(0,90),'receipt',key)).join('')}</details>`:''}
-    ${j.replacedBy && get(j.replacedBy)?button('Replacement request','job',j.replacedBy,'btn'):''}
+    ${j.replacedBy && get(j.replacedBy)?button(j.invoiceRequest&&get(j.replacedBy).invoiceReport?'Latest invoice review':'Replacement request','job',j.replacedBy,'btn'):''}
     ${(j.revises||j.supersedes) && get(j.revises||j.supersedes)?button('Previous request','receipt',j.revises||j.supersedes,'btn'):''}
     ${j.retryOf && get(j.retryOf)?button('Original attempt','receipt',j.retryOf,'btn'):''}
     ${j.schedule?`<details><summary>Details for support</summary>
@@ -378,7 +380,7 @@ on('compose-plus',(id,el)=>{
   ${!get(id).room && !draft(id).delegate && mine(a) && a.tools.includes('Drafts') && a.permission!=='Read only'?row('Mail','Prepare email draft','mail-new',id):''}
   ${a.skills.some(activeSkill)?row('WandSparkles','Use a skill','use-skill',id):''}
   ${threadHasWorkflow(id)?row('ListChecks','Run workflow','prefill',id+'|work'):''}
-  <hr><small>Local tools</small>${localCommands(a).map(([glyph,name,tool])=>row(glyph,name,'prefill',id+'|'+tool)).join('')}`,{above:true,width:240})
+  <hr><small>Local tools</small>${localCommands(a,get(id)).map(([glyph,name,tool])=>row(glyph,name,'prefill',id+'|'+tool)).join('')}`,{above:true,width:240})
 })
 on('prefill',key=>{
   const [id,tool]=key.split('|')
