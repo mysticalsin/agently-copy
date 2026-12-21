@@ -234,6 +234,23 @@ class Runs(Case):
         self.assertEqual(next_run("2026-11-01T01:40", at="01:30"), "2026-11-02 01:30")
         self.assertEqual(next_run("2026-04-03T08:00", frequency="Weekdays"), "2026-04-06 07:00")
 
+    def test_local_day_occurrences_keep_one_per_wall_time_across_fall_back(self):
+        zone = ZoneInfo("America/New_York")
+        spec = schedules.Schedule(name="Check", prompt="/today", agent="agent", zone=zone.key,
+                                  frequency="Hourly", at="00:15", endHour=23).model_dump()
+        day = datetime(2026, 11, 1, tzinfo=zone)
+        start = schedules.upcoming(spec, day.timestamp() * 1000)
+        spec["next"] = start
+        times = schedules.timeline(spec)
+        slots = [datetime.fromtimestamp(t / 1000, zone) for t in times]
+        self.assertEqual([t.hour for t in slots if t.date() == day.date()], list(range(24)))
+        self.assertEqual(times[2] - times[1], 7200000)
+        self.assertEqual(times[0], start)
+        self.assertEqual(len(times), len(set(times)))
+        self.assertEqual(schedules.timeline(dict(spec, frequency="Once")), [start])
+        self.assertFalse(schedules.timeline(dict(spec, enabled=False)))
+        self.assertFalse(schedules.timeline(dict(spec, next=0)))
+
     def test_file_conversation_only_human_review_can_create(self):
         self.act("agent.change", **rev(self.lead), changes={"permission": "Just do it"})
         idea = self.advance(self.send("/check-file Field.txt | green"))

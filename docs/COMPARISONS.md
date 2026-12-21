@@ -15,7 +15,7 @@ See also the [84 measured recording frames](FRAMES.md), including transient pane
 | --- | --- | ---: | ---: | ---: | ---: |
 | H | Window | 7,492,608 | 1.535 | 1.36% | 0.86% |
 | H | Top bar | 276,480 | 1.902 | 1.80% | 0.84% |
-| H | Roster | 367,040 | 5.030 | 4.94% | 2.58% |
+| H | Roster | 367,040 | 5.027 | 4.94% | 2.57% |
 | H | Header | 260,928 | 3.195 | 2.41% | 1.60% |
 | H | Intro | 606,720 | 4.766 | 4.58% | 3.10% |
 | H | Welcome | 243,616 | 14.060 | 10.32% | 8.21% |

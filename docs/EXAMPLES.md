@@ -176,3 +176,7 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-export-queued | [Cancel or close while waiting for the dispatcher](examples/U-export-queued.png) | Local only | [ExportRequest](PARITY.md#exportrequest) |
 | U-export-ready | [Local download and expiration details for one account](examples/U-export-ready.png) | Local only | [ExportScope](PARITY.md#exportscope) |
 | U-export-remove | [Remove the archive while keeping workspace records](examples/U-export-remove.png) | Local only | [ExportRequest](PARITY.md#exportrequest) |
+| U-compact | [Four drafts on a narrower Canvas and repeated runs on Today](examples/U-compact.png) | Local only | [NeedsCompact](PARITY.md#needscompact) |
+| U-inbox | [Live decisions grouped by agent](examples/U-inbox.png) | Local only | [NeedsAgent](PARITY.md#needsagent) |
+| U-ranking | [How local decisions rank and where deferred drafts go](examples/U-ranking.png) | Local only | [NeedsMenu](PARITY.md#needsmenu) |
+| U-agenda | [Chronological events and schedule links in the local profile time zone](examples/U-agenda.png) | Local only | [DayAgenda](PARITY.md#dayagenda) |

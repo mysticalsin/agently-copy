@@ -67,6 +67,8 @@ def snapshot(ctx):
             item.pop("text")
         if item["kind"] == "source":
             item.pop("original")
+        if item["kind"] == "schedule":
+            item["occurrences"] = schedules.timeline(item)
         if item["kind"] == "toolServer":
             item["available"] = (ctx.actor == ctx.config.get("tool_user")
                                  and item["url"] in ctx.config.get("tool_urls", ()))

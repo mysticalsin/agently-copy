@@ -63,6 +63,23 @@ def upcoming(spec, after):
     return 0
 
 
+def timeline(item):
+    """Instants near the next run. The UI chooses its local day separately."""
+    if not item["enabled"] or not item["next"]:
+        return []
+    instants = [item["next"]]
+    # A local day can be 25 hours. Include a small margin for profile zones
+    # that differ from the timezone used to run the schedule.
+    if item["frequency"] != "Once":
+        horizon = item["next"] + 26 * 3600_000
+        while len(instants) < 30:
+            stamp = upcoming(item, instants[-1])
+            if not stamp or stamp >= horizon:
+                break
+            instants.append(stamp)
+    return instants
+
+
 @action("schedule.save", Schedule)
 def save(ctx, p):
     agent = available(ctx, p.agent)

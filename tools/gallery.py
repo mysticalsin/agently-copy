@@ -127,6 +127,9 @@ class Studio:
         self.captures.append((key, note))
 
     def reference(self):
+        # Match the 12 h roster age without binding image differences to the
+        # wall time when the screenshots happen to be rebuilt.
+        self.set_agent_dates(self.morning - timedelta(hours=12))
         self.chat()
         self.shot("H", "Idle Research partner and the Agents tooltip", '[data-tip="Agents"]')
         self.click("Browser", ".tool-rail")
@@ -137,6 +140,38 @@ class Studio:
         self.shot("C-customize", "Keyboard and pointer layout controls")
         self.navigate("settings/appearance", ".colours")
         self.shot("S", "Appearance in Graphite at default text size")
+
+    def attention(self):
+        p = self.p
+        now = datetime.now(timezone.utc)
+        p.clock.set_fixed_time(now)
+        zone = f"Etc/GMT{now.hour - 10:+d}"
+        self.prefs(zone=zone)
+        threads = {t["target"]: t["id"] for t in self.items("thread")}
+        for i, subject in enumerate(["Upcoming workshop", "Opening hours", "Trail notes",
+                                     "Reader questions", "Volunteer day", "Route updates"]):
+            agent = self.agents["Research partner" if i % 2 else "Company writer"]
+            self.act("mail.prepare", thread=threads[agent], subject=subject, to=["reader@example.invalid"],
+                     text="Here are the notes for the next session.")
+        self.act("schedule.save", agent=self.agents["Linus"], frequency="Hourly", at="12:00", endHour=17,
+                 interval=2, zone=zone, name="Check in", prompt="/today")
+        self.navigate("canvas", ".dash-grid")
+        self.click("Customize")
+        self.click("Narrow Needs you")
+        self.click("Done")
+        expect(p.locator(".attention-tickets .ticket:visible")).to_have_count(4)
+        self.shot("U-compact", "Four drafts on a narrower Canvas and repeated runs on Today")
+        self.click("All", ".attention-controls")
+        self.click("By agent", "#dialog")
+        self.shot("U-inbox", "Live decisions grouped by agent")
+        self.esc()
+        self.click("Needs you options")
+        p.get_by_role("menuitem", name="How it ranks").click()
+        self.shot("U-ranking", "How local decisions rank and where deferred drafts go")
+        self.esc()
+        self.click("Day")
+        p.get_by_role("menuitem", name="Agenda").click()
+        self.shot("U-agenda", "Chronological events and schedule links in the local profile time zone")
 
     def catalogs(self):
         p = self.p
@@ -526,13 +561,16 @@ class Studio:
         self.click("Close floating chat")
         self.prefs(dock=False, transient=True, dockY=50)
 
+    def set_agent_dates(self, when):
+        instant = int(when.timestamp() * 1000)
+        with self.worker.store.connect(True) as db:
+            db.execute("UPDATE entries SET created=?,updated=? WHERE kind='agent'", (instant, instant))
+
     def prior_day_agents(self):
         # Fixture dates distinguish the welcome from today's actual conversation.
         # Only the temporary agent creation dates change, never a run outcome.
         now = datetime.now(timezone.utc)
-        previous = int((now - timedelta(days=1)).timestamp() * 1000)
-        with self.worker.store.connect(True) as db:
-            db.execute("UPDATE entries SET created=?,updated=? WHERE kind='agent'", (previous, previous))
+        self.set_agent_dates(now - timedelta(days=1))
         self.p.clock.set_fixed_time(now)
 
     def transition(self):
@@ -759,7 +797,7 @@ class Studio:
 
 
 SCENES = ("reference", "catalogs", "creation", "panels", "loading", "agent_settings", "settings",
-          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports")
+          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "attention")
 
 
 def index(captures):

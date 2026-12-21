@@ -23,6 +23,23 @@
 .tickets {overflow:auto;padding:0 9px 10px}
 .ticket,.schedule-suggest {width:100%;display:flex;gap:12px;align-items:center;justify-content:flex-start;padding:8px;border-radius:9px;background:#ffffff02;min-height:54px;text-align:left}
 .ticket+.ticket {margin-top:5px}
+.widget[data-widget="Needs you"] {container-type:inline-size}
+.needs-menu {opacity:0}
+.widget:hover .needs-menu,.needs-menu:focus-visible,.needs-menu[aria-expanded=true] {opacity:1}
+.widget-title .attention-controls .quiet {margin:0}
+.attention-dialog .segment {align-self:flex-start;flex-wrap:wrap}
+.attention-list {overflow:auto;max-height:65vh}
+.attention-list .ticket {flex:none}
+.attention-list section+section {border-top:1px solid var(--line);padding-top:16px}
+.roster-needs {width:100%;text-align:left;justify-content:flex-start;gap:10px;padding:7px 12px}
+.all-needs {display:none}
+@container (max-width:580px) {
+  .attention-tickets>.ticket:nth-child(n+5) {display:none}
+  .all-needs {display:inline-flex}
+  .attention-controls {gap:4px}
+  .attention-controls .quiet {font-size:.88rem;padding-inline:4px}
+  .draft-ticket {gap:5px}
+}
 .ticket .fill>* {display:block}
 .ticket .fill>span {font-size:.93rem;color:var(--muted)}
 .schedule-suggest .symbol {width:28px;height:28px;border-radius:8px}
@@ -46,13 +63,19 @@
 .times {position:relative;z-index:4;display:grid;grid-template-columns:repeat(12,1fr)}
 .times span {width:max-content;transform:translateX(-50%)}
 .time-row {position:relative;border-left:1px solid var(--line)}
+.axis-names>button {border-radius:0}
 .time-row.calendar button {letter-spacing:.006em;font-size:.93rem;min-height:28px;background:var(--selected);padding:5px 10px}
 .time-data {position:relative;background:repeating-linear-gradient(90deg,var(--line) 0px,transparent 1.5px, transparent 8.333%)}
 .time-data:before {content:"";position:absolute;inset:0 0 0 var(--pos);background:repeating-linear-gradient(-45deg,#ffffff03 0 6px,transparent 6px 12px);pointer-events:none}
 .now {width:2px;position:absolute;top:0;bottom:0;background:var(--text);left:var(--pos);pointer-events:none}
-.now span {line-height:16px;letter-spacing:.015em;position:absolute;bottom:calc(100% + 5px);left:1px;transform:translateX(-50%);white-space:nowrap;background:var(--text);color:var(--base);border-radius:6px;padding:2px 6px;font-size:.8rem;font-weight:600}
-.timeline-item {position:absolute;padding:5px 8px;border-radius:7px;font-size:.86rem;background:var(--box);color:var(--text);max-width:20%;overflow:hidden;white-space:nowrap;z-index:1}
+.now span {z-index:5;line-height:16px;letter-spacing:.015em;position:absolute;bottom:calc(100% + 5px);left:1px;transform:translateX(-50%);white-space:nowrap;background:var(--text);color:var(--base);border-radius:6px;padding:2px 6px;font-size:.8rem;font-weight:600}
+.timeline-item {position:absolute;padding:5px 8px;border-radius:7px;font-size:.86rem;background:var(--box);color:var(--text);width:calc(13.6% - 4px);max-width:190px;justify-content:flex-start;height:30px;overflow:hidden;white-space:nowrap;z-index:1}
+.timeline-item:focus-visible {scroll-margin:12px 12px 12px 172px}
+.timeline-item .clip {min-width:0}
+.widget[data-widget="Today"] .scroller {scroll-padding-left:158px}
 .timeline-item:hover {z-index:2}
+.now.near-start span {transform:translateX(-10%)}
+.now.near-end span {transform:translateX(-96%)}
 .editing {position:relative;outline:1px dashed var(--border);cursor:grab}
 .editing .empty {padding:0 10px 8px;overflow:auto;justify-content:flex-start}
 .editing .widget-title {height:36px;padding:5px 14px}

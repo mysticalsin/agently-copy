@@ -1,6 +1,6 @@
 import {paneThread} from './panes.js'
 import {icon,face} from './icons.js'
-import {s,all,agents,lead,needsAction,current,action,get,mine,jobs,active,mainThread,draw,preference,navigate,afterDraw} from './state.js'
+import {s,all,agents,lead,needsAction,waiting,current,action,get,mine,jobs,active,mainThread,draw,preference,navigate,afterDraw} from './state.js'
 import {$,$$,on,fire,h,ib,button,menu,row,dialog,field,area,footer,checked,disabled,rev,guard,relative,selected,empty,confirmAction,select,checkbox} from './ui.js'
 import {frame} from './shell.js'
 import {messages,composer,targetAgent} from './conversation.js'
@@ -22,7 +22,7 @@ function byActivity(){
   return agents().sort((a,b)=>Number(b.lead)-Number(a.lead)||(latest.get(b.id)||0)-(latest.get(a.id)||0))
 }
 function roster(){
-  const t=lead()
+  const t=lead(),attention=waiting()
   let list=byActivity().filter(a=>!a.lead)
   if (s.filters.agents==='Mine') list=list.filter(mine)
   if (s.filters.agents==='Workspace') list=list.filter(a=>a.scope==='workspace')
@@ -31,6 +31,7 @@ function roster(){
     ${button(`${face(t,30)}<strong>Linus</strong><small>Chief of staff</small>`,'agent',t.id,'lead-card','draggable="true"')}
     <div class="list-head">${button('Rooms','go','rooms')}${ib('Plus','New room','room-form','','',14)}</div>
     ${all('room').map(listRow).join('')}
+    ${attention.length?button(icon('Inbox',15)+`<span class="fill">Needs you</span><small>${attention.length}</small>`,'attention-list','by-agent','quiet roster-needs'):''}
     <div class="list-head"><span class="fill">Agents</span>${ib('ListFilter','Filter agents','agent-filter','','',14)}${ib('Plus','Hire an agent','hire','','',14)}</div>
     ${list.map(listRow).join('')}
     <div class="list-head outside">Outside agents ${ib('Plus','Add an outside agent','outside-menu','','',14)}</div>
