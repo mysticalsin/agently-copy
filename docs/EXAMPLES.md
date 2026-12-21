@@ -191,3 +191,8 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-contact | [An approved company contact and its source](examples/U-contact.png) | Local only | [ContactForget](PARITY.md#contactforget) |
 | U-forget | [Confirmation before removing a company contact](examples/U-forget.png) | Local only | [ContactForget](PARITY.md#contactforget) |
 | U-unreadable | [Retry found no readable document text, so Keep it stays disabled](examples/U-unreadable.png) | Local only | [ReviewFile](PARITY.md#reviewfile) |
+| U-account | [Local account fields with an explicit percentage](examples/U-account.png) | Local only | [OldKinds](PARITY.md#oldkinds) |
+| U-note-flag | [An older note with a single matching company and a different value](examples/U-note-flag.png) | Local only | [OldNote](PARITY.md#oldnote) |
+| U-note-check | [Review original and proposed values with both record links](examples/U-note-check.png) | Local only | [OldNote](PARITY.md#oldnote) |
+| U-note-updated | [Corrected text comes from the saved note](examples/U-note-updated.png) | Local only | [OldChoice](PARITY.md#oldchoice) |
+| U-note-history | [The original text and Restore this version](examples/U-note-history.png) | Local only | [OldChoice](PARITY.md#oldchoice) |

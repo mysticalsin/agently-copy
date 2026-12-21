@@ -1,8 +1,10 @@
+import {noteTicket} from './note-checks.js'
 import {s,waiting,get,runs,afterDraw,draw,refresh,active} from './state.js'
 import {$,on,h,button,ib,row,empty,menu,dialog,clock,segment,toast,announce} from './ui.js'
 import {face,icon} from './icons.js'
 
 export function ticket(j,stamp) {
+  if(j.kind==='noteCheck')return noteTicket(j)
   if(j.kind==='workflowProposal')return button(face(get(j.lead),24)+`<span class="fill"><strong>${h(get(j.room)?.name)} · Workflows</strong>
     <span class="clip">${h(j.intent)} · ${h(j.spec.name)}</span></span>`+icon('ChevronRight',14),'flow-plan',j.id,'ticket')
   if(j.wait==='draft'){
@@ -37,7 +39,7 @@ function rankedDecisions(){
   return waiting().sort((a,b)=>urgent(b)-urgent(a)||b.updated-a.updated)
 }
 
-const deferred=j=>s.filters.later?.[j.id]===j.version
+const deferred=j=>j.wait==='draft'&&Number.isInteger(j.version)&&s.filters.later?.[j.id]===j.version
 export function attention(title){
   const pending=rankedDecisions(),list=pending.filter(j=>!deferred(j))
   const hidden=pending.length-list.length

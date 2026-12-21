@@ -65,8 +65,19 @@ function account(){
   dialog('Add account',`${field('title','Company','','required maxlength="180" autofocus')}
     ${field('description','Plan','','required maxlength="1200"')}
     ${field('text','A year','','required maxlength="150"')}
-    ${audienceOptions()}${footer('Add account')}`,{init:explain,submit:async({title,text,access,description})=>{
-      const k=await action('brain.add',{title,description,text,slot:'Accounts',area:'Customers',...scope(access)})
+    <details class="stack account-facts">
+      <summary>Account facts · Optional</summary>
+      <p class="dialog-hint">The Brain can compare approved workspace facts with older notes that name this company.</p>
+      <div class="field-row">${field('discount','Discount (%)','','type="number" min="0" max="100" step=".001"')}
+      ${field('renewal','Renewal date','','type="date"')}</div>
+      <div class="field-row">${field('budget','Budget','','maxlength="32" placeholder="$1,500"')}
+      ${field('deal','Deal value','','maxlength="32" placeholder="$1,200"')}</div>
+      ${field('stage','Deal stage','','maxlength="80"')}
+    </details>
+    ${audienceOptions()}${footer('Add account')}`,{init:explain,submit:async({title,text,access,description,discount,renewal,budget,deal,stage})=>{
+      const facts=[['Renewal date',renewal],['Discount',discount?discount+'%':''],['Budget',budget],['Deal value',deal],['Deal stage',stage]]
+      const record=[text,...facts.filter(([,v])=>v.trim()).map(([key,value])=>key+': '+value.trim())].join('\n')
+      const k=await action('brain.add',{title,description,text:record,slot:'Accounts',area:'Customers',...scope(access)})
       navigate(k.state==='pending'?'brain/review':'brain/customers')
     }})
 }

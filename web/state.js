@@ -19,10 +19,11 @@ export const runs=()=>all('job').filter(j=>!j.parentJob)
 // A shared run can be visible to many people. Only the current decision maker
 // sees it in their attention count. The conversation still explains who can act.
 export function needsAction(item){
+  if(item.kind==='noteCheck')return mine(item)
   if(item.kind==='workflowProposal')return item.state==='pending' && mine(get(item.room))
   return item.status==='waiting' && (item.wait==='room'?item.roomApprover===s.ws.actor:mine(item))
 }
-export const waiting=()=>[...runs().filter(needsAction),...all('workflowProposal').filter(needsAction)]
+export const waiting=()=>[...runs().filter(needsAction),...all('workflowProposal').filter(needsAction),...all('noteCheck').filter(needsAction)]
 export const jobs=id=>runs().filter(j=>j.thread===id)
 export const active=j=>['queued','running','waiting'].includes(j?.status)
 export const taskTarget=j=>get(j?.thread)?.target || j?.agent

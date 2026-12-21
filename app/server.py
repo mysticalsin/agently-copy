@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import Field, ValidationError
 
-from . import (agent_imports, agents, brain, exports, library, local_tools, mail, model_status, org, outside, rooms,
+from . import (agent_imports, agents, brain, exports, library, local_tools, mail, model_status, note_checks, org, outside, rooms,
                schedule_log, schedules, settings, shared_brain, tool_protocol, updates, web, workspaces)
 from .actions import Edit, Input, execute
 from .catalog import CATALOG
@@ -80,6 +80,7 @@ def snapshot(ctx):
     invitations = ctx.many("SELECT address,role,created,inviter FROM invitations WHERE workspace=?",
                            ctx.wid) if ctx.admin else []
     user = ctx.one("SELECT revision FROM accounts WHERE address=?", ctx.actor)
+    entries.extend(note_checks.notices(ctx, entries))
     return dict(id=ctx.wid, name=ctx.name, revision=ctx.revision, userRevision=user["revision"],
                 role=ctx.role, admin=ctx.admin,
                 actor=ctx.actor, entries=entries, members=members, invitations=invitations,

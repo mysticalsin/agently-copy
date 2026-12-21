@@ -710,6 +710,33 @@ class Studio:
         p.locator('[data-widget="Schedules"] .ticket').click()
         self.shot("U-schedule-card", "Same question answered and write pending on the schedule")
 
+    def corrections(self):
+        self.act("brain.add", title="Book fair", text="Cedar Books gets 15% off.")
+        self.navigate("brain/customers",".accounts")
+        self.click("Add account information")
+        p = self.p
+        for key, value in (("title", "Cedar Books"), ("description", "Annual"), ("text", "$600")):
+            p.locator("#dialog [name="+key+"]").fill(value)
+        p.locator(".account-facts summary").click()
+        p.locator("#dialog [name=discount]").fill("10")
+        self.shot("U-account", "Local account fields with an explicit percentage")
+        self.click("Add account", "#dialog")
+        expect(p.locator(".accounts")).to_contain_text("Cedar Books")
+        self.worker.tick()
+        self.navigate("canvas", ".attention-tickets")
+        self.shot("U-note-flag", "An older note with a single matching company and a different value")
+        p.locator(".attention-tickets .ticket").click()
+        self.shot("U-note-check", "Review original and proposed values with both record links")
+        self.click("Update the note", "#dialog")
+        expect(p.locator(".attention-tickets .ticket")).to_have_count(0)
+        p.keyboard.press("Control+k")
+        p.get_by_role("searchbox").fill("Book fair")
+        p.locator("#dialog [data-cmd=knowledge]").click()
+        self.shot("U-note-updated", "Corrected text comes from the saved note")
+        self.click("Earlier versions")
+        p.locator("#dialog .revision summary").first.click()
+        self.shot("U-note-history", "The original text and Restore this version")
+
     def review(self):
         p = self.p
         self.act("brain.add", area="People", slot="Partners", title="Avery",
@@ -866,7 +893,7 @@ class Studio:
 
 
 SCENES = ("reference", "catalogs", "creation", "panels", "loading", "agent_settings", "settings",
-          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "attention", "schedules", "review")
+          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "attention", "schedules", "review", "corrections")
 
 
 def index(captures):

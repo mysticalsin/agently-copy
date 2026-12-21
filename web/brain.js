@@ -67,7 +67,7 @@ function overview(){
 }
 function accounts(items){
   const records=items.filter(k=>k.slot==='Accounts')
-  const rows=records.map(k=>button(`<b class="clip">${h(k.title)}</b><span class="clip">${h(k.description)}</span><span class="clip">${h(k.text)}</span>`,'knowledge',k.id,'account-row')).join('')
+  const rows=records.map(k=>button(`<b class="clip">${h(k.title)}</b><span class="clip">${h(k.description)}</span><span class="clip">${h(k.text.split('\n')[0])}</span>`,'knowledge',k.id,'account-row')).join('')
   return `<section class="brain-slot accounts ${records.length?'':'vacant'}"><div class="line"><h3>Accounts</h3>
     ${ib('Plus','Add account information','brain-new','Customers|Accounts')}</div>
     <div class="account-row"><small>Company</small><small>Plan</small><small>A year</small></div>

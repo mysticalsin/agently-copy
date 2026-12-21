@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 import httpx
 from fastapi import HTTPException
 
-from . import exports, imports, jobs, local_tools, runner, schedules, tool_protocol, updates, workflows
+from . import exports, imports, jobs, local_tools, note_checks, runner, schedules, tool_protocol, updates, workflows
 from .store import Context, now, uid, valid
 
 LOG = logging.getLogger("agently.worker")
@@ -76,6 +76,7 @@ class Worker:
         if stamp >= self._due:
             with self.store.connect(True) as db:
                 schedules.due(db, self.config, stamp)
+                note_checks.tick(db, stamp)
             self._due = stamp + 1000
         if stamp >= self._import_due:
             with self.store.connect(True) as db:
