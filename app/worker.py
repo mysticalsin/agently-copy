@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 import httpx
 from fastapi import HTTPException
 
-from . import discovery, exports, folder_output, imports, jobs, local_tools, note_checks, runner, schedules, site_reader, tool_protocol, updates, workflows
+from . import browsing, discovery, exports, folder_output, imports, jobs, local_tools, note_checks, runner, schedules, site_reader, tool_protocol, updates, workflows
 from .store import Context, now, uid, valid
 
 LOG = logging.getLogger("agently.worker")
@@ -129,6 +129,14 @@ class Worker:
                         folder_output.uncertain(ctx, job)
                 elif job.get("claim"):
                     self.complete_request(ctx, job)
+                elif job["phase"] == "browser":
+                    payload = browsing.prepare(ctx, job)
+                    if payload:
+                        token = uid()
+                        job["claim"] = token
+                        ctx.save(job)
+                        request = (job["id"], token, browsing.read,
+                                   (self.store, self.config, self.stop, row, token, payload))
                 elif job.get("toolCall"):
                     payload = local_tools.checked_request(ctx, job)
                     token = uid()
@@ -197,19 +205,23 @@ class Worker:
                and not (parent and parent in (j["id"], j["parent"])) for j in running):
             return
         job.update(status="running", started=job["started"] or now())
-        jobs.step(job, "Preparing local read" if job.get("toolCall") else
+        jobs.step(job, "Resuming public reading" if job["phase"] == "browser" else
+                  "Preparing local read" if job.get("toolCall") else
                   "Thinking" if job["phase"] == "plan" else "Checking before saving")
         ctx.save(job)
 
     def complete_request(self, ctx, job):
         pending = self._pending.get(job["id"])
         valid(pending and pending[0] == job["claim"],
+              "The browser read was interrupted by restart. Review and retry." if job.get("browser") else
               "The local read was interrupted. Review and retry." if job.get("toolCall") else
               "The model connection was interrupted by restart. Review and retry.")
         future = pending[1]
         if not future.done():
             return
         self._pending.pop(job["id"])
+        if job.get("browser"):
+            return browsing.received(ctx, job, future.result())
         if job.get("toolCall"):
             local_tools.checked_request(ctx, job)
             text = future.result()

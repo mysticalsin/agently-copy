@@ -1,6 +1,7 @@
 // Render the same versioned decision in a turn, the dock, or a schedule.
 // Never substitute a newer job version when processing an older visible card.
 import {s,action,get,afterDraw,needsAction} from './state.js'
+import {browserQuestion} from './browser-run.js'
 import {review,editReplacement,confirmRemoval} from './change-review.js'
 import {icon} from './icons.js'
 import {$,$$,on,fire,h,ib,button,menu,row,dialog,dismiss,field,area,footer,date,clock,rev,toast,announce} from './ui.js'
@@ -21,6 +22,7 @@ function current(key){
   toast('This request changed. Review the latest card.',true)
 }
 export function requestCard(j,full=false,queue=false) {
+  if(j.wait==='browser')return browserQuestion(j)
   const room=j.wait==='room', c=j.proposal, can=needsAction(j)
   const key=identity(j), mail=c?.tool==='email'
   const label=mail?'Email draft':room?'Room approval required':c?'Approval required':'Question'

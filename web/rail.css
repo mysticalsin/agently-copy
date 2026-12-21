@@ -47,8 +47,8 @@
 .browser-foot small {color:var(--muted)}
 .browser-foot button {font-size:.86rem}
 .browser .form-error {margin:12px}
-.web-reader {white-space:pre-wrap;overflow:auto;padding:18px;flex:1;overflow-wrap:anywhere}
-.web-reader p {margin-top:12px}
+.web-reader {overflow:auto;padding:18px;flex:1;overflow-wrap:anywhere}
+.web-reader p {margin-top:12px;white-space:pre-wrap;line-height:1.5}
 .panel-files {margin:14px 0}
 .panel-files button.active {background:var(--selected)}
 .panel-body:has(.side-branch) {padding-bottom:13px}
@@ -137,3 +137,16 @@
 @media(max-width:690px) {
   .work-area:has(.browser-panel) .chat-list {display:none}
 }
+
+.browser-control {margin:12px 16px;border:1px solid var(--edge);background:var(--raised);padding:10px 12px;border-radius:12px;display:grid;gap:7px;line-height:1.45;font-size:.93rem;overflow:auto;max-height:48%}
+.browser-control .line,.public-pages .flex {gap:8px}
+.browser-control .source-url,.public-pages .source-url,.browser-working .source-url,.browser-working>small {display:block;overflow-wrap:anywhere;color:var(--muted)}
+.browser-control .source-url {max-height:70px;overflow:auto}
+.browser-control p {margin:0;font-size:.93rem}
+.browser .browser-working {padding-top:0}
+.browser-working section {margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.browser-working .source-url,.public-pages .source-url {margin-top:4px}
+.browser .address input {min-width:0}
+.browser .address label {min-width:0}
+.browser-request .source-url {overflow-wrap:anywhere;color:var(--muted)}
+.reading-progress .btn {max-width:100%}

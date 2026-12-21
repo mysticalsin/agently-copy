@@ -10,6 +10,7 @@ import fcntl
 import json
 import re
 import tempfile
+import time
 from contextlib import ExitStack
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -55,7 +56,7 @@ class Studio:
         config = configuration(models, sites=[website.origin] if website else [], tool_urls=[directory.url] if directory else [])
         if folder == "save":
             config.update(folders={"Board": self.folder}, save_folders=["Board"], folder_user=self.server.actor)
-        self.worker = Worker(Database(db), dict(config, tool_user=self.server.actor))
+        self.worker = Worker(Database(db), dict(config, tool_user=self.server.actor, site_user=self.server.actor))
         stack.callback(self.worker.close)
         if not new:
             self.wid = self.server.post("workspaces", name="My Workspace")["id"]
@@ -978,6 +979,68 @@ class Studio:
         p.locator('[data-widget="Schedules"] .ticket').click()
         self.shot("U-schedule-card", "Same question answered and write pending on the schedule")
 
+    def agent_browser(self):
+        p = self.p
+        origin = self.website.origin
+        self.website.routes["/members"] = (403, "text/plain", "No access")
+        agent = next(a for a in self.items("agent") if a["name"] == "Research partner")
+        self.act("agent.change", id=agent["id"], version=agent["version"],
+                 changes={"tools": [*agent["tools"], "Browser"], "permission": "Read only"})
+        self.chat()
+
+        def step(key, predicate):
+            deadline = time.monotonic() + 9
+            while time.monotonic() < deadline:
+                self.worker.tick()
+                job = next(j for j in self.items("job") if j["id"] == key)
+                if predicate(job):
+                    return
+                p.wait_for_timeout(60)
+            raise AssertionError("Browser did not reach the requested state")
+
+        self.click("Add to message")
+        p.get_by_role("menuitem", name="Read public pages…").click()
+        p.locator("dialog [name=addresses]").fill(origin+"/\n"+origin+"/page")
+        p.locator("dialog [name=phrase]").fill("trail")
+        self.shot("U-browse-form", "Choose public pages and search within the text locally")
+        p.locator("dialog [type=submit]").click()
+        composer = p.locator(".conversation .composer textarea")
+        expect(composer).to_have_value("/browse "+origin+"/ "+origin+"/page | trail")
+        with p.expect_response(lambda r: r.url.endswith("/action/job.send")) as result:
+            composer.press("Enter")
+        key = result.value.json()["id"]
+        self.advance(key, 2)
+        self.click("Open Browser")
+        step(key, lambda j: len(j["browser"]["pages"]) == 1)
+        expect(p.locator(".browser-working")).to_contain_text("Field guide")
+        self.shot("U-browse-live", "Public reading in progress with one page read")
+        self.click("Take over", ".browser-control")
+        expect(p.locator(".address input")).to_be_focused()
+        self.shot("U-browse-take", "The same handoff in chat and the Browser panel")
+        p.locator(".address input").fill(origin+"/fern")
+        p.locator(".address input").press("Enter")
+        expect(p.locator(".web-reader")).to_contain_text("grove")
+        self.shot("U-browse-control", "Read a different page while the agent waits")
+        self.click("Continue here")
+        self.shot("U-browse-replace", "Confirm the page replacement before returning control")
+        p.locator("dialog [type=submit]").click()
+        expect(p.locator(".browser-control")).to_contain_text("using the browser")
+        step(key, lambda j: j["status"] == "completed")
+        expect(p.locator(".response")).to_contain_text("Read 2 of 2")
+        self.click("Receipt", ".conversation")
+        self.shot("U-browse-receipt", "Receipt with addresses, timing and the change of page")
+        self.esc()
+        self.click("Close panel")
+        blocked = self.run("/browse "+origin+"/members "+origin+"/lake")
+        step(blocked["id"], lambda j: j["status"] == "waiting")
+        expect(p.locator(".browser-request")).to_contain_text("HTTP 403")
+        self.shot("U-browse-refusal", "A real HTTP refusal while the panel is closed")
+        self.click("Go on without")
+        expect(p.locator(".browser-request")).to_have_count(0)
+        step(blocked["id"], lambda j: j["status"] == "completed")
+        expect(p.locator(".response").last).to_contain_text("Left out")
+        self.shot("U-browse-partial", "Completed with an explicit omission and the remaining public page")
+
     def web_sources(self):
         p = self.p
         self.chat()
@@ -1285,7 +1348,7 @@ class Studio:
 
 
 SCENES = ("reference", "catalogs", "creation", "panels", "loading", "agent_settings", "settings",
-          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "attention", "schedules", "review", "corrections", "note_chat", "page_chat", "web_sources", "onboarding", "find_agents", "documents", "text_reader", "folders", "folder_output")
+          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "attention", "schedules", "review", "corrections", "note_chat", "page_chat", "web_sources", "agent_browser", "onboarding", "find_agents", "documents", "text_reader", "folders", "folder_output")
 
 
 def index(captures):
@@ -1352,7 +1415,7 @@ def main():
             # model server. No jobs or availability checks run in this scene.
             names = ("sample-brief", "cedar-a", "cedar-b", "cedar-c", "cedar-d",
                      *(f"sample-local-{i}" for i in range(1, 9)))
-            website = site(stack) if method == "web_sources" else None
+            website = site(stack) if method in ("web_sources", "agent_browser") else None
             if website:
                 guide(website)
             studio = Studio(stack, args.native, not args.private_only, website=website,

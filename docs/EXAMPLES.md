@@ -264,3 +264,11 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-browser-data | [One isolated text history, only the host is listed](examples/U-browser-data.png) | Local only | [BrowserData](PARITY.md#browserdata) |
 | U-browser-clear | [Clear only one browser and retain saved sources](examples/U-browser-clear.png) | Local only | [BrowserData](PARITY.md#browserdata) |
 | U-storage | [Measured visible records by kind, disk space and inactive cleanup controls](examples/U-storage.png) | Local only | [Storage](PARITY.md#storage) |
+| U-browse-form | [Choose public pages and search within the text locally](examples/U-browse-form.png) | Local only | [BrowserRun](PARITY.md#browserrun) |
+| U-browse-live | [Public reading in progress with one page read](examples/U-browse-live.png) | Local only | [BrowserRun](PARITY.md#browserrun) |
+| U-browse-take | [The same handoff in chat and the Browser panel](examples/U-browse-take.png) | Local only | [BrowserTake](PARITY.md#browsertake) |
+| U-browse-control | [Read a different page while the agent waits](examples/U-browse-control.png) | Local only | [BrowserTake](PARITY.md#browsertake) |
+| U-browse-replace | [Confirm the page replacement before returning control](examples/U-browse-replace.png) | Local only | [BrowserTake](PARITY.md#browsertake) |
+| U-browse-receipt | [Receipt with addresses, timing and the change of page](examples/U-browse-receipt.png) | Local only | [BrowserRun](PARITY.md#browserrun) |
+| U-browse-refusal | [A real HTTP refusal while the panel is closed](examples/U-browse-refusal.png) | Local only | [BrowserBlock](PARITY.md#browserblock) |
+| U-browse-partial | [Completed with an explicit omission and the remaining public page](examples/U-browse-partial.png) | Local only | [BrowserBlock](PARITY.md#browserblock) |

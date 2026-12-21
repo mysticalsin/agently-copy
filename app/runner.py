@@ -8,7 +8,7 @@ import re
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from . import brain, folder_output, history, note_requests, page_chats, page_edits, plans, schedule_review, skills, workflows
+from . import brain, browsing, folder_output, history, note_requests, page_chats, page_edits, plans, schedule_review, skills, workflows
 from .catalog import TEAMS
 from .extract import filename
 from .jobs import finish, step, validate_job
@@ -139,6 +139,8 @@ def prepare(ctx, job):
                 tool, arg = edit
     if "pageTarget" in job or tool in page_edits.TOOLS:
         return page_chats.plan(ctx, job, thread, agent, tool, arg)
+    if tool == "browse":
+        return browsing.begin(ctx, job, arg)
     docs = []
     if files:
         docs = [f"{f['name']}\n{f['text']}" for f in files if f["text"]]
@@ -205,6 +207,7 @@ def prepare(ctx, job):
                       "Local tools\n/search topic\n/today\n/summary\n/actions\n/brief topic\n"
                       "/page title | body\n/replace exact text | new text (after a page)\n/draft title | body\n/file name.txt | contents\n"
                       "/save Folder | name.txt | contents (requires an enabled destination)\n"
+                      "/browse public-page-url another-url | phrase (requires Browser and an enabled site)\n"
                       "/check-file new.txt | contents\n/room name (Linus)\n/work card (room)\n"
                       "/remember text\n/correct note title | full replacement (Linus)\n"
                       "/forget note title (Linus)\nUse + to attach files or delegate to an agent.")

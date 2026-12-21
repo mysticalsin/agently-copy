@@ -118,6 +118,10 @@ def checked_origin(config, address):
         valid(False, "Check the website address.")
 
 
+class SiteDenied(HTTPException):
+    """A public page returned 401/403. Do not try to authenticate or follow it."""
+
+
 def fetch(config, address):
     checked_origin(config, address)
     try:
@@ -125,6 +129,8 @@ def fetch(config, address):
         with httpx.Client(trust_env=False, timeout=8, follow_redirects=False) as client:
             with client.stream("GET", address, headers={"Accept": "text/html,text/plain",
                                                        "User-Agent": "AgentlyLocal/1.0"}) as page:
+                if page.status_code in (401, 403):
+                    raise SiteDenied(422, f"The website returned HTTP {page.status_code}.")
                 valid(page.status_code == 200, f"The website returned HTTP {page.status_code}.")
                 mime = page.headers.get("Content-Type", "").split(";")[0]
                 valid(mime in ("text/html", "text/plain"), "Choose HTML or plain text.")

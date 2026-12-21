@@ -121,7 +121,7 @@ def binary_response(request, item, name, mime, raw, inline):
 def app_for(path, actor="local@example.invalid", *, config=None, background=True):
     store = Database(path)
     actor = workspaces.address(actor)
-    config = {**configuration(), **(config or {}), "tool_user": actor, "folder_user": actor}
+    config = {**configuration(), **(config or {}), "tool_user": actor, "folder_user": actor, "site_user": actor}
     with store.connect(True) as db:
         workspaces.introduce(db, actor)
     worker = Worker(store, config)

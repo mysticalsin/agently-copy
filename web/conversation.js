@@ -1,3 +1,4 @@
+import {browseChoice,browseProgress,browserReceipt} from './browser-run.js'
 import {saveChoice} from './save-file.js'
 import {isScheduledAsk} from './schedule-language.js'
 import {showThread} from './panes.js'
@@ -160,6 +161,7 @@ export function runCard(j,compact=false) {
     ${running?`<div class="thinking flex" role="status">${face(get(j.agent),18)}<span>${j.status==='queued'?'Queued…':'Thinking…'}</span>
       ${mine(j)?ib('Square','Stop','stop',j.id,'',13):''}</div>`:''}
     ${workCards(j)}
+    ${browseProgress(j)}
     ${j.status==='waiting'?requestCard(j):''}
     ${response}
     ${plan?'':planLink(j,compact)}
@@ -313,7 +315,7 @@ on('receipt',id=>{
     ${j.proposal?`<details><summary>${h(j.proposal.name)} · ${h(j.decision||'pending')}</summary>${j.proposal.to?`<p>To · ${h(j.proposal.to.join(', '))}</p>${j.proposal.cc.length?`<p>Cc · ${h(j.proposal.cc.join(', '))}</p>`:''}`:''}<pre>${h(j.proposal.text)}</pre></details>`:''}
     ${j.fileResult?`<small>Created · ${h(j.folderTarget.name)} / ${h(j.fileResult.name)} · ${j.fileResult.bytes} bytes · ${clock(j.fileResult.at)}</small>`:''}
     ${j.usage?`<small>Prompt tokens ${h(j.usage.prompt_eval_count)} · Reply tokens ${h(j.usage.eval_count)}</small>`:''}
-    ${workCards(j)}<div>${responseText(j)}</div>${outputLink(j)}${links(j)}
+    ${browserReceipt(j)}${workCards(j)}<div>${responseText(j)}</div>${outputLink(j)}${links(j)}
     ${j.handoff && get(j.handoff)?button('Handed-off result','receipt',j.handoff,'btn'):''}
     ${j.historyIds?.length?`<details><summary>Earlier messages · ${j.historyIds.length}</summary>${j.historyIds.filter(get).map(key=>row('MessageCircle',get(key).prompt.slice(0,90),'receipt',key)).join('')}</details>`:''}
     ${j.replacedBy && get(j.replacedBy)?button('Replacement request','job',j.replacedBy,'btn'):''}
@@ -341,7 +343,7 @@ const recipient=id=>get(draft(id).delegate)||actorFor(get(id))
 on('compose-plus',(id,el)=>{
   const a=recipient(id)
   menu(el,`${row('Paperclip','Attach files','attach',id)}${row('Folder','From Artifacts','from-library',id)}
-  ${row('UsersRound','Delegate','delegate',id)}${saveChoice(id,a)}
+  ${row('UsersRound','Delegate','delegate',id)}${saveChoice(id,a)}${browseChoice(id)}
   ${!get(id).room && !draft(id).delegate && mine(a) && a.tools.includes('Drafts') && a.permission!=='Read only'?row('Mail','Prepare email draft','mail-new',id):''}
   ${a.skills.some(activeSkill)?row('WandSparkles','Use a skill','use-skill',id):''}
   ${threadHasWorkflow(id)?row('ListChecks','Run workflow','prefill',id+'|work'):''}

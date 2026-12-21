@@ -1,4 +1,5 @@
 import {s,current,get,draw,path,afterDraw} from './state.js'
+import {usingBrowser,controlStrip,readProgress,replaceAddress} from './browser-run.js'
 import {api} from './api.js'
 import {icon} from './icons.js'
 import {$,on,fire,h,ib,button,dialog,dismiss,confirmAction,disabled,fields,guard,toast} from './ui.js'
@@ -29,17 +30,20 @@ function article(page,id,index){
 
 export function browser(a){
   const b=session(a.id),page=b.entries[b.index]
+  const task=usingBrowser(a.id),locked=task&&task.status!=='waiting'
+  const url=locked?task.browser.urls[task.browser.pages.length]:b.url
   return `<div class="browser">
     <form class="address" data-agent="${a.id}">
-      ${ib('ChevronLeft','Back','browser-back',a.id,'',16,disabled(b.index<=0))}
-      ${ib('ChevronRight','Forward','browser-forward',a.id,'',16,disabled(b.index+1>=b.entries.length))}
-      ${ib('RotateCw','Refresh','browser-refresh',a.id,'',16,disabled(b.busy))}
-      <label>${icon('Lock',14)}<input name="url" aria-label="Website address" data-focus="url-${a.id}" placeholder="Enter a website address" autocomplete="off" maxlength="2048" value="${h(b.url)}"></label>
+      ${ib('ChevronLeft','Back','browser-back',a.id,'',16,disabled(locked||b.index<=0))}
+      ${ib('ChevronRight','Forward','browser-forward',a.id,'',16,disabled(locked||b.index+1>=b.entries.length))}
+      ${ib('RotateCw','Refresh','browser-refresh',a.id,'',16,disabled(locked||b.busy))}
+      <label>${icon('Lock',14)}<input name="url" aria-label="Website address" data-focus="url-${a.id}" placeholder="Enter a website address" autocomplete="off" maxlength="2048" value="${h(url)}" ${disabled(locked)}></label>
     </form>
-    ${b.busy?'<div class="load" role="status">Loading webpage…</div>':b.error?
+    ${task?controlStrip(task,b.busy||b.error?null:page):''}
+    ${locked?readProgress(task):b.busy?'<div class="load" role="status">Loading webpage…</div>':b.error?
       `<div class="browser-empty" role="alert">${icon('WifiOff',28)}<strong>Couldn’t load this page</strong>
         <p class="form-error">${h(b.error)}</p>${button('Retry','browser-refresh',a.id,'btn')}${page?button('Return to page','reader-return',a.id,'quiet'):''}</div>`:
-      page?article(page,a.id,b.index):
+      page?article(page,a.id,b.index):task?.browser.pages.length?readProgress(task):
       `<div class="browser-empty">${icon('Globe',28,2)}<strong>${h(a.name)}’s browser</strong>
         <p>Read public pages enabled on this computer. Each room and agent has a separate history in this window.</p>
         <p class="muted">Website sign-ins require an isolated native browser.</p></div>`}
@@ -50,6 +54,8 @@ export function browser(a){
 async function read(id,url,replace=false) {
   const target=get(id)
   if(!target || target.archived)return
+  const live=usingBrowser(id)
+  if(live&&live.status!=='waiting')return toast('Take over before opening another page.')
   const b=session(id)
   if(!url?.trim())return $('.address input')?.focus()
   const seq=++b.revision
@@ -90,6 +96,11 @@ document.addEventListener('input',e=>{
 document.addEventListener('submit',guard(e=>{
   if(e.target.matches('.address'))return read(e.target.dataset.agent,fields(e.target).url)
 }))
+on('reader-change',key=>{
+  const job=get(key.split('|')[0])
+  const b=job?.browser && session(job.browser.target)
+  if(b&&!b.busy&&!b.error)return replaceAddress(key,b.entries[b.index])
+})
 on('browser-back',id=>move(id,-1))
 on('browser-forward',id=>move(id,1))
 on('reader-return',id=>move(id,0))
@@ -102,7 +113,7 @@ on('reader-link',key=>{
   return read(id,b.entries[b.index]?.links[n])
 })
 on('browser-clear',id=>confirmAction('Clear browser data?',
-  'Remove this window’s page history for '+(get(id)?.name||'this browser')+'? Saved Brain sources stay in the workspace.',
+  'Remove this window’s page history for '+(get(id)?.name||'this browser')+'? Saved Brain sources and chat receipts stay in the workspace.',
   'Clear',()=>{delete s.filters[sessionKey(id)];draw()}))
 afterDraw(()=>{
   for(const key of Object.keys(s.filters)){
@@ -151,8 +162,8 @@ on('open-web',(url,el)=>{
   return fire('read-link',{agent:owner,url:src})
 })
 on('read-link',async ({agent,url})=>{
-  const src=site(url),wid=s.ws.id
-  if(!src || !get(agent) || get(agent).archived)return toast('This agent is unavailable.')
+  const src=url&&site(url),wid=s.ws.id
+  if((url&&!src) || !get(agent) || get(agent).archived)return toast('This agent is unavailable.')
   dismiss()
   const here=current()
   s.float=''
@@ -163,5 +174,7 @@ on('read-link',async ({agent,url})=>{
   }
   if(wid!==s.ws?.id || current()?.id!==agent)return
   if(s.rail!=='Browser')await fire('panel','Browser')
-  await read(agent,src)
+  else draw()
+  if(src)await read(agent,src)
+  else ($('.browser-control button')||$('.address input'))?.focus()
 })

@@ -23,7 +23,7 @@ class Agent(Input):
     effort: EFFORTS = "Auto"
     permission: PERMISSIONS = "Ask me first"
     location: Literal["Local"] = "Local"
-    tools: list[Literal["Brain", "Attachments", "Artifacts", "Drafts", "Memory", "Delegation"]] = [
+    tools: list[Literal["Brain", "Attachments", "Artifacts", "Drafts", "Memory", "Delegation", "Browser"]] = [
         "Brain", "Attachments", "Artifacts", "Drafts", "Memory", "Delegation"
     ]
     skills: list[str] = Field(default_factory=list, max_length=25)

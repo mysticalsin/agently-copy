@@ -47,6 +47,8 @@ def stop(ctx, p):
     text = "Stopped by you."
     if job.get("toolCall") and job.get("claim"):
         text += " A request already sent to the local server may still finish."
+    if job.get("browser") and job.get("claim"):
+        text += " A public read already sent may finish. Its result will be discarded."
     return interrupt(ctx, job, text)
 
 
@@ -225,6 +227,7 @@ def respond(ctx, p):
     require(job["owner"] == ctx.actor)
     valid(job["status"] == "waiting", "This request is no longer waiting.")
     schedule_review.check_deadline(job)
+    valid(job["wait"] != "browser", "Use the browser controls or Stop.")
     if p.choice == "deny":
         job.update(decision="denied", feedback=p.text)
         if job["wait"] == "draft":
