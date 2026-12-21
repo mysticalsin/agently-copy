@@ -58,7 +58,7 @@ function activate(){
   const scroll=$('.setting-scroll')
   const all=$$('button',bar)
   let current=all.filter(el=>labels[el.dataset.key].getBoundingClientRect().top<=offset).at(-1)
-  if(scroll.scrollTop>1&&scroll.scrollTop+scroll.clientHeight>=scroll.scrollHeight-1) current=all.at(-1)
+  if(scroll.scrollTop+scroll.clientHeight>=scroll.scrollHeight-1)current=all.at(-1)
   if(!current && all[0]?.dataset.key==='0')current=all[0]
   for(const b of all){
     b.classList.toggle('active',b===current)

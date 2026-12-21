@@ -3,9 +3,9 @@ import {s,preference,action} from './state.js'
 import {on,guard,h,button,segment,choices,toast} from './ui.js'
 import {icon} from './icons.js'
 
-export const block=(heading,body,detail='',extra='',cls='')=>
+export const block=(heading,body,detail='',extra='',cls='',intro='')=>
   `<section class="setting-block ${cls}">${heading?`<div class="block-title"><h3>${h(heading)}</h3>${detail?`<small>${h(detail)}</small>`:''}<div class="fill"></div>${extra}</div>`:''}
-    <div class="setting-box">${body}</div></section>`
+    ${intro?`<p class="section-intro">${h(intro)}</p>`:''}<div class="setting-box">${body}</div></section>`
 export const setting=(label,desc,control='',cls='',glyph='')=>
   `<div class="setting-row ${cls}">${glyph?`<span class="symbol">${icon(glyph)}</span>`:''}<div class="fill"><h4>${h(label)}</h4>${desc?`<p>${h(desc)}</p>`:''}</div>${control}</div>`
 export const muted=(value)=>`<span class="setting-value">${h(value)}</span>`

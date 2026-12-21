@@ -26,7 +26,7 @@ const description={
   plans:'What your agents think with. Available plans, keys and local models.',
   run:'Defaults for new agents, how many work at once, and how chats behave.',
   connected:'Other companies’ agents and your own AI apps. They only read and post where you add them.',
-  dock:'Your agents along the edge of the screen, one click away.',
+  dock:'Your agents along the edge of the screen, one click away, with a floating chat.',
   workspace:'Manage this workspace, teams and people.',
   billing:'Plans, usage, credits and invoices.',
   connections:'The apps your agents work in, and the AI tools that read your Brain.'
@@ -87,32 +87,38 @@ on('profile-form',()=>{
 function dockSettings(){
   const p=s.ws.personal
   const list=pins()
-  return block('Position',
+  const sizes=Array.from({length:21},(_,i)=>60+5*i)
+  if(!sizes.includes(p.dockSize))sizes.push(p.dockSize)
+  const position=p.dock&&canDetach?
+    button((s.detached?'In the app window':'Above other apps')+icon('SquareArrowOutUpRight',14),s.detached?'attach-dock':'detach','','btn'):
+    muted(p.dock?'Picture-in-Picture unavailable':'Dock off')
+  return block('',
     setting('Show the agent dock','',toggle('dock','Show the agent dock'))+
-    setting('Position',s.detached?'In a Picture-in-Picture window.':'Inside the app window.',
-      p.dock&&canDetach?(s.detached?open('In the app window','attach-dock'):open('Above other apps','detach')):muted(p.dock?'Picture-in-Picture unavailable':'Dock off'))+
-    setting('Display','',muted(s.detached?'Move the floating window to a display.':'With the Agently window'))+
+    setting('Position','',position)+
+    setting('Display','The dock stays in the app window. A floating chat can move to another display.',muted(s.detached?'Floating chat open':'With the Agently window'))+
     setting('Screen edge','',choicesPref('edge','Screen edge',['Left','Right']))+
-    setting('Dock size','60 to 160%',range('dockSize','Dock size',60,160,5))+
-    setting('Position on edge','You can also drag the dock.',range('dockY','Position on edge',0,100))+
+    setting('Dock size','60 to 160%',selectPref('dockSize','Dock size',sizes.sort((a,b)=>a-b).map(v=>[v,v+'%'])))+
     setting('Hide when not in use','Move the pointer to the edge to show it.',toggle('hideDock','Hide when not in use'))+
-    setting('Show a strip at the edge','',toggle('strip','Show a strip at the edge'))+
+    setting('Show a strip at the edge','It appears while the dock is hidden.',p.hideDock?toggle('strip','Show a strip at the edge'):
+      '<button type="button" role="switch" aria-label="Show a strip at the edge" aria-checked="false" class="switch" disabled><i></i></button>',p.hideDock?'':'dimmed')+
     setting('Mark new replies','',toggle('dots','Mark new replies'))+
-    setting('Show agents with new messages','',toggle('transient','Show agents with new messages')))+
+    setting('Show agents with new messages','',toggle('transient','Show agents with new messages')),'','','dock-controls')+
     block('Agents on the dock',`<div class="setting-row">${face(lead(),28)}<div class="fill"><h4>Linus</h4><p>Always first</p></div>${muted('Pinned')}</div>`+
       (list.length?list.map((key,i)=>`<div class="setting-row">${face(get(key),26)}<div class="fill">${h(get(key).name)}</div>
         ${ib('ArrowUp','Move up','dock-up',key,'',16,disabled(!i))}${ib('ArrowDown','Move down','dock-down',key,'',16,disabled(i===list.length-1))}
-        ${ib('PinOff','Remove from dock','dock-pin',key)}</div>`).join(''):setting('No other agents yet','Press + on the dock to add one.')),'each workspace has its own',ib('Plus','Add an agent to dock','dock-add'))
+        ${ib('PinOff','Remove from dock','dock-pin',key)}</div>`).join(''):setting('No other agents yet','Press + on the dock to add one.')),'each workspace has its own',ib('Plus','Add an agent to dock','dock-add'))+
+    block('Position on edge',setting('Vertical position','Drag the dock or adjust with the arrow keys.',range('dockY','Position on edge',0,100)))
 }
 function runDefaults(){
   const w=s.ws.workspace, admin=s.ws.admin
   return block('Every new agent',
-    setting('Thinks with','Existing agents keep their model.',admin?selectPref('model','Thinks with',s.session.capabilities.models,'workspace'):muted(w.model))+
+    setting('Thinks with','New agents start with this model. Change it for an individual agent in its own settings, or choose one just for a chat.',admin?selectPref('model','Thinks with',s.session.capabilities.models,'workspace'):muted(w.model))+
     setting('Works','Where new agents run.',muted('Local'))+
-    setting('Effort','High considers more passages and allows longer model replies.',admin?choicesPref('effort','Effort',['Auto','Low','Medium','High'],'workspace'):muted(w.effort)),
+    setting('Effort','Auto uses the default limit. High considers more passages and allows longer local model replies.',admin?choicesPref('effort','Effort',['Auto','Low','Medium','High'],'workspace'):muted(w.effort)),
     'agents you have keep theirs')+
-    block('How many at once',setting('In Agently’s cloud','No cloud runner is connected.',muted('Disconnected'))+
-      setting('On this computer','More wait in the queue, up to 20 per person.',admin?selectPref('parallel','Concurrent local jobs',[1,2,3],'workspace'):muted(w.parallel)))+
+    block('How many at once',setting('In Agently’s cloud','No cloud runner is connected. Cloud run limits and controls require a hosted account.',muted('Disconnected'))+
+      setting('On this computer','Applies to local runs in this workspace.',admin?selectPref('parallel','Concurrent local jobs',[1,2,3],'workspace'):muted(w.parallel)),
+      '','','','Chats and schedules share the available slots. Additional requests queue, up to 20 per person, and start as other work finishes.')+
     block('In chats',setting('Send with','Shift-Return starts a new line.',choicesPref('send','Send with',[['Enter','Enter'],['Mod+Enter','⌘ Enter']]))+
       setting('Show steps','Open each answer’s steps by default.',toggle('steps','Show steps'))+
       setting('Open links in','Only public addresses you choose.',choicesPref('links','Open links in',['Agently','Your browser'])))+
@@ -136,17 +142,17 @@ on('export-data',async()=>download('workspace.json',JSON.stringify(await api(pat
 function devices(){
   const items=all('artifact').filter(mine)
   const size=items.reduce((sum,item)=>sum+item.size,0)
-  return block('This computer',setting('Open when you log in','Requires a native app.',muted('Unavailable'))+
+  return block('This computer',setting('Open when you log in','Starting at login requires a native app.',muted('Unavailable'))+
     setting('Keep this computer awake','The server cannot override sleep.',muted('Off'))+
-    setting('Ask before quitting','Warn before leaving this page while jobs are active.',toggle('quitWarning','Ask before quitting')))+
+    setting('Ask before quitting','Warn before leaving this page while jobs are active.',toggle('quitWarning','Ask before quitting')),'browser session')+
     block('Permissions',[
       ['MousePointerClick','Accessibility','Point to elements in other apps.'],
       ['Mic','Microphone','Talk to Linus using a connected dictation service.'],
       ['Monitor','Screen Recording','Share a screen with an agent.'],
-      ['HardDrive','Use files outside uploads','Only files you add are available. There is no automatic access to other files, passwords or applications on this computer.'],
+      ['HardDrive','Use files outside uploads','Only files you explicitly add are available. This browser cannot grant general access to your files. No folders are watched in the background. If a file changes on your computer, choose the new version before using it with your agents.'],
       ['Bell','System notifications','For notices outside this window.']
     ].map(([glyph,key,detail])=>setting(key,detail,muted(glyph==='Bell'?bannerStatus():'No app access'),'',glyph)).join('')+
-      setting('Local service','Check the connection to the local workspace.',open('Check again','check-service')))+
+      setting('Local service','Check the connection to the local workspace.',open('Check again','check-service')),'this browser and local service')+
     block('Updates',setting('Local build','Update manually from the Git project.',muted('No automatic downloads')))+
     block('Storage on this computer',setting('Your files',items.length+' items · '+(size/1000000).toFixed(2)+' MB',open('Open','go','artifacts',true)))+
     block('Your phone',setting('Pair a device','Requires a connected service.',muted('Unavailable')))+
@@ -170,8 +176,10 @@ export function settingsPage(){
   const title=Object.values(settingsMap).find(group=>group[id])[id]
   const content=pages[id]()
   const matches=[...content.matchAll(/<section class="setting-block [^"]*">(?:<div class="block-title"><h3>(.*?)<\/h3>)?/g)]
-  const anchors=(matches.length>=4 && id!=='notch') || id==='connected'?
+  const anchors=(matches.length>=4 && id!=='notch') || ['connected','connections'].includes(id)?
     `<nav aria-label="Sections" class="flex jump">${matches.map(([,heading],i)=>heading?button(heading,'jump',i,'quiet'):'').join('')}</nav>`:''
+  const action=id==='connected'?button('Add an outside agent','outside-form','','primary'):
+    id==='connections'?button('Add an app','go','marketplace/apps','primary'):''
   return frame(sidebar(id),`<div class="setting-scroll" data-scroll="settings-${id}"><article class="settings-page" data-section="${id}">
-    <header><h1>${title}</h1><p>${h(description[id])}</p></header>${anchors}${content}</article></div>`,'settings')
+    <header><div class="line"><h1>${title}</h1>${action}</div><p>${h(description[id])}</p></header>${anchors}${content}</article></div>`,'settings')
 }

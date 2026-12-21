@@ -176,3 +176,34 @@ button.setting-row {width:100%;border-radius:0}
   .provider-scroll,.provider-scroll .setting-box {padding-inline:12px}
   .provider-scroll .setting-row {flex-wrap:wrap}
 }
+
+/* Profile preferences and workspace connections. Allow text to grow when
+   users choose a larger size or the window is split. */
+.section-intro {color:var(--muted);font-size:.93rem;line-height:1.43rem;margin:-4px 0 12px}
+.settings-page header .primary {align-self:flex-start}
+.settings-page[data-section=connected] header p {max-width:580px}
+.settings-page[data-section=dock] .dock-controls .setting-row {min-height:66px}
+.dock-controls .dimmed {opacity:.55}
+.dock-controls .dimmed button {opacity:1}
+.settings-page[data-section=run] .setting-row .fill p {max-width:478px}
+.settings-page[data-section=run] .setting-box select {height:32px}
+.settings-page[data-section=connections] .symbol,.settings-page[data-section=devices] .symbol,
+.settings-page[data-section=connected] .symbol,.settings-page[data-section=privacy] .symbol {width:36px;height:36px;border-radius:10px}
+.settings-page[data-section=connected] .setting-row .setting-value {max-width:120px}
+@container preferences (max-width:440px) {
+  .settings-page header .line {flex-wrap:wrap}
+  .settings-page header .primary {max-width:100%}
+}
+
+@media (min-width:1280px) {
+  /* The preference column fits between a pinned dock and the navigation.
+     Keep it centered on the full content area across dock size changes. */
+  #app:has(.dock-assembly.right) .settings-page {position:relative;left:calc(var(--dock-space) / 2)}
+  #app:has(.dock-assembly.left) .settings-page {position:relative;right:calc(var(--dock-space) / 2)}
+}
+.settings-page[data-section=connected] .setting-block:first-of-type .block-title {height:30px}
+.settings-page[data-section=connected] header .primary,
+.settings-page[data-section=connections] header .primary {align-self:center}
+.settings-page[data-section=dock] .dock-controls .setting-row:nth-child(3) .fill p {max-width:400px}
+.settings-page[data-section=dock] select {height:32px;min-width:86px}
+.settings-page[data-section=run] .setting-block+.setting-block {margin-top:39px}

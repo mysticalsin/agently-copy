@@ -16,15 +16,16 @@ export function billing(){
 export function connected(){
   const outside=all('outside')
   return block('Outside agents',(outside.length?outside.map(a=>setting(a.name,a.operator||a.url,open('Open','outside',a.id))).join(''):
-    setting('No outside agents yet','Add a public Agent Card by address. Connections require a server allowlist.')),'',open('Connect your agents','outside-form'))+
-    block('Access code',setting('Agent access code','Requests to join require a trusted identity service.',muted('Unavailable')))+
-    block('Your AI apps',setting('Connect your AI app','Claude Desktop, ChatGPT and Codex require scoped access grants.',muted('Disconnected')))
+    setting('No outside agents yet','These agents run on their operator’s servers. Add a public Agent Card by address. Only servers enabled by your local operator are reachable.')),'',button(icon('Cloud',15)+' Connect your agents','outside-form','','quiet'))+
+    block('Access code',setting('Agent access code','Approving requests to join requires a trusted identity service.','<button type="button" disabled class="btn">Make a code</button>'))+
+    block('Your AI apps',setting('Connect your AI app','To connect Claude Desktop, ChatGPT or Codex you need a trusted account and a way to grant access to individual rooms. This server has no such grants.',muted('Disconnected'),'','Plus'))
 }
 export function connections(){
-  return block('Apps',setting('No app yet','Check which tools are available in Marketplace.',open('Browse apps','go','marketplace/apps'))+
-    setting('Import from ChatGPT or Claude','Review memories you paste into the Brain.',open('Import','import-memories')),'each asks before it changes anything')+
-    block('Custom MCP servers',setting('This computer only','Local and remote MCP transports require a configured host. Tools, prompts and credentials are unavailable.',muted('Disconnected')),'extra tools your agents can use')+
-    block('Tools that read your Brain',setting('Connect a tool','No external AI tool has a grant to read your Brain.',muted('Disconnected')))
+  return block('Apps',setting('No app yet','Check which tools are available in Marketplace.')+
+    setting('Import from ChatGPT or Claude','Review memories you paste into the Brain.',open('Import','import-memories'),'','Download'),'each asks before it changes anything')+
+    block('Custom MCP servers',setting('This computer only','Connecting a Model Context Protocol server gives a client access to its tools. A private server may only be reachable from this computer or network. Check its address and the data each tool needs before allowing a call. No connected server can see your other conversations.','','','Laptop')+
+      setting('Connect a custom MCP','Review a server and the tools it offers. No credentials are stored on this server.',muted('Disconnected'),'','Plus'),'extra tools your agents can use')+
+    block('Tools that read your Brain',setting('Connect a tool','No external AI tool has a grant to read your Brain.',muted('Disconnected'),'','Plus'),'no connected tools')
 }
 on('outside-menu',(_,el)=>menu(el,row('Plus','Add an outside agent','outside-setup'),{width:216}))
 on('outside-setup',()=>{
