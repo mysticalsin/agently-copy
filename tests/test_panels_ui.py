@@ -133,6 +133,26 @@ class Panels(BrowserCase):
         p.keyboard.press("Control+\\")
         expect(p.locator(".roster")).to_be_visible()
 
+    def test_duplicate_background_snapshot_preserves_live_handles(self):
+        self.seed()
+        p = self.p
+        self.panel("Memory")
+        held = []
+        target = self.server.url + "api/w/" + self.wid
+        p.route(target, lambda route: held.append(route), times=1)
+        with p.expect_request(target):
+            self.server.act(self.wid, "agent.hire", name="Reader", purpose="Read notes.")
+        handle = p.get_by_role("separator", name="Resize panel")
+        handle.press("ArrowLeft")
+        expect(handle).to_have_attribute("aria-busy", "false")
+        expect(p.locator(".roster-row")).to_contain_text("Reader")
+        handle.evaluate("e=>window.firstHandle=e")
+        with p.expect_event("requestfinished", lambda r: r.url == target):
+            held[0].continue_()
+        p.evaluate("()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")
+        self.assertTrue(handle.evaluate("e=>window.firstHandle===e"))
+        expect(handle).to_be_focused()
+
     def test_key_repeat_during_save_and_drag_during_poll(self):
         self.seed()
         p = self.p

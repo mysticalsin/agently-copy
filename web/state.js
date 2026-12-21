@@ -73,7 +73,7 @@ function offline(state) {
   draw()
   announce(state?'Offline. Your unsent text stays in this window.':'Reconnected')
 }
-async function install(wid, reset=false) {
+async function install(wid, reset=false, background=false) {
   const generation=epoch
   const data=await api(root(wid))
   // A poll and the refresh following a command can overlap. A pending poll
@@ -82,6 +82,10 @@ async function install(wid, reset=false) {
   const previous=s.ws
   if(previous && (previous.id!==wid || previous.revision>data.revision ||
      (previous.revision===data.revision && previous.userRevision>data.userRevision)))return
+  // A poll can reach the server after an overlapping edit has already painted
+  // the very same revision. Replacing its DOM here would interrupt a gesture.
+  if(background && !s.offline && !s.error && previous?.revision===data.revision &&
+     previous.userRevision===data.userRevision)return
   s.ws=data
   useZone(data.personal.zone)
   s.objects=new Map(data.entries.map(o=>[o.id,o]))
@@ -110,7 +114,7 @@ async function install(wid, reset=false) {
   }
   draw(reset)
 }
-export async function refresh(includeSession=false) {
+export async function refresh(includeSession=false, background=false) {
   const wid=s.ws?.id, generation=epoch
   if (includeSession) {
     const session=await api('session')
@@ -120,7 +124,7 @@ export async function refresh(includeSession=false) {
       lastUser=session.user.revision
     }
   }
-  if (wid && wid===s.ws?.id) await install(wid)
+  if (wid && wid===s.ws?.id) await install(wid,false,background)
 }
 export async function action(op, data, {nonce,session=false,reload=true}={}) {
   const wid=s.ws.id, generation=epoch
@@ -243,7 +247,7 @@ async function check() {
     if(!s.ws)return await checkWelcome(generation)
     const res=await api(path()+'/revision')
     if (generation!==epoch) return
-    if (res.workspace!==s.ws.revision || res.user!==lastUser || s.offline) await refresh(true)
+    if (res.workspace>s.ws.revision || res.user>lastUser || s.offline) await refresh(true,true)
     if(generation===epoch)offline(false)
   } catch (err) {
     if (generation!==epoch) return
