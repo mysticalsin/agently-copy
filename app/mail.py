@@ -97,6 +97,35 @@ def replace(ctx, p):
     return new
 
 
+@action("mail.defer", Edit)
+def defer(ctx, p):
+    job = ctx.get(p.id, "job", own=True, version=p.version)
+    valid(job["status"] == "waiting" and job["wait"] == "draft"
+          and job["proposal"]["tool"] == "email", "This email is no longer waiting.")
+    job["decision"] = "deferred"
+    jobs.step(job, "You set this draft aside", "Drafts")
+    return jobs.finish(ctx, job, "cancelled", "Not sent. Set aside for later.")
+
+
+@action("mail.restore", Edit)
+def restore(ctx, p):
+    job = ctx.get(p.id, "job", own=True, version=p.version)
+    valid(job["status"] == "cancelled" and job["decision"] == "deferred"
+          and job["proposal"]["tool"] == "email", "Only a draft set aside can be restored.")
+    # Explicitly bring this draft back for a new review. Never reuse an
+    # earlier approval or let a change to the agent bypass its current policy.
+    thread = ctx.get(job["thread"], "thread", own=True)
+    agent = ctx.get(thread["target"], "agent", own=True)
+    valid(agent["id"] == job["agent"] and agent["permission"] != "Read only"
+          and "Drafts" in agent["tools"], "Allow local drafts on this agent first.")
+    job.update(configVersion=agent["version"], senderVersion=agent["version"],
+               permission=agent["permission"])
+    jobs.validate_job(ctx, job)
+    job.update(status="waiting", wait="draft", ended=0, decision="", result="", phase="plan")
+    jobs.step(job, "Restored for another review. Not sent.", "Drafts")
+    return ctx.save(job)
+
+
 def keep(ctx, job):
     require(job["owner"] == ctx.actor and job["scope"] == "private" and job["decision"] == "approved")
     c = job["proposal"]

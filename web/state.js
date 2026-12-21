@@ -25,6 +25,7 @@ export function needsAction(item){
 }
 export const waiting=()=>[...runs().filter(needsAction),...all('workflowProposal').filter(needsAction),...all('noteCheck').filter(needsAction)]
 export const jobs=id=>runs().filter(j=>j.thread===id)
+export const deferred=j=>j?.decision==='deferred'
 export const active=j=>['queued','running','waiting'].includes(j?.status)
 export const taskTarget=j=>get(j?.thread)?.target || j?.agent
 export const current=()=>get(s.id) || lead()

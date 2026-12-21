@@ -1,6 +1,6 @@
 import {ticket,attention} from './attention.js'
 import {todayTimeline} from './timeline.js'
-import {s,all,runs,waiting,get,draw,preference,active} from './state.js'
+import {s,all,runs,waiting,get,draw,preference,active,deferred} from './state.js'
 import {dayKey,local} from './time.js'
 import {health} from './websites.js'
 import {scheduleState,when} from './schedules.js'
@@ -14,7 +14,7 @@ const defaults=[
 const layout=()=>s.ws.member.layout
 const editing=()=>!!s.filters.customize
 const currentDay=ms=>dayKey(ms)===dayKey()
-const handled=()=>runs().filter(j=>!active(j)&&currentDay(j.ended)).reverse()
+const handled=()=>runs().filter(j=>!active(j)&&!deferred(j)&&currentDay(j.ended)).reverse()
 function greetings(){
   const {hour}=local()
   const nickname=s.ws.personal.nickname||s.ws.personal.name.split(' ')[0]

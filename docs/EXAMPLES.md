@@ -289,3 +289,4 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-queue-stop | [The first request stays active after cancelling the second](examples/U-queue-stop.png) | Local only | [Queue](PARITY.md#queue) |
 | U-queue-local | [Three live chats, a queued task and an outstanding review](examples/U-queue-local.png) | Local only | [QueueCapacity](PARITY.md#queuecapacity) |
 | U-queue-finished | [All four briefings finish while the page decision stays open](examples/U-queue-finished.png) | Local only | [QueueCapacity](PARITY.md#queuecapacity) |
+| U-mail-restore | [Set aside unsent in every window until explicitly restored](examples/U-mail-restore.png) | Local only | [MailCanvas](PARITY.md#mailcanvas) |

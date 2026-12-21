@@ -543,12 +543,20 @@ class Studio:
         self.shot("U-mail-canvas", "Needs you links to the same pending drafts")
         self.click("Draft options", ".draft-ticket >> nth=0")
         p.get_by_role("menuitem", name="Not now").click()
+        expect(p.get_by_role("button", name="Show 1 deferred")).to_be_visible()
         self.shot("U-mail-defer", "One deferred draft, with a way back to review")
         self.click("Show 1 deferred")
-        self.click("Review", ".draft-ticket >> nth=0")
-        self.click("Save locally", "dialog")
+        self.shot("U-mail-restore", "Set aside unsent in every window until explicitly restored")
+        self.click("Restore", "dialog")
+        expect(p.locator("dialog")).to_contain_text("No drafts set aside.")
+        self.esc()
+        p.locator(".draft-ticket").filter(has_text="Updated workshop hours").get_by_role("button", name="Review").click()
+        with p.expect_response(lambda r: r.url.endswith("/action/job.respond")) as saved:
+            self.click("Save locally", "dialog")
+        assert saved.value.ok
         self.worker.tick()
         self.worker.tick()
+        assert self.items("artifact")[-1]["mail"]["subject"] == "Updated workshop hours"
         self.chat("Company writer")
         self.click("Drafts", ".tool-rail")
         self.click("Updated workshop hours Not sent", ".panel")

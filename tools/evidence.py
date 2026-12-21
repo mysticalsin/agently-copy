@@ -93,7 +93,7 @@ FEATURES = {
     "DraftEmpty": "R-drafts",
     "MailCompose": "U-mail-compose U-mail-chat",
     "MailReview": "U-mail-rail U-mail-review",
-    "MailCanvas": "U-mail-canvas U-mail-defer",
+    "MailCanvas": "U-mail-canvas U-mail-defer U-mail-restore",
     "MailReplace": "U-mail-replace",
     "MailExport": "U-mail-file",
     "Side": "R-side-chat",

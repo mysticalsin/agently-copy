@@ -54,6 +54,35 @@ class Mail(Case):
         self.assertEqual(retried["wait"], "draft")
         self.assertFalse(self.items("artifact"))
 
+    def test_not_now_is_never_an_approval_and_restore_obeys_current_access(self):
+        self.join()
+        draft = self.draft()
+        with self.denied(404):
+            self.act("mail.defer", OTHER, **rev(draft))
+        deferred = self.act("mail.defer", **rev(draft))
+        self.assertEqual(deferred["decision"], "deferred")
+        with self.denied(409):
+            self.act("job.respond", **rev(draft), choice="approve")
+        with self.denied(422):
+            self.act("job.respond", **rev(deferred), choice="approve")
+        with self.denied(422):
+            self.act("job.retry", id=deferred["id"])
+        with self.denied(404):
+            self.act("mail.restore", OTHER, **rev(deferred))
+        agent = self.act("agent.change", **rev(self.lead), changes=dict(permission="Read only"))
+        with self.denied(422):
+            self.act("mail.restore", **rev(deferred))
+        self.act("agent.change", **rev(agent), changes=dict(permission="Just do it"))
+        restored = self.act("mail.restore", **rev(deferred))
+        self.assertEqual((restored["status"], restored["wait"], restored["decision"]), ("waiting", "draft", ""))
+        self.assertEqual(len(self.items("job")), 1)
+        self.assertFalse(self.items("artifact"))
+        with self.denied(409):
+            self.act("mail.restore", **rev(deferred))
+        final = self.save(restored)
+        self.assertEqual(final["status"], "completed")
+        self.assertEqual(len(self.items("artifact")), 1)
+
     def test_saved_message_is_an_unsent_private_mime_file_and_copies_omit_headers(self):
         self.join()
         self.act("agent.change", **rev(self.lead), changes={"permission": "Just do it"})

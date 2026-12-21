@@ -7,7 +7,7 @@ function lastReply(thread){
     cache=s.ws
     latest=new Map()
     for(const job of runs()){
-      if(job.room||!job.ended && job.status!=='waiting')continue
+      if(job.room||job.decision==='deferred'||!job.ended && job.status!=='waiting')continue
       if(job.updated>=(latest.get(job.thread)?.updated||0))latest.set(job.thread,job)
     }
   }

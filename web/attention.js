@@ -1,5 +1,5 @@
 import {noteTicket} from './note-checks.js'
-import {s,waiting,get,runs,afterDraw,draw,refresh,active} from './state.js'
+import {s,waiting,get,runs,afterDraw,action,refresh,active,deferred} from './state.js'
 import {$,on,h,button,ib,row,empty,menu,dialog,clock,segment,toast,announce} from './ui.js'
 import {face,icon} from './icons.js'
 
@@ -17,32 +17,31 @@ export function ticket(j,stamp) {
   return button(`${face(get(j.agent),24)}<span class="fill"><strong class="clip">${h(j.agentName)} · ${h(j.wait||j.status)}</strong><span class="clip">${h(j.question&&j.status==='waiting'?j.question:j.prompt)}</span></span>
      <small>${review?'Review':clock(stamp??j.updated)}</small>${icon('ChevronRight',14)}`,review?'review-scheduled':active(j)?'job':'receipt',j.id,'ticket')
 }
-on('draft-options',(id,el)=>menu(el,row('Clock3','Not now','draft-later',id)+row('MessageCircle','Open chat','job',id),
-  {align:'end',label:'Draft options'}))
-on('draft-later',id=>{
+on('draft-options',(id,el)=>{
   const item=get(id)
   if(!item||item.wait!=='draft')return
-  s.filters.later ||= {}
-  s.filters.later[id]=item.version
-  draw()
+  menu(el,row('Clock3','Not now','draft-later',id+'|'+item.version)+row('MessageCircle','Open chat','job',id),
+    {align:'end',label:'Draft options'})
+})
+on('draft-later',async key=>{
+  const [id,version]=key.split('|'),wid=s.ws.id
+  await action('mail.defer',{id,version:Number(version)})
+  if(s.ws?.id!==wid)return
   if($('#dialog[open] .attention-list'))show('later')
   else $('[data-cmd="show-later"]')?.focus()
+  announce('Draft set aside. Not sent.')
 })
-on('show-later',()=>{
-  delete s.filters.later
-  draw()
-  $('.draft-ticket button')?.focus()
-})
+on('show-later',()=>show('later'))
 function rankedDecisions(){
   const since=Date.now()-86400000
   const urgent=j=>!j.schedule&&j.created>=since?1:0
   return waiting().sort((a,b)=>urgent(b)-urgent(a)||b.updated-a.updated)
 }
 
-const deferred=j=>j.wait==='draft'&&Number.isInteger(j.version)&&s.filters.later?.[j.id]===j.version
+const deferredList=()=>runs().filter(deferred).sort((a,b)=>b.ended-a.ended)
 export function attention(title){
-  const pending=rankedDecisions(),list=pending.filter(j=>!deferred(j))
-  const hidden=pending.length-list.length
+  const list=rankedDecisions()
+  const hidden=deferredList().length
   const extras=`<div class="flex attention-controls">
     ${hidden?button('Show '+hidden+' deferred','show-later','','quiet'):''}
     ${list.length?`<small>${list.length}</small>`:''}
@@ -51,7 +50,7 @@ export function attention(title){
   </div>`
   return title('Needs you',extras)+(list.length?
     `<div class="tickets attention-tickets" data-scroll="tickets-Needs you">${list.map(j=>ticket(j)).join('')}</div>`:
-    hidden?empty('Mail','Drafts set aside','Show deferred drafts to review them here. They also stay in Drafts.'):
+    hidden?empty('Mail','Drafts set aside','Restore a draft here or in Drafts to review it again.'):
       empty('Inbox','Nothing needs you yet','When an agent wants a yes from you, it lands here first.'))
 }
 on('attention-menu',(_,el)=>menu(el,
@@ -67,15 +66,15 @@ on('check-attention',async()=>{
 })
 on('attention-rank',()=>dialog('How it ranks',`
   <p>Recent decisions asked of you come first. Scheduled requests and older items follow. Each group sorts by the last update.</p>
-  <p>Approvals stay until you decide or the request closes. Choosing Not now on a draft sets it aside on this Canvas until you restore it, the draft changes or the window reloads.</p>
+  <p>Approvals stay until you decide or the request closes. Choosing Not now on a draft closes it unsent in all windows. Restore it to return it to review.</p>
   <small>Only your decisions in this workspace appear. No inbox or external activity is connected.</small>
   ${button('Filtered, snoozed and handled'+icon('ChevronRight',15),'attention-list','later','btn')}`,{form:false}))
 
 const views=[['all','All'],['by-agent','By agent'],['later','Deferred'],['handled','Handled']]
 function body(mode){
   const pending=rankedDecisions()
-  const list=mode==='later'?pending.filter(deferred):
-    mode==='handled'?runs().filter(j=>!active(j)).sort((a,b)=>b.ended-a.ended).slice(0,60):pending
+  const list=mode==='later'?deferredList():
+    mode==='handled'?runs().filter(j=>!active(j)&&!deferred(j)).sort((a,b)=>b.ended-a.ended).slice(0,60):pending
   if(!list.length)return `<p class="dialog-hint">${mode==='later'?'No drafts set aside.':mode==='handled'?'Nothing handled yet.':'Nothing needs you yet.'}</p>`
   if(mode==='by-agent'){
     const groups=new Map()
@@ -89,7 +88,7 @@ function body(mode){
       ${jobs.map(j=>ticket(j)).join('')}</section>`).join('')
   }
   if(mode==='later')return list.map(j=>`<div class="line">
-    <div class="fill">${ticket(j)}</div>${button('Restore','restore-decision',j.id,'quiet')}</div>`).join('')
+    <div class="fill">${button(face(get(j.agent),20)+h(j.proposal.name),'job',j.id,'ticket')}<small>${h(j.agentName)} · Not sent</small></div>${button('Restore','restore-decision',j.id+'|'+j.version,'quiet')}</div>`).join('')
   return (mode==='handled'?'<small>Most recent runs · up to 60</small>':'')+list.map(j=>ticket(j)).join('')
 }
 function show(mode='all'){
@@ -100,10 +99,15 @@ function show(mode='all'){
 }
 on('attention-list',show)
 on('attention-mode',show)
-on('restore-decision',id=>{
-  if(s.filters.later)delete s.filters.later[id]
-  draw()
+on('restore-decision',async key=>{
+  const [id,version]=key.split('|'),wid=s.ws.id
+  await action('mail.restore',{id,version:Number(version)})
+  if(s.ws?.id!==wid)return
   announce('Draft restored to Needs you')
+  if(!$('#dialog[open]')){
+    const btn=$('[data-cmd="review-draft"][data-key="'+id+'"]')||$('[data-job="'+id+'"]')
+    btn?.focus({preventScroll:true})
+  }
 })
 afterDraw(()=>{
   const list=$('#dialog[open] [data-inbox]')

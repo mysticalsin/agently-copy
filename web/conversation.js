@@ -12,7 +12,7 @@ import {firstCard} from './first-run.js'
 import {proposalCard,setupCard} from './teams.js'
 import {activeSkill} from './skills.js'
 import {icon,face} from './icons.js'
-import {s,all,agents,action,get,mine,jobs,draft,draw,afterDraw,refresh} from './state.js'
+import {s,all,agents,action,get,mine,jobs,draft,draw,deferred,afterDraw,refresh} from './state.js'
 import {api,upload} from './api.js'
 import {$,$$,on,fire,h,ib,button,menu,row,dialog,dismiss,field,date,clock,disabled,rev,guard,toast} from './ui.js'
 
@@ -135,7 +135,7 @@ function links(j) {
 function responseText(j){
   const c=j.proposal
   if(j.toolCall)return `<span class="prewrap">${h(j.result)}</span>`
-  if(c?.tool==='email'&&['replaced','denied'].includes(j.decision)){
+  if(c?.tool==='email'&&['replaced','denied','deferred'].includes(j.decision)){
     return `<details class="closed-draft"><summary>${h(c.name)} · ${h(j.result)}</summary>
       <p>To · ${h(c.to.join(', '))}</p>${c.cc.length?`<p>Cc · ${h(c.cc.join(', '))}</p>`:''}
       <p class="prewrap">${h(c.text)}</p></details>`
@@ -172,6 +172,7 @@ export function runCard(j,compact=false) {
     ${browseProgress(j)}
     ${j.status==='waiting'?requestCard(j):''}
     ${response}
+    ${deferred(j)?button('Restore draft','restore-decision',j.id+'|'+j.version,'btn'):''}
     ${plan?'':planLink(j,compact)}
     ${j.teamProposal?proposalCard(j):''}
     ${j.fileResult||j.output||j.citations.length?`<div class="flex wrap result-links">${outputLink(j)}${links(j)}</div>`:''}
@@ -180,7 +181,7 @@ export function runCard(j,compact=false) {
       ${canReply?button('Thread','job-thread',j.id,'quiet'):''}
       ${j.status==='completed' && canReply && !j.toolCall && !j.pageTarget && !j.folderTarget && !['remember','email','correct','forget'].includes(j.proposal?.tool)?button('Hand off','handoff',j.id,'quiet'):''}
       ${j.status==='waiting' && mine(j)?button('Stop','stop',j.id,'quiet'):''}
-      ${!j.unconfirmed && !j.replacedBy && ['failed','denied','cancelled'].includes(j.status) && mine(j)?
+      ${!deferred(j) && !j.unconfirmed && !j.replacedBy && ['failed','denied','cancelled'].includes(j.status) && mine(j)?
         (j.toolCall&&get(j.toolCall.id)?.version!==j.toolCall.version?button('Review connections','go','settings/connections','quiet'):
           button(icon('RefreshCw',13)+' Retry','retry-job',j.id,'btn')):''}
       ${j.replacedBy && get(j.replacedBy)?button('Replacement request','job',j.replacedBy,'btn'):''}

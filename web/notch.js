@@ -75,7 +75,7 @@ export function notch(){
   const p=s.ws.personal
   if(!p.notch||window.agentlyCompanion){clearCard();return ''}
   const pending=waiting()
-  const recent=runs().filter(j=>j.ended>Date.now()-(j.status==='failed'?60000:12000)&&!s.ws.member.dismissed.includes(j.id)).reverse()
+  const recent=runs().filter(j=>j.decision!=='deferred'&&j.ended>Date.now()-(j.status==='failed'?60000:12000)&&!s.ws.member.dismissed.includes(j.id)).reverse()
   const work=runs().filter(j=>['queued','running'].includes(j.status))
   const visible=[...pending,...(p.live?work:[]),...(p.cards?recent:[])]
   if(temporary && temporary!=='preview' && (!p.dropCards||!get(temporary.id)||!shouldNotify(get(temporary.id))))clearCard()

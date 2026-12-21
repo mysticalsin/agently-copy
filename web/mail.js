@@ -1,4 +1,4 @@
-import {s,runs,mine,get,action,afterDraw} from './state.js'
+import {s,runs,mine,get,action,afterDraw,deferred} from './state.js'
 import {icon} from './icons.js'
 import {h,$,button,on,fire,dialog,field,area,footer,rev,toast,row,disabled,dismiss} from './ui.js'
 import {requestCard,observeRequests} from './decisions.js'
@@ -50,7 +50,8 @@ afterDraw(()=>{
 })
 export function draftRail(agent,room,files){
   const list=pending(agent.id,room)
-  if(!list.length&&!files.length)return `<p class="muted small-copy">Nothing waiting. ${h(agent.name)} never sends on its own.</p>`
+  const later=runs().filter(j=>deferred(j)&&j.agent===agent.id&&!room&&mine(j))
+  if(!list.length&&!files.length&&!later.length)return `<p class="muted small-copy">Nothing waiting. ${h(agent.name)} never sends on its own.</p>`
   const review=list.length?`<div class="stack">
     <div class="line"><h4>Needs you · ${list.length}</h4>${button('One by one','review-draft',list[0].id,'quiet')}</div>
     ${list.map(j=>`<div class="card stack">
@@ -59,7 +60,10 @@ export function draftRail(agent,room,files){
       <p class="clip">${h(j.proposal.text.split('\n')[0])}</p>
       <div class="line"><small>Needs review</small>${button('Review','review-draft',j.id,'btn')}</div>
     </div>`).join('')}</div>`:''
-  return review+`<div class="stack"><h4>Saved locally · ${files.length}</h4>
+  const aside=later.length?`<div class="stack"><h4>Set aside · ${later.length}</h4>
+    ${later.map(j=>`<div class="line"><span class="fill clip">${h(j.proposal.name)}</span>
+      ${button('Restore','restore-decision',j.id+'|'+j.version,'btn')}</div>`).join('')}</div>`:''
+  return review+aside+`<div class="stack"><h4>Saved locally · ${files.length}</h4>
     ${files.map(f=>row('Mail',f.name,'preview',f.id,f.mail?'<small>Not sent</small>':'')).join('')}
     <p class="muted small-copy">Mail providers are disconnected. Nothing is sent from this workspace.</p></div>`
 }

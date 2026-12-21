@@ -13,7 +13,7 @@ function listRow(a){
   const latest=history.at(-1)
   const running=history.find(needsAction)||history.find(active)
   const status=running?.status||latest?.status
-  const caption={waiting:running&&needsAction(running)?'Needs you':'Waiting',running:'Replying',queued:'Queued',completed:'Done',failed:'Failed',cancelled:'Cancelled'}[status] || (a.kind==='room'?a.agents.length+' agents':a.title)
+  const caption={waiting:running&&needsAction(running)?'Needs you':'Waiting',running:'Replying',queued:'Queued',completed:'Done',failed:'Failed',cancelled:(latest?.decision==='deferred'?'Not sent':'Cancelled')}[status] || (a.kind==='room'?a.agents.length+' agents':a.title)
   return button(`${a.kind==='room'?icon('UsersRound',22):face(a,28)}<span class="roster-names"><span class="clip">${h(a.name)}</span><small class="clip">${h(caption)}</small></span><small>${relative(latest?.updated||a.created)}</small>`,'agent',a.id,'roster-row'+selected(current().id===a.id),`draggable="true" aria-current="${current().id===a.id}"`)
 }
 // Keep the initial roster order until there is an actual conversation.

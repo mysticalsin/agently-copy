@@ -167,6 +167,8 @@ def retry(ctx, p):
     valid(not job.get("unconfirmed"), "Check the destination. This attempt cannot be retried.")
     valid(job["status"] in ("denied", "cancelled", "failed"), "Only unsuccessful runs can be retried.")
     if (job.get("proposal") or {}).get("tool") == "email":
+        valid(not job.get("replacedBy"), "Open the replacement draft.")
+        valid(job["decision"] != "deferred", "Restore this draft before reviewing it.")
         from .mail import retry as retry_draft
         return retry_draft(ctx, job)
     if job.get("toolCall"):
