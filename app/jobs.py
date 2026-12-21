@@ -5,6 +5,7 @@ from typing import Literal
 
 from pydantic import Field
 
+from . import skills
 from .actions import Edit, Input, Target, action
 from .agents import available
 from .extract import filename
@@ -101,7 +102,7 @@ def submit(ctx, p, *, retry="", schedule=""):
     room, sender, agent = participants(ctx, thread, p)
     shared = bool(room and room["shared"])
     model = thread["model"] or agent["model"]
-    valid(not p.skill or p.skill in agent["skills"], "Turn on this skill before using it.")
+    skill, pinned = skills.select(ctx, agent, p.prompt, p.skill)
     valid(len(set(p.attachments)) == len(p.attachments), "Remove duplicate files.")
     count = ctx.one("SELECT count(*) FROM entries WHERE workspace=? AND owner=? AND kind='job' "
                     "AND json_extract(data,'$.status')='queued'", ctx.wid, ctx.actor)[0]
@@ -112,7 +113,7 @@ def submit(ctx, p, *, retry="", schedule=""):
               "Choose a completed result in this chat.")
         valid("Delegation" in sender["tools"], "Delegation is off for this agent.")
     job = dict(thread=p.thread, room=thread["room"], agent=agent["id"], agentName=agent["name"],
-               prompt=p.prompt, skill=p.skill, attachments=p.attachments,
+               prompt=p.prompt, skill=skill, skillRevision=pinned, attachments=p.attachments,
                delegatedBy=sender["id"] if agent["id"] != sender["id"] else "",
                model=model, location=agent["location"], effort=agent["effort"],
                permission=permission(sender, agent, shared or agent["owner"] != ctx.actor),
@@ -186,6 +187,7 @@ def validate_job(ctx, job):
     if room:
         valid(agent["id"] in room["agents"] and sender["id"] in room["agents"],
               "Room participants changed.")
+    skills.validate(ctx, job)
     for citation in job["citations"]:
         from .brain import permitted
         item = ctx.get(citation["id"], "knowledge")

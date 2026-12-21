@@ -79,6 +79,17 @@ TEAMS = [
          "Update editor,Metrics,Investor list", "pen,chart,page", "Stripe,Notion,Gmail"),
 ]
 
+# Finance is the only team with schedule details in the reference guide.
+for template in TEAMS:
+    template["schedules"] = []
+    if template["name"] == "Finance team":
+        template["schedules"] = [
+            dict(name="Monday’s numbers", role="Weekly numbers", at="08:00", days=[0],
+                 prompt="/search revenue spend weekly numbers"),
+            dict(name="Overdue invoices", role="Ledger", at="09:30", days=[0, 1, 2, 3, 4],
+                 prompt="/search overdue invoices"),
+        ]
+
 SKILLS = {
     "Revenue report": "Organize revenue by source. Flag missing periods and compare the totals.",
     "Investor update": "Summarize progress, risks, key metrics and specific asks for investors.",

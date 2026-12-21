@@ -16,7 +16,7 @@ on('hire',()=>{
     submit:({purpose})=>{
       const index=presets.indexOf(purpose)
       const template=s.catalog.agents.find(a=>a.name===presetTemplates[index])
-      const name=template?.name || purpose.split(/[.!?\\n]/)[0].split(' ').slice(0,4).join(' ').slice(0,56)
+      const name=template?.name || purpose.split(/[.!?\n]/)[0].split(' ').slice(0,4).join(' ').slice(0,56)
       editor({...template,name,title:template?.title||'Specialist',purpose})
     }
   })

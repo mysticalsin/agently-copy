@@ -76,13 +76,33 @@ class Team(Input):
     name: str = Field(min_length=1, max_length=100)
     shared: bool = False
     choices: dict[str, str] = Field(default_factory=dict)
+    names: dict[str, str] = Field(default_factory=dict)
+    tools: dict[str, list[str]] = Field(default_factory=dict)
     lead: str = ""
+    proposal: str = ""
+    location: str = "Local"
+    zone: str = "UTC"
+    schedules: list[str] = Field(default_factory=list, max_length=8)
 
 
 @action("team.hire", Team)
 def hire_team(ctx, p):
     team = next((t for t in TEAMS if t["name"] == p.template), None)
     valid(team, "Choose a team from the catalog.")
+    from .agents import Change, change
+    from .schedules import Schedule, save
+    valid(p.location == "Local", "Only local execution is connected.")
+    valid(not p.shared or ctx.admin, "Only an admin can add shared agents.")
+    roles = [spec["name"] for spec in team["agents"]]
+    valid(not p.lead or p.lead == roles[0], "The team includes its lead.")
+    valid(p.choices.get(roles[0], "new") == "new", "Hire a new team lead.")
+    valid(set(p.choices) | set(p.names) | set(p.tools) <= set(roles), "Unknown team role.")
+    if p.proposal:
+        job = ctx.get(p.proposal, "job", own=True)
+        valid(job.get("teamProposal") == p.template and job["status"] == "completed",
+              "Open this team's proposal in chat.")
+        valid(not any(link["job"] == p.proposal for link in ctx.all("hire")),
+              "This team was already hired.")
     roster = {}
     for spec in team["agents"]:
         label = spec["name"]
@@ -91,6 +111,9 @@ def hire_team(ctx, p):
             continue
         if choice == "new":
             agent = from_template(ctx, spec, "workspace" if p.shared else "private")
+            if label in p.names or label in p.tools:
+                changes = {"name": p.names.get(label, label), "tools": p.tools.get(label, agent["tools"])}
+                agent = change(ctx, Change(id=agent["id"], version=agent["version"], changes=changes))
         else:
             agent = available(ctx, choice)
         roster[label] = agent["id"]
@@ -98,4 +121,17 @@ def hire_team(ctx, p):
     valid(len(roster) == len(set(roster.values())), "Choose a different agent for each role.")
     room = save_room(ctx, Room(name=p.name, agents=list(roster.values()), shared=p.shared,
                                lead=roster.get(p.lead, ""), goal=team["purpose"]))
+    room.update(template=p.template, roster=roster)
+    room = ctx.save(room)
+    plans = {a["name"]: a for a in team["schedules"]}
+    valid(len(set(p.schedules)) == len(p.schedules) and set(p.schedules) <= plans.keys(),
+          "Choose schedules offered by this team.")
+    for name in p.schedules:
+        task = plans[name]
+        valid(task["role"] in roster, "Include the specialist before adding this schedule.")
+        # Optional local alternatives are always paused until individually reviewed.
+        save(ctx, Schedule(agent=roster[task["role"]], zone=p.zone, name=name, at=task["at"],
+                           days=task["days"], frequency="Weekdays", prompt=task["prompt"], enabled=False))
+    if p.proposal:
+        ctx.create("hire", dict(job=p.proposal, team=p.template, target=room["id"]))
     return dict(room=room, roster=roster)

@@ -29,6 +29,50 @@ class Runs(Case):
     def respond(self, job, choice="approve", **opts):
         return self.act("job.respond", **rev(job), choice=choice, **opts)
 
+    def test_catalog_setup_and_atomic_team_hire(self):
+        spec = dict(template="Meeting prep")
+        agent = self.act("catalog.hire", **spec)
+        self.assertEqual(agent["id"], self.act("catalog.hire", **spec)["id"])
+        for stage in ("apps", "schedule", "checks"):
+            agent = self.act("agent.setup", **rev(agent), stage=stage, tools=["Brain"])
+        self.assertEqual((agent["setup"], agent["tools"]), ("", ["Brain"]))
+        proposal = self.advance(self.send("/team Finance team"))
+        self.assertEqual(proposal["teamProposal"], "Finance team")
+        data = dict(template="Finance team", name="Finance", proposal=proposal["id"],
+                    names={"Ledger": "Payments"}, schedules=["Monday’s numbers", "Overdue invoices"])
+        self.assertFalse(self.items("room"))
+        with self.denied(422):
+            self.act("team.hire", **data, choices={"Weekly numbers": "skip"})
+        self.assertEqual(len(self.items("agent")), 2)
+        result = self.act("team.hire", **data, choices={"Bookkeeper": agent["id"]})
+        self.assertEqual(self.get(result["roster"]["Ledger"])["name"], "Payments")
+        self.assertEqual(len(self.items("schedule")), 2)
+        self.assertTrue(all(not i["enabled"] and not i["room"] for i in self.items("schedule")))
+        with self.denied(422):
+            self.act("team.hire", **data)
+
+    def test_revenue_skill_data_enablement_and_revocation(self):
+        self.join()
+        skill = "Revenue report"
+        with self.denied():
+            self.act("skill.set", OTHER, key=skill, enabled=True, previous=False)
+        with self.denied(422):
+            self.hire(skills=[skill])
+        self.act("skill.set", key=skill, enabled=True, previous=False)
+        agent = self.hire(skills=[skill])
+        file = self.act("artifact.create", name="payments.csv", type="Text and code",
+                        text="amount,currency,status\n640.50,usd,paid\n55.50,USD,refunded\n2,EUR,open")
+        options = dict(delegate=agent["id"], attachments=[file["id"]])
+        report = self.advance(self.send("/revenue-report", **options))
+        self.assertEqual(report["status"], "completed")
+        self.assertIn("Net collected 585.00", report["result"])
+        self.assertIn("EUR", report["result"])
+        pending = self.send("Summarize the rows", skill=skill, **options)
+        self.act("skill.set", key=skill, previous=True, enabled=False)
+        self.assertEqual(self.advance(pending)["status"], "failed")
+        with self.denied(422):
+            self.send("/revenue-report", **options)
+
     def test_delegate_question_approval_restart_receipt_and_review(self):
         a = self.hire()
         job = self.send("/file Example.txt", delegate=a["id"])

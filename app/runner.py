@@ -7,8 +7,8 @@ local operations below can propose a write. Approval and application are separat
 import re
 from datetime import datetime, timezone
 
-from . import brain
-from .catalog import SKILLS
+from . import brain, skills
+from .catalog import TEAMS
 from .extract import filename
 from .jobs import finish, step, validate_job
 from .library import Page, author
@@ -131,11 +131,26 @@ def prepare(ctx, job):
         docs.append(prior["result"])
         step(job, "Received a previous result", "Handoff")
     if job["skill"]:
-        skill = SKILLS.get(job["skill"]) or ctx.get(job["skill"], "skill")["instructions"]
-        valid(job["model"] != "Local tools" and tool == "chat",
-              "Instruction skills need a connected model and a plain message.")
+        spec = skills.resolve(ctx, job["skill"])
+        step(job, spec["name"], "Skill")
+        skill = spec["instructions"]
+        if tool == skills.slug(spec["name"]):
+            tool = "chat"
+        valid(tool == "chat", "Use this skill with a plain message.")
+        if job["skill"] == "Revenue report" and job["model"] == "Local tools":
+            result = skills.revenue(files)
+            step(job, "Grouped supplied payment rows by currency and status", "Revenue report")
+            return finish(ctx, job, "completed", result)
+        valid(job["model"] != "Local tools", "This instruction skill needs a connected model.")
     else:
         skill = ""
+    if tool == "team":
+        valid(agent["lead"] and not room, "Ask Linus in a personal conversation to propose a team.")
+        team = next((t for t in TEAMS if t["name"].casefold() == arg.casefold()), None)
+        valid(team, "Choose a team in Marketplace.")
+        job["teamProposal"] = team["name"]
+        step(job, "Prepared a team proposal", "Marketplace")
+        return finish(ctx, job, "completed", team["purpose"] + " Review the roles before hiring.")
     if tool == "today":
         return finish(ctx, job, "completed", today(ctx, job))
     if tool in ("page", "draft", "file", "remember", "brief"):

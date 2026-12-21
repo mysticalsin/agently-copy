@@ -5,7 +5,8 @@ from typing import Literal
 from pydantic import Field
 
 from .actions import Input, Edit, Target, action
-from .catalog import LEAD, FACES, SKILLS, SPECIALISTS
+from .catalog import LEAD, FACES, SPECIALISTS
+from . import skills
 from .settings import EFFORTS, PERMISSIONS
 from .store import Context, require, valid, now
 
@@ -47,10 +48,11 @@ def check(ctx, spec, key=None, lead=False, previous=None):
         valid(spec.model in ctx.config["models"], "Model unavailable. Select another model.")
     valid(len(set(spec.skills)) == len(spec.skills), "Duplicate skill.")
     for skill in spec.skills:
-        if skill not in SKILLS:
-            item = ctx.get(skill, "skill")
-            valid(item["scope"] == "workspace" or spec.scope == "private",
-                  "A shared agent can only use shared skills.")
+        item = skills.resolve(ctx, skill)
+        if not previous or skill not in previous["skills"]:
+            skills.check_active(ctx, skill)
+        valid(item["scope"] == "workspace" or spec.scope == "private",
+              "A shared agent can only use shared skills.")
     if spec.reports:
         valid(ctx.member(spec.reports), "Choose a manager in this workspace.")
     if key and spec.scope == "private" and previous["scope"] == "workspace":
@@ -221,7 +223,9 @@ def save_skill(ctx, p):
     require(ctx.admin or p.scope == "private")
     fields = dict(name=p.name, instructions=p.instructions)
     if not p.id:
-        return ctx.create("skill", fields, p.scope)
+        skill = ctx.create("skill", fields, p.scope)
+        skills.toggle(ctx, skills.Toggle(key=skill["id"], enabled=True, previous=False))
+        return skill
     skill = ctx.get(p.id, "skill", own=True, version=p.version)
     valid(skill["scope"] == p.scope, "Create a new skill to change its audience.")
     skill.update(fields)
@@ -234,4 +238,40 @@ def remove_skill(ctx, p):
     used = ctx.one("SELECT 1 FROM entries e, json_each(e.data,'$.skills') s "
                    "WHERE workspace=? AND kind='agent' AND s.value=?", ctx.wid, p.id)
     valid(not used, "Turn this skill off for all agents first.")
+    switch = skills.activation(ctx, p.id)
+    if switch:
+        ctx.remove(switch)
     ctx.remove(skill)
+
+
+class CatalogHire(Input):
+    template: str
+
+
+@action("catalog.hire", CatalogHire)
+def hire_catalog(ctx, p):
+    template = next((a for a in SPECIALISTS if a["name"] == p.template), None)
+    valid(template, "Choose a Marketplace agent.")
+    installed = next((a for a in ctx.all("agent") if a.get("template") == p.template
+                      and not a["archived"]), None)
+    if installed:
+        return installed
+    agent = from_template(ctx, template)
+    agent["setup"] = "apps" if template["apps"] else "schedule"
+    return ctx.save(agent)
+
+
+class Setup(Edit):
+    stage: Literal["apps", "schedule", "checks"]
+    tools: list[str] | None = None
+
+
+@action("agent.setup", Setup)
+def configure(ctx, p):
+    agent = ctx.get(p.id, "agent", own=True, version=p.version)
+    valid(not agent["archived"] and agent.get("setup") == p.stage, "This setup step has changed.")
+    if p.stage == "checks":
+        valid(p.tools is not None and set(p.tools) <= set(agent["tools"]), "Choose from available tools.")
+        agent["tools"] = list(dict.fromkeys(p.tools))
+    agent["setup"] = {"apps": "schedule", "schedule": "checks", "checks": ""}[p.stage]
+    return ctx.save(agent)
