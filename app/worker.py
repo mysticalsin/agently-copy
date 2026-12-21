@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 import httpx
 from fastapi import HTTPException
 
-from . import browsing, discovery, exports, folder_output, imports, jobs, local_tools, note_checks, runner, schedules, site_reader, tool_protocol, updates, workflows
+from . import browsing, discovery, exports, folder_output, imports, jobs, local_tools, note_checks, queueing, runner, schedules, site_reader, tool_protocol, updates, workflows
 from .store import ClosedAccount, Context, now, uid, valid
 
 LOG = logging.getLogger("agently.worker")
@@ -90,7 +90,7 @@ class Worker:
                 importing = imports.step(db)
             self._import_due = stamp + (220 if importing else 500)
         with self.store.connect(False) as db:
-            rows = list(db.execute("SELECT id,owner,workspace FROM entries WHERE kind='job' AND "
+            rows = list(db.execute("SELECT id,owner,workspace,json_extract(data,'$.status') AS status FROM entries WHERE kind='job' AND "
                                    "json_extract(data,'$.status') IN ('running','queued') "
                                    "ORDER BY created,rowid"))
         # The executor may outlive a cancelled request. Forget its reply.
@@ -99,32 +99,29 @@ class Worker:
             self._creating.pop(key)
         for key in set(self._pending) - live:
             self._pending.pop(key)[1].cancel()
+        queued = {row["id"] for row in rows if row["status"] == "queued"}
         for row in rows:
-            self.advance(row)
+            if row["status"] == "running":
+                self.advance(row)
+        if queued:
+            with self.store.connect(True) as db:
+                armed = queueing.start(db, self.config, queued)
+            self._creating.update(armed)
         return bool(rows)
 
     def advance(self, row):
         request = None
-        attempt = None
         with self.store.connect(True) as db:
             if not db.execute("SELECT 1 FROM members WHERE workspace=? AND address=?",
                               (row["workspace"], row["owner"])).fetchone():
                 return
             ctx = Context(db, row["workspace"], row["owner"], self.config)
             job = ctx._load(row["id"])
-            if not job or job["status"] not in ("queued", "running") or not ctx.visible(job):
+            if not job or job["status"] != "running" or not ctx.visible(job):
                 return
             db.execute("SAVEPOINT phase")
             try:
-                if job["status"] == "queued":
-                    self.start_if_free(ctx, job)
-                    if job["status"] == "running" and job.get("folderTarget") and job["phase"] == "apply":
-                        # Persist that a publish is starting. Only this live worker can
-                        # finish it. A restart may mean a write with no committed receipt.
-                        job["writeAttempt"] = uid()
-                        ctx.save(job)
-                        attempt = job["id"], job["writeAttempt"]
-                elif job.get("folderTarget") and job["phase"] == "apply":
+                if job.get("folderTarget") and job["phase"] == "apply":
                     token = self._creating.pop(job["id"], None)
                     if token and token == job.get("writeAttempt"):
                         folder_output.apply(ctx, job)
@@ -173,8 +170,6 @@ class Worker:
                 jobs.finish(ctx, job, "failed", message)
             finally:
                 db.execute("RELEASE phase")
-        if attempt:
-            self._creating[attempt[0]] = attempt[1]
         if request:
             key, token, fn, args = request
             self._pending[key] = token, self.executor.submit(fn, *args)
@@ -190,28 +185,6 @@ class Worker:
                     return False
                 return local_tools.checked_request(ctx, current) == payload
         return tool_protocol.call(self.config, payload, still_approved)
-
-    @staticmethod
-    def start_if_free(ctx, job):
-        running = ctx.many("SELECT id,owner,json_extract(data,'$.phase') AS phase,"
-                           "json_extract(data,'$.parentJob') AS parent,json_extract(data,'$.thread') AS thread,"
-                           "json_extract(data,'$.room') AS room FROM entries WHERE kind='job' "
-                           "AND workspace=? AND json_extract(data,'$.status')='running'", ctx.wid)
-        parent = job.get("parentJob")
-        if parent:
-            valid(any(j["id"] == parent and j["phase"] == "coordinate" for j in running),
-                  "The room stopped working on this card.")
-        same = [j for j in running if j["owner"] == ctx.actor and j["phase"] != "coordinate"]
-        if len(same) >= min(3, ctx.options.get("parallel", 3)):
-            return
-        if any((j["thread"] == job["thread"] or job["room"] and job["room"] == j["room"])
-               and not (parent and parent in (j["id"], j["parent"])) for j in running):
-            return
-        job.update(status="running", started=job["started"] or now())
-        jobs.step(job, "Resuming public reading" if job["phase"] == "browser" else
-                  "Preparing local read" if job.get("toolCall") else
-                  "Thinking" if job["phase"] == "plan" else "Checking before saving")
-        ctx.save(job)
 
     def complete_request(self, ctx, job):
         pending = self._pending.get(job["id"])

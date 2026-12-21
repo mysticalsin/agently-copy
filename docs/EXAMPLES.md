@@ -285,3 +285,7 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-delete-review | [Local review separates workspaces to delete from workspaces to leave](examples/U-delete-review.png) | Local only | [DeletePlan](PARITY.md#deleteplan) |
 | U-delete-email | [The exact local address enables permanent removal](examples/U-delete-email.png) | Local only | [DeletePlan](PARITY.md#deleteplan) |
 | U-deleted | [Old process and tabs closed to the deleted account](examples/U-deleted.png) | Local only | [DeletePrivate](PARITY.md#deleteprivate) |
+| U-queue-chat | [One running turn and one queued follow-up with its own Stop](examples/U-queue-chat.png) | Local only | [Queue](PARITY.md#queue) |
+| U-queue-stop | [The first request stays active after cancelling the second](examples/U-queue-stop.png) | Local only | [Queue](PARITY.md#queue) |
+| U-queue-local | [Three live chats, a queued task and an outstanding review](examples/U-queue-local.png) | Local only | [QueueCapacity](PARITY.md#queuecapacity) |
+| U-queue-finished | [All four briefings finish while the page decision stays open](examples/U-queue-finished.png) | Local only | [QueueCapacity](PARITY.md#queuecapacity) |

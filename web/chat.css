@@ -46,7 +46,7 @@
 .turn .sent+.response,.turn .sent+.steps,.turn .sent+.thinking,.turn .sent+.handoff {margin-top:22px}
 .turn .sender {align-self:flex-end}
 .turn .sent+.thinking {margin-top:20px}
-.turn .thinking {height:20px;margin-bottom:2px}
+.turn .thinking {min-height:20px;margin-bottom:2px}
 .handoff,.thinking {color:var(--muted);font-size:.92rem;margin:2px 0}
 .thinking span {animation:busy 1.3s alternate infinite}
 .thinking .ib {opacity:0}

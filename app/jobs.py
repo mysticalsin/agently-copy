@@ -115,9 +115,6 @@ def submit(ctx, p, *, retry="", schedule="", child_of=""):
     model = thread["model"] or agent["model"]
     skill, pinned = skills.select(ctx, agent, p.prompt, p.skill)
     valid(len(set(p.attachments)) == len(p.attachments), "Remove duplicate files.")
-    count = ctx.one("SELECT count(*) FROM entries WHERE workspace=? AND owner=? AND kind='job' "
-                    "AND json_extract(data,'$.status')='queued'", ctx.wid, ctx.actor)[0]
-    valid(count < 20, "Your queue is full. Finish or stop a run before adding another.")
     if p.handoff:
         prior = ctx.get(p.handoff, "job")
         valid(prior["thread"] == p.thread and prior["status"] == "completed",

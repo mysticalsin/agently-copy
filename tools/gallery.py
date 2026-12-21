@@ -841,6 +841,39 @@ class Studio:
         expect(turn).to_have_attribute("aria-label", updated["agentName"] + " · " + updated["status"])
         return updated
 
+    def queue(self):
+        self.chat("Linus")
+        p = self.p
+        first = self.run("/page Field guide | Meet at the trailhead at ten.", 1)
+        self.run("/today", 0)
+        expect(p.locator(".thinking").last).to_contain_text("Waiting for the previous reply")
+        p.locator(".thinking").last.get_by_role("button", name="Stop").focus()
+        self.shot("U-queue-chat", "One running turn and one queued follow-up with its own Stop")
+        p.keyboard.press("Enter")
+        expect(p.locator(".turn").last).to_have_attribute("aria-label", "Linus · cancelled")
+        self.shot("U-queue-stop", "The first request stays active after cancelling the second")
+        agent = self.act("agent.hire", name="Trip planner", title="Coordinator", face="calendar",
+                         purpose="Prepare for field work.")
+        for name in ("Company writer", "Research partner", "Trip planner"):
+            p.locator(".roster-row").filter(has_text=name).click(modifiers=["Control"])
+        for thread in self.items("thread"):
+            if thread["target"] != self.agents["Linus"]:
+                self.act("job.send", thread=thread["id"], prompt="/today")
+        # The first page waits on review, releasing a slot. Queue one more
+        # request in Linus's chat to make the local three-job ceiling visible.
+        self.advance(first["id"], 1, ".conversation:first-child")
+        assert any(j["agent"] == agent["id"] for j in self.items("job"))
+        thread = next(t for t in self.items("thread") if t["target"] == self.agents["Linus"])
+        self.act("job.send", thread=thread["id"], prompt="/today")
+        expect(p.locator(".thinking").filter(has_text="Waiting for a local task")).to_have_count(1)
+        expect(p.locator(".thinking").filter(has_text="Thinking")).to_have_count(3)
+        self.shot("U-queue-local", "Three live chats, a queued task and an outstanding review")
+        self.worker.tick()
+        expect(p.locator(".thinking")).to_have_count(1)
+        self.worker.tick()
+        expect(p.locator(".thinking")).to_have_count(0)
+        self.shot("U-queue-finished", "All four briefings finish while the page decision stays open")
+
     def dock_activity(self):
         p = self.p
         self.prefs(dock=True, dots=True, transient=True, notch=True)
@@ -1434,7 +1467,7 @@ class Studio:
 
 
 SCENES = ("reference", "catalogs", "creation", "panels", "loading", "agent_settings", "settings",
-          "floating", "dock_activity", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "account_removal", "attention", "schedules", "review", "corrections", "note_chat", "page_chat", "web_sources", "agent_browser", "onboarding", "find_agents", "documents", "text_reader", "folders", "folder_output")
+          "floating", "dock_activity", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "account_removal", "queue", "attention", "schedules", "review", "corrections", "note_chat", "page_chat", "web_sources", "agent_browser", "onboarding", "find_agents", "documents", "text_reader", "folders", "folder_output")
 
 
 def index(captures):

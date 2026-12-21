@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import Field, ValidationError
 
 from . import (account_removal, agent_imports, agents, brain, discovery, exports, first_run, folder_io, folder_sync, folders,
-               library, local_tools, mail, model_status, note_checks, org, outside, previews, read_markers, rooms,
+               library, local_tools, mail, model_status, note_checks, org, outside, previews, queueing, read_markers, rooms,
                schedule_log, schedules, settings, shared_brain, storage, tool_protocol, transcription, updates, web, workspaces)
 from .actions import Edit, Input, execute
 from .catalog import CATALOG
@@ -66,6 +66,7 @@ def configuration(models=(), sites=(), agent_origins=(), tool_urls=(), brain_fol
 
 def snapshot(ctx):
     entries = ctx.all()
+    queueing.describe(ctx, entries)
     for index, item in enumerate(entries):
         if item["kind"] == "artifact":
             item.pop("text")

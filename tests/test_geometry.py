@@ -21,7 +21,9 @@ class Geometry(BrowserCase):
     def box(self, selector, expected, tolerance=1):
         el = self.p.locator(selector).first
         expect(el).to_be_visible()
-        rect = el.evaluate("node => node.getBoundingClientRect().toJSON()")
+        # Resolve and measure in the same browser task. A status refresh can
+        # replace a previously resolved DOM node between the two operations.
+        rect = self.p.evaluate("sel => document.querySelector(sel).getBoundingClientRect().toJSON()", selector)
         for field, target in zip(("x", "y", "width", "height"), expected):
             if target is not None:
                 self.assertAlmostEqual(rect[field], target, delta=tolerance, msg=f"{selector} {field}: {rect}")
@@ -52,7 +54,7 @@ class Geometry(BrowserCase):
         self.box(".panel", (1275, 40, 381, 1014))
         self.box(".composer", (465.5, 958, 640, 82))
         self.click("Canvas")
-        self.box(".frame", (48, 40, 1672, 1014))
+        self.box(".frame:has([data-widget])", (48, 40, 1672, 1014))
         for title, geometry in {
             "Needs you": (72, 200, 666, 436),
             "Working now": (750, 200, 530, 436),

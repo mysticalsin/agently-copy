@@ -142,6 +142,14 @@ function responseText(j){
   }
   return prose(j.result)
 }
+function progress(j){
+  if(j.status==='running')return 'Thinking…'
+  return ({
+    chat:'Waiting for the previous reply in this chat.',
+    room:'Waiting for the room to finish its current work.',
+    capacity:'Waiting for a local task to finish.'
+  })[j.queuedFor]||'Queued…'
+}
 export function runCard(j,compact=false) {
   const running=['queued','running'].includes(j.status)
   const failed=j.status==='failed'
@@ -158,7 +166,7 @@ export function runCard(j,compact=false) {
     ${j.delegatedBy || j.room?`<div class="handoff flex">${face(get(j.agent),18)}${j.delegatedBy?'Delegated to ':''}${h(j.agentName)}</div>`:''}
     ${j.answer?`<div class="bubble">${h(j.asked||j.question)}</div><div class="bubble sent">${h(j.answer)}</div>`:''}
     ${showSteps?steps(j):''}
-    ${running?`<div class="thinking flex" role="status">${face(get(j.agent),18)}<span>${j.status==='queued'?'Queued…':'Thinking…'}</span>
+    ${running?`<div class="thinking flex" role="status">${face(get(j.agent),18)}<span>${progress(j)}</span>
       ${mine(j)?ib('Square','Stop','stop',j.id,'',13):''}</div>`:''}
     ${workCards(j)}
     ${browseProgress(j)}

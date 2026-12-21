@@ -120,8 +120,10 @@ function runDefaults(){
     setting('Effort','Auto uses the default limit. High considers more passages and allows longer local model replies.',admin?choicesPref('effort','Effort',['Auto','Low','Medium','High'],'workspace'):muted(w.effort)),
     'agents you have keep theirs')+
     block('How many at once',setting('In Agently’s cloud','No cloud runner is connected. Cloud run limits and controls require a hosted account.',muted('Disconnected'))+
-      setting('On this computer','Applies to local runs in this workspace.',admin?selectPref('parallel','Concurrent local jobs',[1,2,3],'workspace'):muted(w.parallel)),
-      '','','','Chats and schedules share the available slots. Additional requests queue, up to 20 per person, and start as other work finishes.')+
+      setting('On this computer','Three local tasks per person across the workspaces on this server.',muted('3'))+
+      (w.parallel<3?setting('Earlier workspace limit','This workspace uses at most '+w.parallel+' of those slots.',
+        admin?button('Restore default','pref','workspace|parallel|3','btn'):muted(w.parallel)):''),
+      '','','','Chats, schedules and work cards share these slots. Each local chat answers one message at a time. The oldest ready task starts when a slot opens.')+
     block('In chats',setting('Send with','Shift-Return starts a new line.',choicesPref('send','Send with',[['Enter','Enter'],['Mod+Enter','⌘ Enter']]))+
       setting('Show steps','Open each answer’s steps by default.',toggle('steps','Show steps'))+
       setting('Open links in','Only public addresses you choose.',choicesPref('links','Open links in',['Agently','Your browser'])))+

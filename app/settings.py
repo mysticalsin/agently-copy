@@ -161,6 +161,7 @@ def update(ctx, p):
                            "(SELECT workspace FROM members WHERE address=?)", (ctx.wid, ctx.actor))
     elif p.group == "workspace":
         opts = WorkspaceOptions(**data)
+        valid(opts.parallel in (old["parallel"], 3), "The local limit is fixed at three per member.")
         valid(opts.model in ctx.config["models"], "Select an available model.")
         if opts.logo != old.get("logo"):
             validate_image(opts.logo)
