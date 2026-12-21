@@ -461,6 +461,45 @@ class Studio:
         self.esc()
         self.bar(False)
 
+    def decisions(self):
+        p = self.p
+        self.chat("Company writer")
+        body = "\n".join(f"Checkpoint {i} · Record the condition of the trail." for i in range(1, 43))
+        self.run("/page Route checklist | " + body)
+        self.shot("U-show-all", "A long local proposal requires opening the full text")
+        self.click("Show all")
+        expect(p.locator('#dialog [data-cmd="approve"]')).to_be_disabled()
+        self.shot("U-read-to-end", "Full review with Save disabled until the end")
+        self.click("Close", "#dialog")
+        self.click("More options for this request")
+        p.get_by_role("menuitem", name="Tell the agent what to do instead").click()
+        p.locator(".new-request input").fill("/page Route checklist | Check the first bridge.")
+        self.shot("U-alternative", "A new instruction, still unsent")
+        self.click("Cancel", ".new-request")
+        with p.expect_response(lambda res: res.url.endswith("/action/job.respond")):
+            self.click("No", ".request")
+        item = self.act("schedule.save", name="Morning journal", agent=self.agents["Linus"],
+                        prompt="/page Journal")
+        self.act("schedule.run", id=item["id"], version=item["version"])
+        self.worker.tick()
+        self.worker.tick()
+        self.navigate("canvas", ".canvas-body")
+        ticket = p.locator('[data-widget="Needs you"] .ticket')
+        ticket.click()
+        self.shot("U-schedule-question", "Scheduled question opened in place on Canvas")
+        self.click("Answer", "#dialog")
+        p.locator('#dialog [name="text"]').fill("The lake trail reopens at noon.")
+        with p.expect_response(lambda res: res.url.endswith("/action/job.respond")):
+            p.locator('#dialog [type="submit"]').click()
+        self.worker.tick()
+        self.worker.tick()
+        expect(ticket).to_contain_text("Save Journal?")
+        ticket.click()
+        self.shot("U-schedule-review", "Schedule decision with an expiry date")
+        self.click("Close", "#dialog")
+        p.locator('[data-widget="Schedules"] .ticket').click()
+        self.shot("U-schedule-card", "Same question answered and write pending on the schedule")
+
     def companion(self):
         """Capture a real auxiliary window rather than compositing two screenshots."""
         parent = self.p
@@ -519,6 +558,11 @@ class Studio:
         expect(p.locator("dialog")).to_contain_text("Verbatim check")
         self.shot("U-check", "Reviewer receipt with the scope of its check and a citation")
         self.esc()
+        show = p.locator('.turn [data-cmd="show-request"]')
+        if show.is_visible():
+            show.click()
+            p.locator('#dialog .request pre').press("End")
+            expect(p.locator('#dialog [data-cmd="approve"]')).to_be_enabled()
         with p.expect_response(lambda res: res.url.endswith("/action/job.respond")):
             self.click("Save page")
         result = self.advance(job["id"], 2)
@@ -543,7 +587,7 @@ class Studio:
 
 
 SCENES = ("reference", "catalogs", "creation", "panels", "loading", "agent_settings", "settings",
-          "floating", "transition", "conversation", "workflows", "companion")
+          "floating", "transition", "conversation", "workflows", "companion", "decisions")
 
 
 def index(captures):

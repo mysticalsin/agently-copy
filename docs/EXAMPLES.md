@@ -142,3 +142,9 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-denied | [Declined draft, retry and feedback choices](examples/U-denied.png) | Local only | [RoomStatus](PARITY.md#roomstatus) |
 | U-feedback | [Room status with a private room’s saved feedback](examples/U-feedback.png) | Local only | [RoomStatus](PARITY.md#roomstatus) |
 | U-window | [Pinned agent in a separate Chromium Picture-in-Picture window](examples/U-window.png) | Local only | [DockWindow](PARITY.md#dockwindow) |
+| U-show-all | [A long local proposal requires opening the full text](examples/U-show-all.png) | Local only | [ReadAll](PARITY.md#readall) |
+| U-read-to-end | [Full review with Save disabled until the end](examples/U-read-to-end.png) | Local only | [ReadAll](PARITY.md#readall) |
+| U-alternative | [A new instruction, still unsent](examples/U-alternative.png) | Local only | [Revise](PARITY.md#revise) |
+| U-schedule-question | [Scheduled question opened in place on Canvas](examples/U-schedule-question.png) | Local only | [ScheduleDecision](PARITY.md#scheduledecision) |
+| U-schedule-review | [Schedule decision with an expiry date](examples/U-schedule-review.png) | Local only | [ScheduleDecision](PARITY.md#scheduledecision) |
+| U-schedule-card | [Same question answered and write pending on the schedule](examples/U-schedule-card.png) | Local only | [ScheduleDecision](PARITY.md#scheduledecision) |
