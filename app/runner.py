@@ -8,7 +8,7 @@ import re
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from . import attention, brain, browsing, folder_output, history, note_requests, page_chats, page_edits, plans, schedule_review, skills, todos, workflows
+from . import attention, brain, browsing, folder_output, history, note_requests, page_chats, page_edits, plans, revenue, schedule_review, skills, todos, workflows
 from .catalog import TEAMS
 from .extract import filename
 from .jobs import finish, step, validate_job
@@ -163,8 +163,8 @@ def prepare(ctx, job):
             tool = "chat"
         valid(tool == "chat", "Use this skill with a plain message.")
         if job["skill"] == "Revenue report" and job["model"] == "Local tools":
-            result = skills.revenue(files)
-            step(job, "Grouped supplied payment rows by currency and status", "Revenue report")
+            result = revenue.report(files, arg)
+            step(job, "Calculated measures from the attached CSVs by currency", "Revenue report")
             return finish(ctx, job, "completed", result)
         valid(job["model"] != "Local tools", "This instruction skill needs a connected model.")
     else:

@@ -116,7 +116,7 @@ def submit(ctx, p, *, retry="", schedule="", child_of=""):
     room, sender, agent = participants(ctx, thread, p)
     shared = bool(room and room["shared"])
     model = thread["model"] or agent["model"]
-    skill, pinned = skills.select(ctx, agent, p.prompt, p.skill)
+    skill, pinned = skills.select(ctx, agent, p.prompt, p.skill, model)
     valid(len(set(p.attachments)) == len(p.attachments), "Remove duplicate files.")
     if p.handoff:
         prior = ctx.get(p.handoff, "job")

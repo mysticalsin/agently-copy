@@ -53,7 +53,7 @@ function detail(id){
     <div class="line"><div class="flex">${icon('WandSparkles')}${label}</div>${switchFor(item)}</div>
     <p class="prewrap">${h(item.instructions)}</p>
     <p class="dialog-hint">Use <code>/${h(slug(item.name))}</code> or choose Use a skill in chat.
-      ${revenue?'Local tools can total an attached CSV with amount, currency and status columns. Use paid, open, failed or refunded. Live billing access is disconnected.':'Instruction skills require a configured chat model. External apps stay disconnected.'}</p>
+      ${revenue?'Stripe is disconnected. Attach a CSV with amount, currency and status (paid, open, failed, refunded). Add account for rankings and date (YYYY-MM-DD) for monthly reports. Try <code>/revenue-report for October</code>. For recurring revenue attach a separate CSV with month (YYYY-MM), account, currency and mrr. Include zeroes for inactive accounts and the previous month to compare.':'Instruction skills require a configured chat model. External apps stay disconnected.'}</p>
     ${item.scope==='workspace'&&!s.ws.admin?'<p class="dialog-hint">An admin controls this workspace skill.</p>':''}
     <h3>Agents</h3>
     ${!on?'<small>Switch the skill on before assigning it.</small>':''}

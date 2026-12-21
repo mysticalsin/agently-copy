@@ -826,6 +826,44 @@ class Studio:
         self.prefs(notch=visible)
         self.p.set_viewport_size(MAC_BAR if visible else WIDE)
 
+    def composer(self):
+        from tests.test_revenue import MRR, PAYMENTS
+        p = self.p
+        self.act("skill.set", key="Revenue report", enabled=True, previous=False)
+        analyst = self.act("agent.hire", name="Revenue analyst", title="Accounting",
+                           purpose="Analyze the attached payment ledger.", face="star", skills=["Revenue report"])
+        room = self.act("room.save", name="Finance", goal="Review collections and recurring revenue",
+                        agents=[self.agents["Linus"], analyst["id"]])
+        self.navigate("agents/" + room["id"], ".conversation .composer")
+        box = p.locator(".composer textarea")
+        box.fill("@")
+        box.press("ArrowDown")
+        expect(p.get_by_role("listbox")).to_contain_text("Revenue analyst")
+        self.shot("U-at-agent", "Choose a recipient with the keyboard in a room")
+        box.fill("@rev")
+        box.press("ArrowDown")
+        box.press("Enter")
+        box.fill("/")
+        box.press("ArrowDown")
+        expect(p.get_by_role("option", selected=True)).to_contain_text("Revenue report")
+        self.shot("U-skills-menu", "Assigned skills and local commands for the selected agent")
+        box.press("Tab")
+        self.click("Add to message")
+        with p.expect_file_chooser() as picker:
+            p.get_by_role("menuitem", name="Attach files").click()
+        picker.value.set_files([dict(name=name, mimeType="text/csv", buffer=content.encode())
+                                for name, content in [("payments.csv", PAYMENTS), ("subscriptions.csv", MRR)]])
+        expect(p.locator(".chips")).to_contain_text("subscriptions.csv")
+        prompt = "/revenue-report for October"
+        box.fill(prompt)
+        self.shot("U-skilled", "A delegated skill with two CSV attachments before submission")
+        job = self.run(prompt)
+        assert job["status"] == "completed" and "MRR 125" in job["result"]
+        self.shot("U-monthly", "October payment rows and recurring revenue from two local files")
+        job = self.run("@Revenue analyst How did revenue do in October?")
+        assert job["status"] == "failed" and "Stripe is disconnected" in job["result"]
+        self.shot("U-stripe-off", "A monthly question without the required input fails with guidance")
+
     def room_roster(self):
         from tests.base import OTHER
         p = self.p
@@ -1678,7 +1716,7 @@ class Studio:
         self.esc()
 
 
-SCENES = ("reference", "catalogs", "creation", "room_roster", "panels", "loading", "agent_settings", "settings", "profile", "sessions",
+SCENES = ("reference", "catalogs", "creation", "room_roster", "composer", "panels", "loading", "agent_settings", "settings", "profile", "sessions",
           "floating", "dock_activity", "notch_activity", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "account_removal", "queue", "attention", "todos", "schedules", "review", "corrections", "note_chat", "page_chat", "web_sources", "agent_browser", "onboarding", "find_agents", "documents", "text_reader", "folders", "folder_output")
 
 

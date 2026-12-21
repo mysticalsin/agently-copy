@@ -323,3 +323,8 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-room-private | [The owner reviews private agents before sharing](examples/U-room-private.png) | Local only | [RoomShareReview](PARITY.md#roomsharereview) |
 | U-room-publication | [Explicit choice to share one specialist when the room is saved](examples/U-room-publication.png) | Local only | [RoomShareReview](PARITY.md#roomsharereview) |
 | U-room-shared | [A shared room with one lead and two people](examples/U-room-shared.png) | Local only | [RoomShareReview](PARITY.md#roomsharereview) |
+| U-at-agent | [Choose a recipient with the keyboard in a room](examples/U-at-agent.png) | Local only | [RoomMentions](PARITY.md#roommentions) |
+| U-skills-menu | [Assigned skills and local commands for the selected agent](examples/U-skills-menu.png) | Local only | [ComposerSkills](PARITY.md#composerskills) |
+| U-skilled | [A delegated skill with two CSV attachments before submission](examples/U-skilled.png) | Local only | [ComposerSkills](PARITY.md#composerskills) |
+| U-monthly | [October payment rows and recurring revenue from two local files](examples/U-monthly.png) | Local only | [RevenueMeasures](PARITY.md#revenuemeasures) |
+| U-stripe-off | [A monthly question without the required input fails with guidance](examples/U-stripe-off.png) | Local only | [RevenueMeasures](PARITY.md#revenuemeasures) |
