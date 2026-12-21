@@ -92,9 +92,14 @@ def save(ctx, p):
 
 
 def fire(ctx, item, when, automatic=False):
+    from .workflows import paused
+    paused_room = paused(ctx, item["room"])
     previous = ctx.get(item["last"], "job") if item["last"] else None
     blocked = previous and previous["status"] in ACTIVE
-    if blocked:
+    if paused_room:
+        valid(automatic, "The room owner has paused standing work.")
+        item.update(reason="Skipped while standing work was paused.", skipped=item["skipped"] + 1)
+    elif blocked:
         valid(automatic, "This schedule still has an active run.")
         item.update(reason="Skipped while the previous run is active.", skipped=item["skipped"] + 1)
     else:

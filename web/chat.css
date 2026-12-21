@@ -126,3 +126,14 @@
   .model-chip {max-width:45%}
 }
 @media(max-width:780px){.chat-list{position:absolute;z-index:6;left:43px;top:40px;bottom:30px;width:228px;background:var(--chrome);box-shadow:0 10px 32px #0004;border:1px solid var(--edge);border-radius:10px}}
+
+.procedure {padding-left:20px}
+.procedure li {padding-left:4px}
+.procedure li+li {margin-top:14px}
+.procedure li::marker {color:var(--muted)}
+.procedure li small {display:block;color:var(--muted);margin-top:3px}
+.flow-people {padding:10px 12px;display:grid;grid-template-columns:1fr 1fr;border-radius:10px;border:1px solid var(--edge);gap:10px}
+.flow-people legend {color:var(--muted);padding:0 6px;font-size:.9rem}
+.work-cards .card>h4 {font-weight:550;overflow-wrap:anywhere;margin-bottom:6px}
+.work-cards .card>.flex {min-height:34px;padding:5px 9px}
+.work-cards .menu-item {width:100%}

@@ -1,4 +1,4 @@
-import {s,action,all,get,agents,lead,mine,draw,preference,refresh,path,active} from './state.js'
+import {s,action,all,runs,get,agents,lead,mine,draw,preference,refresh,path,active} from './state.js'
 import {api} from './api.js'
 import {scheduleState,when} from './schedules.js'
 import {working,frame} from './shell.js'
@@ -12,8 +12,8 @@ const timeline=()=>s.filters.timeline||'Day'
 const layout=()=>s.ws.member.layout
 const editing=()=>!!s.filters.customize
 const currentDay=ms=>new Date(ms).toDateString()===new Date().toDateString()
-const waiting=()=>all('job').filter(j=>j.status==='waiting')
-const handled=()=>all('job').filter(j=>!active(j)&&currentDay(j.ended)).reverse()
+const waiting=()=>[...runs().filter(j=>j.status==='waiting'),...all('workflowProposal').filter(p=>p.state==='pending')]
+const handled=()=>runs().filter(j=>!active(j)&&currentDay(j.ended)).reverse()
 function greetings(){
   const hour=new Date().getHours()
   const nickname=s.ws.personal.nickname||s.ws.personal.name.split(' ')[0]
@@ -28,6 +28,8 @@ function title(name,extra=''){
   return `<div class="widget-title"><h4>${name==='Brain'?icon('Brain',16):''}${name}</h4>${extra}</div>`
 }
 function ticket(j) {
+  if(j.kind==='workflowProposal')return button(face(get(j.lead),24)+`<span class="fill"><strong>${h(get(j.room)?.name)} · Workflows</strong>
+    <span class="clip">${h(j.intent)} · ${h(j.spec.name)}</span></span>`+icon('ChevronRight',14),'flow-plan',j.id,'ticket')
   return button(`${face(get(j.agent),24)}<span class="fill"><strong class="clip">${h(j.agentName)} · ${h(j.wait||j.status)}</strong><span class="clip">${h(j.question&&j.status==='waiting'?j.question:j.prompt)}</span></span>
      <small>${clock(j.updated)}</small>${icon('ChevronRight',14)}`,active(j)?'job':'receipt',j.id,'ticket')
 }
@@ -49,7 +51,7 @@ function today(){
   const hour=new Date()
   const pct=clamp(((hour.getHours()-8)*60+hour.getMinutes())/720*100,0,100)
   const day=timeline()==='Day'
-  const list=all('job').filter(j=>currentDay(j.created))
+  const list=runs().filter(j=>currentDay(j.created))
   const scheduled=all('schedule').filter(q=>q.enabled&&currentDay(q.next))
   const items=[...list,...scheduled]
   const people=agents().filter(a=>a.lead||items.some(i=>i.agent===a.id))

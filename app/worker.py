@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 import httpx
 from fastapi import HTTPException
 
-from . import imports, jobs, runner, schedules
+from . import imports, jobs, runner, schedules, workflows
 from .store import Context, now, uid, valid
 
 LOG = logging.getLogger("agently.worker")
@@ -105,6 +105,8 @@ class Worker:
                     self.start_if_free(ctx, job)
                 elif job.get("claim"):
                     self.complete_model(ctx, job)
+                elif job["phase"] == "coordinate":
+                    workflows.coordinate(ctx, job)
                 elif job["phase"] == "apply":
                     runner.apply(ctx, job)
                 else:
@@ -131,14 +133,19 @@ class Worker:
 
     @staticmethod
     def start_if_free(ctx, job):
-        running = ctx.many("SELECT owner,json_extract(data,'$.thread') AS thread,"
+        running = ctx.many("SELECT id,owner,json_extract(data,'$.phase') AS phase,"
+                           "json_extract(data,'$.parentJob') AS parent,json_extract(data,'$.thread') AS thread,"
                            "json_extract(data,'$.room') AS room FROM entries WHERE kind='job' "
                            "AND workspace=? AND json_extract(data,'$.status')='running'", ctx.wid)
-        same = [j for j in running if j["owner"] == ctx.actor]
+        parent = job.get("parentJob")
+        if parent:
+            valid(any(j["id"] == parent and j["phase"] == "coordinate" for j in running),
+                  "The room stopped working on this card.")
+        same = [j for j in running if j["owner"] == ctx.actor and j["phase"] != "coordinate"]
         if len(same) >= min(3, ctx.options.get("parallel", 3)):
             return
-        if any(j["thread"] == job["thread"] or job["room"] and job["room"] == j["room"]
-               for j in running):
+        if any((j["thread"] == job["thread"] or job["room"] and job["room"] == j["room"])
+               and not (parent and parent in (j["id"], j["parent"])) for j in running):
             return
         job.update(status="running", started=job["started"] or now())
         jobs.step(job, "Thinking" if job["phase"] == "plan" else "Checking before saving")

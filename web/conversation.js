@@ -1,3 +1,4 @@
+import {workCards} from './workflows.js'
 import {proposalCard,setupCard} from './teams.js'
 import {activeSkill} from './skills.js'
 import {icon,face} from './icons.js'
@@ -129,6 +130,7 @@ export function runCard(j,compact=false) {
     ${showSteps?steps(j):''}
     ${running?`<div class="thinking flex" role="status">${face(get(j.agent),18)}<span>${j.status==='queued'?'Queued…':'Thinking…'}</span>
       ${mine(j)?ib('Square','Stop','stop',j.id,'',13):''}</div>`:''}
+    ${workCards(j)}
     ${j.status==='waiting'?requestCard(j):''}
     ${j.result?`<div class="bubble response ${failed?'danger':''}">${prose(j.result)}</div>`:''}
     ${planLink(j,compact)}
@@ -266,7 +268,7 @@ on('receipt',id=>{
     ${j.steps.map(st=>`<div class="flex"><small>${clock(st.at)}</small> ${h(st.tool)} ${h(st.text)}</div>`).join('')}
     ${j.proposal?`<details><summary>${h(j.proposal.name)} · ${h(j.decision||'pending')}</summary><pre>${h(j.proposal.text)}</pre></details>`:''}
     ${j.usage?`<small>Prompt tokens ${h(j.usage.prompt_eval_count)} · Reply tokens ${h(j.usage.eval_count)}</small>`:''}
-    <div>${prose(j.result)}</div>${outputLink(j)}${links(j)}
+    ${workCards(j)}<div>${prose(j.result)}</div>${outputLink(j)}${links(j)}
     ${j.retryOf && get(j.retryOf)?button('Original attempt','receipt',j.retryOf,'btn'):''}
     ${button('Open conversation','job',id,'btn')}</div>`,{form:false,width:520})
 })
@@ -293,11 +295,16 @@ on('answer',id=>{
   const j=get(id)
   dialog('Answer '+j.agentName,area('text',j.question,'','autofocus required rows="5"')+footer('Continue'),{submit:values=>action('job.respond',{...rev(j),choice:'answer',...values})})
 })
+function threadHasWorkflow(id){
+  const room=get(id)?.room
+  return room && all('workflow').some(f=>f.room===room&&!f.paused)
+}
 on('compose-plus',(id,el)=>{
   const a=actorFor(get(id))
   menu(el,`${row('Paperclip','Attach files','attach',id)}${row('Folder','From Artifacts','from-library',id)}
   ${row('UsersRound','Delegate','delegate',id)}
   ${a.skills.some(activeSkill)?row('WandSparkles','Use a skill','use-skill',id):''}
+  ${threadHasWorkflow(id)?row('ListChecks','Run workflow','prefill',id+'|work'):''}
   <hr><small>Local tools</small>${[['Search','Search Brain','search'],['FileText','Prepare a page','page'],['Mail','Write a draft','draft'],['File','Create text file','file'],['Shield','Plan a file in chat','check-file'],...(a.lead?[['UsersRound','Plan a room','room']]:[]),['Brain','Suggest a memory','remember'],['BookOpen','Sourced brief','brief'],['List','Summarize','summary'],['ListChecks','Extract action items','actions'],['CalendarDays','Brief me on today','today'],['CircleHelp','List commands','help']].map(([glyph,name,tool])=>row(glyph,name,'prefill',id+'|'+tool)).join('')}`,{above:true,width:240})
 })
 on('prefill',key=>{const [id,tool]=key.split('|');focusComposer(id,'main','/'+tool+' ')})

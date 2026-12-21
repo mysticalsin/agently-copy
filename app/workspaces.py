@@ -142,7 +142,7 @@ def remove_member(ctx, p):
     for obj in departing.all():
         if obj["owner"] == p.address:
             if obj["kind"] == "job":
-                interrupt(departing, obj, "Membership ended.")
+                interrupt(departing, departing.get(obj["id"]), "Membership ended.")
             if obj["kind"] == "import" and obj["status"] in ("queued", "paused", "failed"):
                 from .imports import control, Control
                 control(departing, Control(id=obj["id"], operation="cancel"))

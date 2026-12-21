@@ -21,6 +21,11 @@ def step(job, text, tool=""):
 
 def finish(ctx, job, status, text):
     assert status in TERMINAL and job["status"] in ACTIVE
+    if status != "completed" and job.get("cards"):
+        for card in job["cards"]:
+            for key in (card["work"], card["review"]):
+                if key:
+                    interrupt(ctx, ctx.get(key, "job"), "The parent workflow stopped.")
     job.update(status=status, result=text, ended=now(), wait="", phase="done")
     job.pop("claim", None)
     step(job, status.capitalize())
@@ -121,6 +126,8 @@ def submit(ctx, p, *, retry="", schedule="", child_of=""):
                phase="plan", status="queued", steps=[], citations=[], wait="", question="",
                started=0, ended=0, answer="", result="", output="", proposal=None, decision="",
                retryOf=retry, handoff=p.handoff, schedule=schedule)
+    if child_of:
+        job["parentJob"] = child_of
     files = attachments(ctx, job, agent)
     job["fileVersions"] = {f["id"]: f["version"] for f in files}
     if room:
@@ -146,6 +153,7 @@ def send(ctx, p):
 @action("job.retry", Target)
 def retry(ctx, p):
     job = ctx.get(p.id, "job", own=True)
+    valid(not job.get("parentJob"), "Retry the whole workflow from the lead’s receipt.")
     valid(job["status"] in ("denied", "cancelled", "failed"), "Only unsuccessful runs can be retried.")
     attempt = submit(ctx, Send(thread=job["thread"], delegate=job["agent"], prompt=job["prompt"],
                                skill=job["skill"], attachments=job["attachments"], handoff=job["handoff"]),
@@ -225,4 +233,7 @@ def validate_job(ctx, job):
         item = ctx.get(citation["id"], "knowledge")
         valid(item["version"] == citation["version"] and permitted(ctx, item, agent["id"], room),
               "A source changed or was withdrawn. Review the latest source before retrying.")
+    if job.get("workflow"):
+        from .workflows import validate_team
+        validate_team(ctx, job)
     return thread, room, agent, attachments(ctx, job, agent)

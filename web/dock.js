@@ -1,4 +1,4 @@
-import {s,all,agents,lead,current,get,mainThread,action,draw,preference,navigate,mine,afterDraw} from './state.js'
+import {s,all,runs,agents,lead,current,get,mainThread,action,draw,preference,navigate,mine,afterDraw} from './state.js'
 import {messages,composer,focusComposer} from './conversation.js'
 import {icon,face,mark} from './icons.js'
 import {$,$$,on,fire,guard,h,ib,button,menu,row,dialog,dismiss,selected,rev,toast,empty,clamp} from './ui.js'
@@ -39,8 +39,8 @@ function notch(){
   const p=s.ws.personal
   if(!p.notch) return ''
   const waiting=all('job').filter(j=>j.status==='waiting')
-  const working=all('job').filter(j=>['queued','running'].includes(j.status))
-  const done=all('job').filter(j=>j.ended>Date.now()-(j.status==='failed'?60000:12000)&&!s.ws.member.dismissed.includes(j.id)).reverse()
+  const working=runs().filter(j=>['queued','running'].includes(j.status))
+  const done=runs().filter(j=>j.ended>Date.now()-(j.status==='failed'?60000:12000)&&!s.ws.member.dismissed.includes(j.id)).reverse()
   const visible=[...(p.cards?waiting:[]),...(p.live?working:[]),...(p.cards?done:[])]
   const resting=p.rest==='Linus'?face(lead(),17):mark(16)
   const content=visible.length?visible.map(j=>`<div class="notch-row">

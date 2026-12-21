@@ -13,7 +13,8 @@ export const lead=()=>all('agent').find(a=>a.lead)
 export const mine=obj=>obj?.owner===s.ws.actor
 export const agents=()=>all('agent').filter(a=>!a.archived)
 export const mainThread=id=>all('thread').find(t=>t.type==='main' && t.target===id)
-export const jobs=id=>all('job').filter(j=>j.thread===id)
+export const runs=()=>all('job').filter(j=>!j.parentJob)
+export const jobs=id=>runs().filter(j=>j.thread===id)
 export const active=j=>['queued','running','waiting'].includes(j?.status)
 export const taskTarget=j=>get(j?.thread)?.target || j?.agent
 export const current=()=>get(s.id) || lead()
@@ -132,6 +133,8 @@ export function applyRoute() {
   $('#page')?.focus({preventScroll:true})
 }
 export function openJob(job) {
+  if(job?.parentJob)job=get(job.parentJob)
+  if(!job) return toast('This conversation is unavailable.',true)
   const t=get(job.thread)
   navigate('agents/'+t.target+'/'+t.id)
   requestAnimationFrame(()=>requestAnimationFrame(()=>{

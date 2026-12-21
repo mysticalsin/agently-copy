@@ -7,7 +7,7 @@ local operations below can propose a write. Approval and application are separat
 import re
 from datetime import datetime, timezone
 
-from . import brain, plans, skills
+from . import brain, plans, skills, workflows
 from .catalog import TEAMS
 from .extract import filename
 from .jobs import finish, step, validate_job
@@ -44,7 +44,7 @@ def waiting(ctx, job, kind, title):
 def today(ctx, job):
     day = datetime.now(timezone.utc).date()
     def matches(item):
-        return item["room"] == job["room"] and item["id"] != job["id"]
+        return item["room"] == job["room"] and item["id"] != job["id"] and not item.get("parentJob")
     jobs = [j for j in ctx.all("job") if matches(j)]
     waiting = [j for j in jobs if j["status"] == "waiting"]
     completed = [j for j in jobs if j["status"] == "completed" and
@@ -65,9 +65,11 @@ def today(ctx, job):
 
 
 def prior_turns(ctx, thread, job):
+    if job.get("parentJob"):
+        return []
     turns = []
     for item in ctx.all("job"):
-        if item["status"] != "completed" or item["id"] == job["id"]:
+        if item["status"] != "completed" or item["id"] == job["id"] or item.get("parentJob"):
             continue
         current = item["thread"] == thread["id"] and item["created"] <= job["created"]
         branch = item["thread"] == thread.get("parent") and item["ended"] <= thread.get("cutoff", 0)
@@ -130,6 +132,8 @@ def model_request(ctx, job, thread, agent, room, material, skill):
 
 
 def prepare(ctx, job):
+    if job.get("parentJob"):
+        return workflows.run_card(ctx, job)
     thread, room, agent, files = validate_job(ctx, job)
     tool, arg = parse(job["prompt"], agent)
     docs = []
@@ -155,6 +159,8 @@ def prepare(ctx, job):
         valid(job["model"] != "Local tools", "This instruction skill needs a connected model.")
     else:
         skill = ""
+    if tool == "work":
+        return workflows.start(ctx, job, room, agent, arg, files)
     if tool == "room":
         return plans.room(ctx, job, agent, arg)
     if tool == "check-file":
@@ -178,7 +184,7 @@ def prepare(ctx, job):
         return finish(ctx, job, "completed",
                       "Local tools\n/search topic\n/today\n/summary\n/actions\n/brief topic\n"
                       "/page title | body\n/draft title | body\n/file name.txt | contents\n"
-                      "/check-file new.txt | contents\n/room name (Linus)\n"
+                      "/check-file new.txt | contents\n/room name (Linus)\n/work card (room)\n"
                       "/remember text\nUse + to attach files or delegate to an agent.")
     valid(tool in ("chat", "search", "summary", "actions"), "Unknown tool. Use /help to list local tools.")
     if tool in ("chat", "search") or not docs:

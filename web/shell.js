@@ -1,5 +1,5 @@
 import {api,download} from './api.js'
-import {s,action,all,agents,lead,get,active,draw,mainThread,navigate,switchWorkspace,refresh,preference,openJob} from './state.js'
+import {s,action,all,runs,agents,lead,get,active,draw,mainThread,navigate,switchWorkspace,refresh,preference,openJob} from './state.js'
 import {$,$$,dialog,dismiss,footer,h,button,ib,field,area,row,menu,guard,on,fire,toast,searchField,selected,empty,confirmAction} from './ui.js'
 import {icon,mark,face} from './icons.js'
 
@@ -52,10 +52,10 @@ function navigation() {
   </nav>`
 }
 export function working() {
-  return all('job').filter(j=>['running','queued'].includes(j.status))
+  return runs().filter(j=>['running','queued'].includes(j.status))
 }
 function statusBar() {
-  const work=working(), wait=all('job').filter(j=>j.status==='waiting')
+  const work=working(), wait=[...all('job').filter(j=>j.status==='waiting'),...all('workflowProposal').filter(x=>x.state==='pending')]
   return `<footer class="statusbar">${button(`<i class="dot ${work.length?'busy':''}"></i>${work.length} working`,'status','','quiet')}${wait.length?button(wait.length+' need you','go','canvas','quiet'):''}<span class="fill"></span></footer>`
 }
 export const frame=(list,main,cls='')=>`${list?`<aside class="side-list ${cls}-list">${list}</aside>`:''}<main class="frame ${cls}" tabindex="-1" id="page">${main}</main>`
@@ -138,7 +138,7 @@ function searchable() {
     ...all('artifact').map(a=>[a.name,'preview',a.id,'File',a.type]),
     ...all('knowledge').filter(k=>k.state==='approved' && get(k.source)?.enabled).map(k=>[k.title,'knowledge',k.id,'Brain',k.text]),
     ...all('schedule').map(a=>[a.name,'schedule',a.id,'Repeat',a.prompt]),
-    ...all('job').reverse().map(j=>[j.prompt.slice(0,80),'job',j.id,'MessageCircle',j.prompt+' '+j.result])
+    ...runs().reverse().map(j=>[j.prompt.slice(0,80),'job',j.id,'MessageCircle',j.prompt+' '+j.result])
   ]
   return targets
 }

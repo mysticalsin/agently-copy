@@ -51,7 +51,7 @@ function pane(target,thread,split=false) {
       <div class="fill"></div>
       ${split?ib('Maximize2','Open alone','agent',target.id)+ib('X','Close pane','close-pane',target.id):''}
       ${side?ib('X','Back to main chat','agent',target.id):''}
-      ${room && !split?ib('Activity','Status','room-status',target.id)+ib('UsersRound','Members','room-details',target.id):''}
+      ${room && !split?ib('Activity','Status','room-status',target.id)+ib('UsersRound','Members','room-details',target.id)+ib('ListChecks','Workflows','flows',target.id):''}
       ${!split?ib('PanelRight','Toggle panel','toggle-panel','',selected(s.rail),16):''}
     </div>
     ${thread?messages(thread):'<div class="load" role="status">Opening chat…</div>'}
@@ -108,7 +108,7 @@ on('room-details',id=>{
     <div class="stack">${[r.owner,...r.members].map(person=>`<div class="flex">${icon('UserRound')}${h(person)}</div>`).join('')}</div>
     ${r.rules?`<h4>Rules</h4><p>${h(r.rules)}</p>`:''}
     <small>${h(r.permission||'Ask me first')} · ${h(r.location)}</small>
-    ${button('Status','room-status',id,'btn')}
+    ${button('Status','room-status',id,'btn')+button('Workflows','flows',id,'btn')}
     ${mine(r)?button('Members and settings','room-form',id,'btn')+button('Delete room','room-delete',id,'quiet danger'):button('Leave room','room-leave',id,'quiet danger')}`,{form:false})
 })
 on('room-form',key=>{
