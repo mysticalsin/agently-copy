@@ -47,8 +47,16 @@ def unpack(row):
     return {**data, **obj}
 
 
+class ClosedAccount(HTTPException):
+    """This running instance belongs to an identity that no longer exists."""
+
+    def __init__(self):
+        super().__init__(410, "This local account was deleted. Its session has ended.")
+
+
 class Database:
     def __init__(self, path):
+        self.identity = None
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
         # Serialize the version check with upgrades across local app instances.
@@ -82,6 +90,10 @@ class Database:
             db.execute("PRAGMA foreign_keys=ON")
             if write is not None:
                 db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
+            if self.identity and not db.execute(
+                "SELECT 1 FROM accounts WHERE address=? AND instance=?", self.identity
+            ).fetchone():
+                raise ClosedAccount()
             yield db
             if write:
                 from .org import record

@@ -73,7 +73,8 @@ export function welcome() {
   return `<main class="welcome"><section>${face('orbit',56)}<h1>Welcome to Agently</h1>
     <p>Start with Linus in your own local workspace.</p>${button('Create a workspace','new-workspace','','primary')}
     ${s.session.invitations.length?button('View invitations','invites','','btn'):''}
-    <small>This copy stores data on this computer.</small></section></main>`
+    <small>This copy stores data on this computer.</small>
+    ${s.session.user.prefs.setup?button('Delete account…','delete-account','','quiet'):''}</section></main>`
 }
 on('new-workspace',()=>{
   dialog('Create a workspace',`${field('name','Workspace name','My Workspace','required maxlength="80" autofocus')}<p class="dialog-hint">Your agents, conversations, files and Brain stay separate from other workspaces.</p>${footer('Create workspace')}`,{

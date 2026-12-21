@@ -38,7 +38,7 @@ export function rememberDraft(state,thread){
       sessionStorage.removeItem(key)
       return
     }
-    sessionStorage.setItem(key,JSON.stringify({actor:state.ws.actor,...serialize(d)}))
+    sessionStorage.setItem(key,JSON.stringify({actor:state.ws.actor,instance:state.session.user.instance,...serialize(d)}))
   }catch{
     // An older value would be misleading on reload if the latest save failed.
     try{sessionStorage.removeItem(key)}catch{}
@@ -62,7 +62,7 @@ export function restoreDrafts(state){
       const id=key.slice(base.length)
       let d
       try{d=JSON.parse(sessionStorage.getItem(key))}catch{}
-      if(!writable(state,id)||!valid(d)||d.actor!==actor){
+      if(!writable(state,id)||!valid(d)||d.actor!==actor||d.instance!==state.session.user.instance){
         sessionStorage.removeItem(key)
         continue
       }

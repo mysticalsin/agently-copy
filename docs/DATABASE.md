@@ -42,6 +42,7 @@ The [store](../app/store.py) locks a sibling `.migrate` file before it checks `P
 | 008 | Per-account export queue, ZIP bytes and triggers that remove cached archives on data or access removal |
 | 009 | Grouped reasons for missed schedules, individual wall-clock instants and an index for active scheduled jobs |
 | 010 | Queue for changed workspaces, versioned note comparisons and a rolling per-member allowance |
+| 011 | Per-lifetime local account IDs and indexes for scoped deletion |
 
 SQLite uses WAL and foreign keys. The sibling `.worker` lock elects one dispatcher even when multiple local windows have different identities. Keep all app processes on the same version and configuration. Do not delete active locks, WAL or shared memory files. A lock file left after a crash does not hold an operating-system lock.
 
@@ -51,7 +52,20 @@ Settings → Privacy → Export everything requests one local ZIP for the proces
 
 The ZIP is unencrypted. It may contain personal information or untrusted files. The operator can remove it. Removing a record you own, losing room access or leaving a workspace invalidates the cached ZIP, including an unfinished build. This does not delete downloaded copies or promise physical erasure in SQLite, WAL or backups. The server rejects expired downloads immediately, checks for revocation between chunks and releases expired ZIP storage on dispatcher ticks. A client that has already received bytes may retain them. A queued or interrupted build restarts with a new read snapshot on the next startup. The archive limit is 512 MiB. Larger builds fail explicitly. Individual file downloads and the single-workspace JSON option remain available.
 
-The public [data guide](https://agently.dev/help/app/data-and-deletion) describes hosted email verification and a download window of seven days. This implementation shows progress and ready status in the local app. No external notifications, identity verification, account deletion or hosted service is connected. The ZIP is for reading and portability. Use the database backup procedure for recovery.
+The public [data guide](https://agently.dev/help/app/data-and-deletion) describes hosted email verification and a download window of seven days. This implementation shows progress and ready status in the local app. No external notifications, identity verification or hosted service is connected. The ZIP is for reading and portability. Use the database backup procedure for recovery.
+
+## Delete a local account
+
+**Settings → Privacy → Delete account** opens a fresh impact review. It lists which workspaces will be deleted and which will remain. When you own a workspace with other people, **Manage people** takes you to that workspace so you can transfer ownership or review the separate workspace deletion control. No change takes place on opening or cancelling this review. Submit the exact local address to permanently delete your account. An intervening edit, new membership or transfer invalidates the review. A previously configured account with no workspace left can access deletion from the welcome screen.
+
+This action operates only on the current SQLite database. The host selects the identity. Typing its address confirms intent without proving identity. There are no hosted credentials, billing checks, verification codes, email deliveries or remote account operations here. Never expose this server to untrusted users.
+
+- The transaction removes workspaces in which you are the sole owner and only member, private work, private schedules, membership and reporting links, personal archives, pending invitations by or for you and account settings. This includes private objects in workspaces you left. Foreign keys remove stored bytes, old versions, staged imports and schedule history.
+- Current shared contributions stay under **Deleted user**. The author label has no usable address or membership. The app removes the retiring account’s revision history and structured attribution. It preserves authored content that might mention a name, copies already obtained by other people and other people's records.
+- Shared rooms with remaining members stay within the same audience. Their existing workspace owner takes over if already a participant, otherwise the first remaining participant takes over. Room runs stop and schedules pause. A room without remaining participants is deleted with its contents.
+- Only the visible portion of a shared personal schedule passes to the workspace owner. It is paused on the new owner’s Linus with review required. Room schedules stay in the room, paused under its owner. This local policy preserves privacy where the hosted guide leaves room access unspecified.
+- Deletion ends access from existing account processes and clears drafts in open tabs that receive the event. Restarting with the same address creates an empty account with a different record ID. Older browser drafts without this ID are discarded on upgrade. Stop stale servers, close old tabs and remove local browser data separately on devices that were offline.
+- This operation cannot undo already submitted requests, erase downloaded files, original connected folders, external services or backups, or guarantee forensic erasure from disk. It has no undo. The [data guide](https://agently.dev/help/app/data-and-deletion) describes the hosted flow. The [synthetic example](examples/U-delete-review.png) illustrates this build.
 
 ## Recovery
 

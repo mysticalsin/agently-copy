@@ -12,7 +12,7 @@ The table pairs 84 native frames across all eleven user recordings with screensh
 
 ## Findings
 
-- Matching the 64, 70 and 90 point rows and section gaps moved T-agent-dock from 8.114 to 6.230 and T-devices from 8.897 to 8.706. T-privacy moved from 9.895 to 7.898 after accounting for used browsers and section alignment. The local host cannot reproduce Mac permissions or sign-ins. N-empty changed from 8.241 to 4.615 with adjusted placement and wrapping.
+- Matching the 64, 70 and 90 point rows and section gaps moved T-agent-dock from 8.114 to 6.230 and T-devices from 8.897 to 8.706. T-privacy moved from 9.895 to 7.883 after accounting for used browsers and section alignment. The local host cannot reproduce Mac permissions or sign-ins. N-empty changed from 8.241 to 4.615 with adjusted placement and wrapping.
 
 - Matching Marketplace card heights and spacing reduced regional error from 14.892 to 7.914 for M-browse and from 12.045 to 6.487 for M-specialists. N-card moved from 9.181 to 5.890, N-sign-in from 9.534 to 6.026 and A-model from 9.227 to 7.067. Labels, symbols, sign-in availability and model choices still differ.
 - Correcting the sheet header, label wrapping, scroll gutter and account rows reduced P-opencode from 12.474 to 8.984, P-chatgpt from 9.618 to 7.217 and P-key from 9.901 to 8.651. The free model description and Ollama row now occupy 130 and 71 points. The signed-out screen does not establish how a successful connection works. No credentials were created or submitted.
@@ -66,7 +66,7 @@ python3 -m tools.frames --renders "$OUTPUT" --private-output "$OVERLAYS" \
 | <a name="n-sign-in"></a>[N-sign-in](examples/N-sign-in.png) | 20.00 | (639, 205, 1089, 880) | 2.962 | 6.026 | 6.20% | 2.61% |
 | <a name="t-notifications"></a>[T-notifications](examples/T-notifications.png) | 2.40 | (668, 96, 1348, 1054) | 4.667 | 7.856 | 6.16% | 3.34% |
 | <a name="t-devices"></a>[T-devices](examples/T-devices.png) | 4.60 | (668, 96, 1348, 1054) | 4.964 | 8.706 | 7.34% | 4.20% |
-| <a name="t-privacy"></a>[T-privacy](examples/T-privacy.png) | 6.10 | (668, 96, 1348, 1054) | 4.832 | 7.898 | 6.34% | 3.76% |
+| <a name="t-privacy"></a>[T-privacy](examples/T-privacy.png) | 6.10 | (668, 96, 1348, 1054) | 4.827 | 7.883 | 6.32% | 3.75% |
 | <a name="t-plans-and-keys"></a>[T-plans-and-keys](examples/T-plans-and-keys.png) | 9.50 | (668, 96, 1348, 1054) | 4.743 | 8.070 | 5.93% | 3.70% |
 | <a name="t-how-agents-run"></a>[T-how-agents-run](examples/T-how-agents-run.png) | 10.60 | (668, 96, 1348, 1054) | 4.665 | 7.850 | 6.74% | 3.58% |
 | <a name="t-connected-agents"></a>[T-connected-agents](examples/T-connected-agents.png) | 12.18 | (668, 96, 1348, 1054) | 4.535 | 7.469 | 5.36% | 3.26% |

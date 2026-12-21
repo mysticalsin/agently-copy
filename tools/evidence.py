@@ -6,6 +6,8 @@ from .frames import SAMPLES
 # Use stable feature identifiers instead of matching localized button text.
 FEATURES = {
     "Frame": "H",
+    "DeletePlan": "U-delete-blocked U-delete-review U-delete-email",
+    "DeletePrivate": "U-deleted",
     "FolderTarget": "U-folder-output U-folder-ask",
     "FolderWrite": "U-folder-created",
     "FolderProof": "U-folder-float U-folder-receipt U-folder-exists",

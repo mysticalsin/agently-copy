@@ -484,6 +484,34 @@ class Studio:
         self.click("Remove export", "dialog")
         self.shot("U-export-remove", "Remove the archive while keeping workspace records")
 
+    def account_removal(self):
+        # Each gallery scene owns a temporary SQLite file. Only synthetic
+        # .invalid identities participate in this destructive illustration.
+        from tests.base import OTHER
+        p = self.p
+        self.server.post("workspaces", name="Personal journal")
+        self.act("people.invite", address=OTHER)
+        with ExitStack() as stack:
+            peer = Loopback(self.server.db, OTHER)
+            stack.callback(peer.close)
+            peer.start()
+            peer.post(f"invitations/{self.wid}", accept=True)
+            self.navigate("settings/privacy", ".settings-page")
+            self.click("Delete account…")
+            expect(p.locator("dialog")).to_contain_text("Transfer ownership first")
+            self.shot("U-delete-blocked", "Account removal blocked until the team has a different owner")
+            self.esc()
+            self.act("people.role", address=OTHER, role="owner")
+            self.click("Delete account…")
+            expect(p.locator("dialog [name=email]")).to_be_visible()
+            self.shot("U-delete-review", "Local review separates workspaces to delete from workspaces to leave")
+            p.locator("dialog [name=email]").fill(self.server.actor)
+            self.shot("U-delete-email", "The exact local address enables permanent removal")
+            self.click("Delete local account")
+            expect(p.get_by_role("heading", name="This local session has ended")).to_be_visible()
+            self.shot("U-deleted", "Old process and tabs closed to the deleted account")
+            assert peer.get("w/"+self.wid)["role"] == "owner"
+
     def email_drafts(self):
         self.chat("Company writer")
         p = self.p
@@ -1406,7 +1434,7 @@ class Studio:
 
 
 SCENES = ("reference", "catalogs", "creation", "panels", "loading", "agent_settings", "settings",
-          "floating", "dock_activity", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "attention", "schedules", "review", "corrections", "note_chat", "page_chat", "web_sources", "agent_browser", "onboarding", "find_agents", "documents", "text_reader", "folders", "folder_output")
+          "floating", "dock_activity", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "account_removal", "attention", "schedules", "review", "corrections", "note_chat", "page_chat", "web_sources", "agent_browser", "onboarding", "find_agents", "documents", "text_reader", "folders", "folder_output")
 
 
 def index(captures):

@@ -281,3 +281,7 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-notch-hidden | [Notch content hidden while the workspace remains visible](examples/U-notch-hidden.png) | Local only | [Notch](PARITY.md#notch) |
 | U-dock-left | [Larger left dock, vertical position and chat clamped to the lower edge](examples/U-dock-left.png) | Local only | [DockDrag](PARITY.md#dockdrag) |
 | U-dock-strip | [A strip remains at the right edge when the dock hides](examples/U-dock-strip.png) | Local only | [DockDrag](PARITY.md#dockdrag) |
+| U-delete-blocked | [Account removal blocked until the team has a different owner](examples/U-delete-blocked.png) | Local only | [DeletePlan](PARITY.md#deleteplan) |
+| U-delete-review | [Local review separates workspaces to delete from workspaces to leave](examples/U-delete-review.png) | Local only | [DeletePlan](PARITY.md#deleteplan) |
+| U-delete-email | [The exact local address enables permanent removal](examples/U-delete-email.png) | Local only | [DeletePlan](PARITY.md#deleteplan) |
+| U-deleted | [Old process and tabs closed to the deleted account](examples/U-deleted.png) | Local only | [DeletePrivate](PARITY.md#deleteprivate) |

@@ -37,6 +37,7 @@ class BrainServer:
         self.actor = actor
         self.version = len(list((ROOT / "migrations").glob("*.sql")))
         self.phase = "new"
+        self.instance = None
 
     @contextmanager
     def reading(self):
@@ -48,6 +49,9 @@ class BrainServer:
             require(db.execute("PRAGMA user_version").fetchone()[0] == self.version)
             ctx = Context(db, self.workspace, self.actor)
             require(ctx.admin)
+            current = ctx.one("SELECT instance FROM accounts WHERE address=?", self.actor)[0]
+            require(self.instance is None or current == self.instance)
+            self.instance = current
             yield ctx
 
     def respond(self, data):

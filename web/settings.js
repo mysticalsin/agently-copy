@@ -1,4 +1,5 @@
 import {registerSettings} from './settings-search.js'
+import './account-removal.js'
 import {exportSetting} from './export-data.js'
 import {s,lead,get,all,agents,path,mine} from './state.js'
 import {working,frame,settingsMap,accents,appIcons} from './shell.js'
@@ -147,10 +148,10 @@ function privacy(){
     block('Your data',exportSetting()+
       setting('Analytics cookies','No tracking cookies in this build.',inactiveSwitch('Analytics cookies'))+
       setting('Usage analytics','No analytics service is connected. Local records and the activity visible in your workspace stay on this server.',inactiveSwitch('Usage analytics')))+
-    block('Danger zone',setting('Delete your account','There is no external account. Owners can remove a local workspace from its settings.',open('Workspace','go','settings/workspace',true)))
+    block('Danger zone',setting('Delete your account','Delete this local account, its private work and workspaces where you’re the only member.',button('Delete account…','delete-account','','quiet danger')))
 }
 window.addEventListener('beforeunload',e=>{
-  if(s.ws?.personal.quitWarning && working().some(mine)){e.preventDefault();e.returnValue=true}
+  if(!s.closed && s.ws?.personal.quitWarning && working().some(mine)){e.preventDefault();e.returnValue=true}
 })
 function linus(){
   return block('Linus',setting('Chief of staff','Your personal lead for this workspace.',open('Open','agent',lead().id,true))+

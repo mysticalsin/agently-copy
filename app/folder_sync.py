@@ -7,7 +7,7 @@ from pathlib import PurePosixPath
 from fastapi import HTTPException
 
 from . import brain, folder_io as disk, folders, library
-from .store import Context, now, require, unpack, valid
+from .store import ClosedAccount, Context, now, require, unpack, valid
 
 LOG = logging.getLogger("agently.folders")
 
@@ -209,6 +209,9 @@ class Monitor:
             try:
                 active = scan_once(self.store, self.config)
                 self.stop.wait(.1 if active else .75)
+            except ClosedAccount:
+                self.stop.set()
+                return
             except Exception as exc:
                 LOG.warning("Folder monitor paused (%s)", type(exc).__name__)
                 self.stop.wait(5)

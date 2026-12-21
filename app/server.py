@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import Field, ValidationError
 
-from . import (agent_imports, agents, brain, discovery, exports, first_run, folder_io, folder_sync, folders,
+from . import (account_removal, agent_imports, agents, brain, discovery, exports, first_run, folder_io, folder_sync, folders,
                library, local_tools, mail, model_status, note_checks, org, outside, previews, read_markers, rooms,
                schedule_log, schedules, settings, shared_brain, storage, tool_protocol, transcription, updates, web, workspaces)
 from .actions import Edit, Input, execute
@@ -124,6 +124,8 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
     config = {**configuration(), **(config or {}), "tool_user": actor, "folder_user": actor, "site_user": actor}
     with store.connect(True) as db:
         workspaces.introduce(db, actor)
+        instance = db.execute("SELECT instance FROM accounts WHERE address=?", (actor,)).fetchone()[0]
+        store.identity = (actor, instance)
     worker = Worker(store, config)
     monitor = folder_sync.Monitor(store, config)
 
@@ -150,6 +152,8 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
                 or origin and origin != "http://" + host
                 or request.headers.get("sec-fetch-site") in ("cross-site", "same-site")):
             return JSONResponse({"detail": "Use the local app window."}, status_code=403)
+        if request.headers.get("x-account-instance", instance) != instance:
+            return JSONResponse({"detail": "The local account changed. This session has ended."}, status_code=410)
         if request.method not in ("GET", "HEAD"):
             if request.headers.get("x-agently") != "local":
                 return JSONResponse({"detail": "Open the app to make changes."}, status_code=403)
@@ -185,6 +189,16 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
             result["capabilities"]["localTools"] = bool(config.get("tool_urls"))
             result["archive"] = exports.status(db, actor)
             return result
+
+    @app.get("/api/account/removal")
+    def deletion_preview():
+        with store.connect(False) as db:
+            return account_removal.preview(db, actor)
+
+    @app.post("/api/account/removal")
+    def delete_account(confirmation: account_removal.Confirmation):
+        with store.connect(True) as db:
+            return account_removal.remove(db, actor, confirmation)
 
     @app.get("/api/models")
     def models():

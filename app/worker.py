@@ -9,7 +9,7 @@ import httpx
 from fastapi import HTTPException
 
 from . import browsing, discovery, exports, folder_output, imports, jobs, local_tools, note_checks, runner, schedules, site_reader, tool_protocol, updates, workflows
-from .store import Context, now, uid, valid
+from .store import ClosedAccount, Context, now, uid, valid
 
 LOG = logging.getLogger("agently.worker")
 
@@ -67,6 +67,9 @@ class Worker:
                 try:
                     active = self.tick()
                     self.stop.wait(0.075 if active else 0.22)
+                except ClosedAccount:
+                    self.stop.set()
+                    return
                 except Exception:
                     LOG.exception("Dispatcher paused after a local error")
                     self.stop.wait(1)
