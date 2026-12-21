@@ -4,7 +4,7 @@ import {api,root} from './api.js'
 import {$,$$,announce,dismiss,fail,on,toast} from './ui.js'
 
 export const s={
-  session:null, catalog:null, ws:null, objects:new Map(), page:'agents', id:'', sub:'',
+  session:null, archive:null, catalog:null, ws:null, objects:new Map(), page:'agents', id:'', sub:'',
   pane:null, rail:'', previousPanel:'Agent', extra:[], paneThreads:{}, branch:null, float:'', notch:false,
   drafts:new Map(), filters:{}, offline:false, busy:false, error:'', callbacks:[], renders:0
 }
@@ -195,6 +195,7 @@ export async function switchWorkspace(wid, preserve=false) {
     const session=await api('session')
     if(generation!==epoch)return
     s.session=session
+    s.archive=session.archive
     pruneDrafts(session)
     lastUser=session.user.revision
     if(companion && !s.session.workspaces.some(w=>w.id===companion.workspace))return companion.close()
@@ -245,8 +246,13 @@ async function check() {
   const generation=epoch
   try {
     if(!s.ws)return await checkWelcome(generation)
+    const last=s.archive
     const res=await api(path()+'/revision')
     if (generation!==epoch) return
+    if(res.archive && s.archive===last && (last?.state!==res.archive.state || last?.id!==res.archive.id)){
+      s.archive=res.archive
+      window.dispatchEvent(new Event('export-status'))
+    }
     if (res.workspace>s.ws.revision || res.user>lastUser || s.offline) await refresh(true,true)
     if(generation===epoch)offline(false)
   } catch (err) {

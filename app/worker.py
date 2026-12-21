@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 import httpx
 from fastapi import HTTPException
 
-from . import imports, jobs, local_tools, runner, schedules, tool_protocol, updates, workflows
+from . import exports, imports, jobs, local_tools, runner, schedules, tool_protocol, updates, workflows
 from .store import Context, now, uid, valid
 
 LOG = logging.getLogger("agently.worker")
@@ -35,6 +35,7 @@ class Worker:
         self.executor = ThreadPoolExecutor(max_workers=6, thread_name_prefix="model")
         self.website_checks = updates.Dispatcher(store, config, self.executor)
         self.stop = threading.Event()
+        self.exports = exports.Dispatcher(store, self.executor, self.stop)
         self.loop = None
         self._due = 0
         self._pending = {}
@@ -70,6 +71,7 @@ class Worker:
 
     def tick(self, stamp=None):
         stamp = now() if stamp is None else stamp
+        self.exports.tick(stamp)
         self.website_checks.tick(stamp)
         if stamp >= self._due:
             with self.store.connect(True) as db:

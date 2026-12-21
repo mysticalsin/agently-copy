@@ -1,5 +1,5 @@
 import {registerSettings} from './settings-search.js'
-import {api,download} from './api.js'
+import {exportSetting} from './export-data.js'
 import {s,lead,get,all,agents,refresh,path,mine} from './state.js'
 import {working,frame,settingsMap,accents,appIcons} from './shell.js'
 import {supported as canDetach} from './companion.js'
@@ -134,11 +134,10 @@ function privacy(){
     block('Agent browsers',[...agents(),...all('room')].map(a=>setting(a.name,
       (a.kind==='room'?'Room · ':'')+'No website cookies are kept.',
       open('Clear history','browser-clear',a.id),'','Globe')).join(''),'each history stays separate in this window')+
-    block('Your data',setting('Export data','Download your records from this workspace as JSON. Download original binaries separately from Artifacts.',open('Export','export-data'))+
+    block('Your data',exportSetting()+
       setting('Analytics cookies','No tracking cookies in this build.',muted('Off'))+setting('Usage analytics','Nothing sent to an analytics provider.',muted('Off')))+
     block('Danger zone',setting('Delete your account','There is no external account. Owners can remove a local workspace from its settings.',open('Workspace','go','settings/workspace',true)))
 }
-on('export-data',async()=>download('workspace.json',JSON.stringify(await api(path()+'/export'),null,2),'application/json'))
 function devices(){
   const items=all('artifact').filter(mine)
   const size=items.reduce((sum,item)=>sum+item.size,0)

@@ -175,6 +175,21 @@ class Studio:
             self.click(name)
             self.shot("M-" + name.lower(), "Artifacts · empty " + name.lower() + " view")
 
+    def exports(self):
+        self.act("artifact.create", name="Field notes", text="# Notes\nThe workspace opens at ten.")
+        self.navigate("settings/privacy", ".settings-page")
+        self.click("Request export", ".settings-page")
+        self.shot("U-export-request", "Scope and storage warning before requesting a private ZIP")
+        self.click("Request export", "dialog")
+        expect(self.p.locator("dialog")).to_contain_text("Queued")
+        self.shot("U-export-queued", "Cancel or close while waiting for the dispatcher")
+        self.worker.tick()
+        self.worker.exports.future.result(timeout=5)
+        expect(self.p.locator("dialog")).to_contain_text("Your export is ready")
+        self.shot("U-export-ready", "Local download and expiration details for one account")
+        self.click("Remove export", "dialog")
+        self.shot("U-export-remove", "Remove the archive while keeping workspace records")
+
     def email_drafts(self):
         self.chat("Company writer")
         p = self.p
@@ -744,7 +759,7 @@ class Studio:
 
 
 SCENES = ("reference", "catalogs", "creation", "panels", "loading", "agent_settings", "settings",
-          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts")
+          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports")
 
 
 def index(captures):

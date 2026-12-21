@@ -73,6 +73,8 @@ FEATURES = {
     "DockSettings": "T-agent-dock",
     "Billing": "T-billing",
     "Connections": "T-connections",
+    "ExportScope": "U-export-request U-export-ready",
+    "ExportRequest": "U-export-queued U-export-remove",
     "MCPShared": "U-shared-brain",
     "CustomName": "U-connect-tool",
     "CustomAuth": "U-tool-blocked",

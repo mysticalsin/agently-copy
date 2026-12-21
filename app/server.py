@@ -6,11 +6,11 @@ from urllib.parse import quote
 
 from fastapi import FastAPI, Form, HTTPException, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import Field, ValidationError
 
-from . import (agent_imports, agents, brain, library, local_tools, mail, model_status, org, outside, rooms,
+from . import (agent_imports, agents, brain, exports, library, local_tools, mail, model_status, org, outside, rooms,
                schedules, settings, shared_brain, tool_protocol, updates, web, workspaces)
 from .actions import Edit, Input, execute
 from .catalog import CATALOG
@@ -23,6 +23,10 @@ STATIC = ROOT.parent / "web"
 
 class Confirmations(Input):
     requests: list[str] = Field(max_length=100)
+
+
+class ExportRequest(Input):
+    previous: str = Field("", max_length=32)
 
 
 class NewWorkspace(Input):
@@ -164,6 +168,7 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
             result = workspaces.session(db, actor)
             result["capabilities"] = {k: config[k] for k in ("models", "sites")}
             result["capabilities"]["localTools"] = bool(config.get("tool_urls"))
+            result["archive"] = exports.status(db, actor)
             return result
 
     @app.get("/api/models")
@@ -206,7 +211,7 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
         with store.connect(False) as db:
             ctx = context(db, wid)
             user = ctx.one("SELECT revision FROM accounts WHERE address=?", actor)
-            return dict(workspace=ctx.revision, user=user["revision"])
+            return dict(workspace=ctx.revision, user=user["revision"], archive=exports.status(db, actor))
 
     @app.post("/api/w/{wid}/confirmations")
     def confirmations(wid: str, batch: Confirmations):
@@ -372,11 +377,37 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
             return Response(schedules.calendar_export(context(db, wid)), media_type="text/calendar",
                             headers={"Content-Disposition": 'attachment; filename="schedules.ics"'})
 
+    @app.get("/api/exports")
+    def personal_export():
+        with store.connect(False) as db:
+            return exports.status(db, actor)
+
+    @app.post("/api/exports")
+    def request_export(p: ExportRequest):
+        with store.connect(True) as db:
+            return exports.request(db, actor, p.previous)
+
+    @app.post("/api/exports/{key}/remove")
+    def remove_export(key: str):
+        with store.connect(True) as db:
+            exports.remove(db, actor, key)
+            return exports.status(db, actor)
+
+    @app.get("/api/exports/{key}")
+    def download_export(key: str):
+        with store.connect(False) as db:
+            size = exports.downloadable(db, actor, key)["size"]
+        return StreamingResponse(exports.contents(store, actor, key, size), media_type="application/zip",
+                                 headers={"Content-Length": str(size),
+                                          "Content-Disposition": 'attachment; filename="local-data.zip"'})
+
     @app.get("/api/w/{wid}/export")
     def export(wid: str):
         with store.connect(False) as db:
             ctx = context(db, wid)
             mine = [item for item in ctx.all() if item["owner"] == actor]
+            for item in mine:
+                item.pop("claim", None)
             return dict(workspace=ctx.name, personal=settings.personal(ctx), records=mine)
 
     app.mount("/", StaticFiles(directory=STATIC, html=True), name="ui")

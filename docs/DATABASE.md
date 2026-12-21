@@ -39,8 +39,17 @@ The [store](../app/store.py) locks a sibling `.migrate` file before it checks `P
 | 005 | Index of completed turns by conversation |
 | 006 | Refresh deadlines and a single audit plan per workspace |
 | 007 | Seven-day deadline on outstanding scheduled approvals and an expiry index |
+| 008 | Per-account export queue, ZIP bytes and triggers that remove cached archives on data or access removal |
 
 SQLite uses WAL and foreign keys. The sibling `.worker` lock elects one dispatcher even when multiple local windows have different identities. Keep all app processes on the same version and configuration. Do not delete active locks, WAL or shared memory files. A lock file left after a crash does not hold an operating-system lock.
+
+## Personal downloads
+
+Settings → Privacy → Export everything requests one local ZIP for the process identity. The dispatcher takes a consistent read snapshot, writes the ZIP to a temporary file and publishes it inside a transaction. It reads only the current versions of records owned by this account that are still visible to it. Each workspace index maps IDs to JSON, readable Markdown for knowledge, skills and jobs, original uploads, and authored file contents. Other members’ records, staged import lines, previous revisions, transient claim IDs and unsent composer text in the browser are outside the archive. Local workspaces under other database paths are separate.
+
+The ZIP is unencrypted. It may contain personal information or untrusted files. The operator can remove it. Removing a record you own, losing room access or leaving a workspace invalidates the cached ZIP, including an unfinished build. This does not delete downloaded copies or promise physical erasure in SQLite, WAL or backups. The server rejects expired downloads immediately, checks for revocation between chunks and releases expired ZIP storage on dispatcher ticks. A client that has already received bytes may retain them. A queued or interrupted build restarts with a new read snapshot on the next startup. The archive limit is 512 MiB. Larger builds fail explicitly. Individual file downloads and the single-workspace JSON option remain available.
+
+The public [data guide](https://agently.dev/help/app/data-and-deletion) describes hosted email verification and a download window of seven days. This implementation shows progress and ready status in the local app. No external notifications, identity verification, account deletion or hosted service is connected. The ZIP is for reading and portability. Use the database backup procedure for recovery.
 
 ## Recovery
 

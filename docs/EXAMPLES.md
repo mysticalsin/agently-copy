@@ -172,3 +172,7 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-mail-canvas | [Needs you links to the same pending drafts](examples/U-mail-canvas.png) | Local only | [MailCanvas](PARITY.md#mailcanvas) |
 | U-mail-defer | [One deferred draft, with a way back to review](examples/U-mail-defer.png) | Local only | [MailCanvas](PARITY.md#mailcanvas) |
 | U-mail-file | [Unsent email file with headers, source and local download](examples/U-mail-file.png) | Local only | [MailExport](PARITY.md#mailexport) |
+| U-export-request | [Scope and storage warning before requesting a private ZIP](examples/U-export-request.png) | Local only | [ExportScope](PARITY.md#exportscope) |
+| U-export-queued | [Cancel or close while waiting for the dispatcher](examples/U-export-queued.png) | Local only | [ExportRequest](PARITY.md#exportrequest) |
+| U-export-ready | [Local download and expiration details for one account](examples/U-export-ready.png) | Local only | [ExportScope](PARITY.md#exportscope) |
+| U-export-remove | [Remove the archive while keeping workspace records](examples/U-export-remove.png) | Local only | [ExportRequest](PARITY.md#exportrequest) |
