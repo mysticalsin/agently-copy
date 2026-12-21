@@ -1,3 +1,4 @@
+import {signalDraft} from './companion.js'
 import {workCards} from './workflows.js'
 import {proposalCard,setupCard} from './teams.js'
 import {activeSkill} from './skills.js'
@@ -197,6 +198,7 @@ function syncComposer(el) {
   const running=jobs(id).some(j=>mine(j)&&['queued','running'].includes(j.status))
   if(d.text!==el.value) d.nonce=null
   d.text=el.value
+  signalDraft(id)
   for (const form of $$('.composer[data-thread="'+id+'"]')) {
     const other=$('textarea',form)
     if(other!==el) other.value=el.value
@@ -245,6 +247,7 @@ document.addEventListener('submit',guard(async e=>{
     if(s.ws?.id!==wid)return
     if(d.nonce===nonce) s.drafts.delete(id)
     d.sending=false
+    signalDraft(id)
     document.dispatchEvent(new CustomEvent('sent'))
     draw()
     focusComposer(id,context)
@@ -344,6 +347,7 @@ function chip(encoded,remove=false) {
     if(d.skill && !recipient(id).skills.includes(d.skill))d.skill=''
   }
   d.nonce=null
+  signalDraft(id)
   dismiss()
   draw()
   focusComposer(id)

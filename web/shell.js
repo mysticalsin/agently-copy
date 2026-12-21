@@ -56,7 +56,7 @@ export function working() {
 }
 function statusBar() {
   const work=working(), wait=[...all('job').filter(j=>j.status==='waiting'),...all('workflowProposal').filter(x=>x.state==='pending')]
-  return `<footer class="statusbar">${button(`<i class="dot ${work.length?'busy':''}"></i>${work.length} working`,'status','','quiet')}${wait.length?button(wait.length+' need you','go','canvas','quiet'):''}<span class="fill"></span></footer>`
+  return `<footer class="statusbar">${button(`<i class="dot ${work.length?'busy':''}"></i>${work.length} working`,'status','','quiet')}${wait.length?button(wait.length+' need you','go','canvas','quiet'):''}<span class="fill"></span>${s.detached?button('Return dock','attach-dock','','quiet'):''}</footer>`
 }
 export const frame=(list,main,cls='')=>`${list?`<aside class="side-list ${cls}-list">${list}</aside>`:''}<main class="frame ${cls}" tabindex="-1" id="page">${main}</main>`
 export function shell(page,dock='') {

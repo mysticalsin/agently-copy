@@ -1,6 +1,7 @@
 import {api,download} from './api.js'
 import {s,lead,get,all,agents,action,refresh,draw,afterDraw,preference,path,mine} from './state.js'
 import {working,frame,settingsMap,accents,appIcons} from './shell.js'
+import {supported as canDetach} from './companion.js'
 import {pins} from './dock.js'
 import {icon,face,mark} from './icons.js'
 import {$,$$,on,fire,h,ib,button,menu,row,dialog,dismiss,field,area,footer,date,clock,checked,disabled,rev,guard,toast,selected,empty,confirmAction,select,checkbox,searchField,choices} from './ui.js'
@@ -100,7 +101,9 @@ function dockSettings(){
   const list=pins()
   return block('Position',
     setting('Show the agent dock','',toggle('dock','Show the agent dock'))+
-    setting('Position','',muted('Inside the app window'))+setting('Display','',muted('With the Agently window'))+
+    setting('Position',s.detached?'In a Picture-in-Picture window.':'Inside the app window.',
+      p.dock&&canDetach?(s.detached?open('In the app window','attach-dock'):open('Above other apps','detach')):muted(p.dock?'Picture-in-Picture unavailable':'Dock off'))+
+    setting('Display','',muted(s.detached?'Move the floating window to a display.':'With the Agently window'))+
     setting('Screen edge','',choicesPref('edge','Screen edge',['Left','Right']))+
     setting('Dock size','60 to 160%',range('dockSize','Dock size',60,160,5))+
     setting('Position on edge','You can also drag the dock.',range('dockY','Position on edge',0,100))+

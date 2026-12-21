@@ -345,6 +345,33 @@ class Studio:
         self.esc()
         self.bar(False)
 
+    def companion(self):
+        """Capture a real auxiliary window rather than compositing two screenshots."""
+        parent = self.p
+        self.prefs(dock=True, transient=False)
+        guide = self.act("agent.hire", name="Trail guide", purpose="Look up trail reports.")
+        self.act("settings", group="member", values={"pins": [guide["id"]]})
+        self.act("brain.add", text="Cedar Loop opens on Friday. Bring water.", title="Cedar notice")
+        self.navigate("canvas", ".dash-grid")
+        self.click("Chat with Trail guide")
+        self.run("/search Cedar", surface=".float-chat")
+        self.click("Conversation menu", ".float-chat")
+        # Chromium stalls Document PiP requests with fetch interception. All
+        # resources still come from the same local origin. Observe them here.
+        self.context.unroute_all()
+        self.context.on("request", lambda req: self.errors.append("Non-local request")
+                        if not req.url.startswith(self.server.url) else None)
+        with self.context.expect_page() as opening:
+            parent.get_by_role("menuitem", name="Above other apps").click()
+        self.p = opening.value
+        self.p.set_viewport_size({"width": 456, "height": 560})
+        expect(self.p.locator(".float-chat .response")).to_contain_text("Cedar Loop")
+        self.shot("U-window", "Pinned agent in a separate Chromium Picture-in-Picture window")
+        with self.p.expect_event("close"):
+            self.click("Close floating chat")
+        self.p = parent
+        self.prefs(dock=False, transient=True)
+
     def workflows(self):
         """Document local decisions beyond the end of the supplied chat clip."""
         agent = self.agents
@@ -400,7 +427,7 @@ class Studio:
 
 
 SCENES = ("reference", "catalogs", "creation", "panels", "agent_settings", "settings",
-          "floating", "conversation", "workflows")
+          "floating", "conversation", "workflows", "companion")
 
 
 def index(captures):
@@ -414,7 +441,8 @@ def index(captures):
         "",
         "The browser uses 1728 × 1084 at 2×, or 1728 × 1117 with a 33-point in-window activity area. "
         "Public images contain one pixel per logical point. "
-        "F-detail uses the 621 × 785 logical crop. No original screenshots, "
+        "F-detail uses the 621 × 785 logical crop. U-window shows a 456 × 560 auxiliary window. "
+        "No original screenshots, "
         "recordings, account information, provider inventory or unrelated desktop content are included.",
         "",
         "Regenerate from a temporary database with `python3 -m tools.gallery`. "

@@ -2,7 +2,7 @@
 
 These are screenshots of this build running on Linux Chromium with synthetic data. The [observation ledger](REFERENCE.md) describes the original Mac captures. Each letter identifies the matching reference or request. U marks local outcomes that were never observed in the supplied videos.
 
-The browser uses 1728 × 1084 at 2×, or 1728 × 1117 with a 33-point in-window activity area. Public images contain one pixel per logical point. F-detail uses the 621 × 785 logical crop. No original screenshots, recordings, account information, provider inventory or unrelated desktop content are included.
+The browser uses 1728 × 1084 at 2×, or 1728 × 1117 with a 33-point in-window activity area. Public images contain one pixel per logical point. F-detail uses the 621 × 785 logical crop. U-window shows a 456 × 560 auxiliary window. No original screenshots, recordings, account information, provider inventory or unrelated desktop content are included.
 
 Regenerate from a temporary database with `python3 -m tools.gallery`. This exercises the same worker used by the application. It advances one transaction at a time for short-lived states. The date, time, sample prompts, empty services, agent configuration and local controls differ from the reference. No credentials are needed.
 
@@ -121,3 +121,4 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-report | [Saved page opened from its job](examples/U-report.png) |
 | U-denied | [Declined draft, retry and feedback choices](examples/U-denied.png) |
 | U-feedback | [Room status with a private room’s saved feedback](examples/U-feedback.png) |
+| U-window | [Pinned agent in a separate Chromium Picture-in-Picture window](examples/U-window.png) |

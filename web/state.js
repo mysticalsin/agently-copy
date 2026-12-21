@@ -86,6 +86,10 @@ async function install(wid, reset=false) {
     }
   }
   if (s.float && (!get(s.float) || get(s.float).archived || !s.ws.personal.dock)) s.float=''
+  if(window.agentlyCompanion && !s.ws.personal.dock) {
+    window.agentlyCompanion.close()
+    return
+  }
   draw(reset)
 }
 export async function refresh(includeSession=false) {
@@ -120,6 +124,7 @@ export function preference(group, values) {
 }
 export function navigate(route) {
   dismiss()
+  if(window.agentlyCompanion)return window.agentlyCompanion.open(route)
   const where='#'+route.replace(/^#/, '')
   if (location.hash===where) applyRoute()
   else location.hash=where
@@ -156,20 +161,23 @@ export function openJob(job) {
 export async function switchWorkspace(wid, preserve=false) {
   settingUp=true
   const generation=++epoch
+  window.dispatchEvent(new Event('workspace-changing'))
+  const companion=window.agentlyCompanion
   dismiss()
   Object.assign(s,{ws:null,objects:new Map(),busy:true,filters:{},extra:[],pane:null,
-    float:'',branch:null,rail:'',notch:false,drafts:new Map(),error:''})
-  if (!preserve) history.replaceState(null,'','#agents')
+    float:'',branch:null,rail:'',notch:false,drafts:companion?.drafts||new Map(),error:''})
+  if (!preserve && !companion) history.replaceState(null,'','#agents')
   applyRoute()
   try {
     const session=await api('session')
     if(generation!==epoch)return
     s.session=session
     lastUser=session.user.revision
-    const key=[wid,localStorage.getItem(localKey())].find(id=>s.session.workspaces.some(w=>w.id===id))
+    if(companion && !s.session.workspaces.some(w=>w.id===companion.workspace))return companion.close()
+    const key=companion?.workspace || [wid,localStorage.getItem(localKey())].find(id=>s.session.workspaces.some(w=>w.id===id))
       ||s.session.workspaces[0]?.id
     if (key) {
-      localStorage.setItem(localKey(),key)
+      if(!companion)localStorage.setItem(localKey(),key)
       await install(key,true)
     }
     if(generation===epoch)s.offline=false

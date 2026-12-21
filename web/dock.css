@@ -42,3 +42,16 @@
 .notch-row {display:flex;align-items:center;gap:10px;min-height:52px}
 .notch-content p {color:#aaaaaa;padding:12px}
 .notch-row small {display:block;overflow-wrap:anywhere;color:#aaa}
+
+/* The operating system owns the outer border, placement and close control. */
+.companion #app {padding:0;background:var(--chrome)}
+.companion .dock-assembly {--dock-width:min(24vw,calc(56px * var(--mag)))}
+.companion .float-chat {width:calc(100vw - var(--dock-width) - 20px);height:calc(100dvh - 20px)}
+.companion .float-chat .history {max-width:580px}
+.companion .float-chat .compose-wrap {max-width:580px}
+.companion .float-chat header {flex-shrink:1}
+@media(max-width:320px) {
+  .companion .float-chat .compose-wrap,.companion .float-chat .history {width:calc(100% - 16px)}
+  .companion .float-chat header {gap:3px;padding:0 6px}
+  .companion .float-chat .bubble {max-width:98%}
+}

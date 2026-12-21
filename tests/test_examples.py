@@ -23,7 +23,8 @@ class GitExamples(unittest.TestCase):
             data = files[key].read_bytes()
             self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n")
             dims = struct.unpack(">II", data[16:24])
-            self.assertIn(dims, [(621, 785)] if key == "F-detail" else [(1728, 1084), (1728, 1117)])
+            crops = {"F-detail": [(621, 785)], "U-window": [(456, 560)]}
+            self.assertIn(dims, crops.get(key, [(1728, 1084), (1728, 1117)]))
             # No EXIF, annotations, browser metadata or additional data after IEND.
             pos = 8
             tags = []

@@ -1,4 +1,5 @@
 import {s,all,runs,agents,lead,current,get,mainThread,action,draw,preference,navigate,mine,afterDraw} from './state.js'
+import {host,supported} from './companion.js'
 import {messages,composer,focusComposer} from './conversation.js'
 import {icon,face,mark} from './icons.js'
 import {$,$$,on,fire,guard,h,ib,button,menu,row,dialog,dismiss,selected,rev,toast,empty,clamp} from './ui.js'
@@ -37,7 +38,7 @@ function floating(a) {
 }
 function notch(){
   const p=s.ws.personal
-  if(!p.notch) return ''
+  if(!p.notch||host) return ''
   const waiting=all('job').filter(j=>j.status==='waiting')
   const working=runs().filter(j=>['queued','running'].includes(j.status))
   const done=runs().filter(j=>j.ended>Date.now()-(j.status==='failed'?60000:12000)&&!s.ws.member.dismissed.includes(j.id)).reverse()
@@ -53,11 +54,11 @@ function notch(){
 }
 export function dock(){
   const p=s.ws.personal
-  if(!p.dock) return notch()
+  if(!p.dock||s.detached) return notch()
   const list=pins()
   const temporary=p.transient?agents().filter(a=>!a.lead && !list.includes(a.id) && (s.float===a.id || unseen(a))):[]
   const waiting=all('job').some(j=>j.status==='waiting' && mine(j))
-  const a=get(s.float)
+  const a=get(s.float)||(host?lead():null)
   return notch()+`<div class="dock-assembly ${p.edge.toLowerCase()} ${p.hideDock&&!a?'auto-hide':''} ${p.strip?'strip':''} ${waiting?'waiting':''}" style="--mag:${p.dockSize/100};--dy:${p.dockY}%">
     <nav class="agent-dock" aria-label="Agent dock" data-scroll="dock">
       ${pinned(lead())}${list.map(key=>pinned(get(key))).join('')}
@@ -98,6 +99,7 @@ on('float',async id=>{
   await markSeen(get(id))
 })
 on('float-close',id=>{
+  if(host)return host.close()
   s.float=''
   draw()
   $('.dock-face[data-key="'+id+'"]')?.focus({preventScroll:true})
@@ -116,9 +118,10 @@ on('dock-menu',(id,el)=>{
     (setup && get(setup.target)?row('UsersRound','Open room','agent',setup.target):'')+
     (a.lead?'':row(pinned?'PinOff':'Pin',pinned?'Remove from dock':'Keep on the dock','dock-pin',id))+
     (pinned?row('ArrowUp','Move up','dock-up',id)+row('ArrowDown','Move down','dock-down',id):'')+
+    (host?row('Laptop','In the app window','attach-dock'):supported?row('Maximize2','Above other apps','detach',id):'')+
     '<hr>'+row('Settings','Agent dock settings','go','settings/dock')
-  const host=el?.isConnected?el:$('.dock-face[data-key="'+id+'"]')||$('.workspace')
-  menu(host,html,{side:true,width:216})
+  const anchor=el?.isConnected?el:$('.dock-face[data-key="'+id+'"]')||$('.workspace')
+  menu(anchor,html,{side:true,width:216})
 })
 on('dock-pin',id=>{
   const list=pins()
@@ -152,7 +155,7 @@ document.addEventListener('pointerdown',e=>{
     wasDragged=false
     drag={y:e.clientY,initial:el.parentElement.getBoundingClientRect().top+el.clientHeight/2,el:el.parentElement}
   }
-  if(s.float&&!e.target.closest('.dock-assembly,#popover,dialog')) {
+  if(!host&&s.float&&!e.target.closest('.dock-assembly,#popover,dialog')) {
     s.float=''
     // Retain the rest of the DOM so the intended outside click still lands.
     $('.float-chat')?.remove()
@@ -184,7 +187,7 @@ document.addEventListener('pointerup',()=>{
 })
 document.addEventListener('keydown',e=>{
   if(e.defaultPrevented||$('#dialog[open]'))return
-  if(e.altKey&&e.code==='Space'&&s.ws?.personal.notch){
+  if(!host&&e.altKey&&e.code==='Space'&&s.ws?.personal.notch){
     e.preventDefault()
     guard(fire)('notch')
   }
