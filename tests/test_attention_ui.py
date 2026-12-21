@@ -24,6 +24,40 @@ class Attention(BrowserCase):
         return self.server.act(self.wid, "mail.prepare", thread=self.threads[thread],
                                **{**NOTE, "subject": f"Hours {index}"})
 
+    def test_keyboard_mouse_order_live_refresh_restart_and_reset(self):
+        p = self.p
+        for index in range(3):
+            self.prepare(index, index % 2)
+        other = self.new_tab()
+        other.goto(self.server.url+"#canvas")
+        secondary = other.locator(".attention-tickets .draft-ticket")
+        items = self.widget.locator(".ranked-row")
+        expect(items).to_have_count(3)
+        initial = self.server.get("w/"+self.wid)["inbox"]["ids"]
+        before = [item["proposal"]["name"] for key in initial for item in self.entries("job") if item["id"] == key]
+        review = items.nth(1).get_by_role("button", name="Review")
+        review.press("Alt+ArrowUp")
+        expect(items.first).to_contain_text(before[1])
+        expect(items.first.get_by_role("button", name="Review")).to_be_focused()
+        expect(secondary.first).to_contain_text(before[1])
+        items.last.drag_to(items.first)
+        expect(items.first).to_contain_text(before[2])
+        expect(secondary.first).to_contain_text(before[2])
+        self.server.stop()
+        self.server.start()
+        p.reload()
+        expect(items.first).to_contain_text(before[2])
+        self.click("Needs you options")
+        self.choose("Change order")
+        self.click("Move down "+before[2], self.dialog)
+        expect(self.dialog.locator(".ranked-row").first).to_contain_text(before[1])
+        expect(self.dialog.get_by_role("button", name="Move down "+before[2])).to_be_focused()
+        self.click("Reset order and preferences", self.dialog)
+        expect(items.first).to_contain_text(before[0])
+        expect(secondary.first).to_contain_text(before[0])
+        self.assertFalse(self.server.get("w/"+self.wid)["inbox"]["learned"])
+        self.assertEqual([item["status"] for item in self.entries("job")], ["waiting"]*3)
+
     def test_narrow_gates_four_live_drafts_restore_group_and_review_from_roster(self):
         p = self.p
         for i in range(6):

@@ -290,3 +290,5 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-queue-local | [Three live chats, a queued task and an outstanding review](examples/U-queue-local.png) | Local only | [QueueCapacity](PARITY.md#queuecapacity) |
 | U-queue-finished | [All four briefings finish while the page decision stays open](examples/U-queue-finished.png) | Local only | [QueueCapacity](PARITY.md#queuecapacity) |
 | U-mail-restore | [Set aside unsent in every window until explicitly restored](examples/U-mail-restore.png) | Local only | [MailCanvas](PARITY.md#mailcanvas) |
+| U-inbox-order | [A draft moved to first place with keyboard-accessible controls](examples/U-inbox-order.png) | Local only | [NeedsOrder](PARITY.md#needsorder) |
+| U-inbox-ranked | [Personal row order saved to Canvas for the next day](examples/U-inbox-ranked.png) | Local only | [NeedsOrder](PARITY.md#needsorder) |

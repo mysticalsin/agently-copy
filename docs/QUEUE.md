@@ -14,3 +14,15 @@ The SQLite file represents one local installation. A person has up to **three ru
 - An interrupted external request fails for review. A local write that may already have reached a folder has a distinct unconfirmed result. See [storage recovery](DATABASE.md) and [folder output](FOLDERS.md).
 
 Compare [a follow-up](examples/U-queue-chat.png), [Stop on the second message](examples/U-queue-stop.png), [four chats](examples/U-queue-local.png) and [the result](examples/U-queue-finished.png). For automated checks run `python3 -m unittest tests.test_queueing tests.test_queueing_ui tests.test_runs tests.test_rooms -v`.
+
+## Needs you and review order
+
+The [Needs you guide](https://agently.dev/guides/needs-you) describes moving rows to change the order for a day and retaining a longer preference. In the build, the server derives a list of actionable IDs from the viewer’s own questions, approvals, drafts, eligible memory comparisons and room decisions. The person who needs to act can change during a shared job. The chat, Canvas, notch and agent list use the same records.
+
+Drag a row in Needs you, use **Alt+Up** or **Alt+Down** on a focused action, or open **Needs you options → Change order**. The listed IDs keep their sequence for 24 hours after the latest move. Resolved items drop out and new requests follow the held rows. An intervening decision or move makes a stale order unsavable. Changing order cannot accept, edit or refuse a request. **Reset order and preferences** clears both effects for this member of this workspace.
+
+The exact ranking algorithm is unknown. Locally, direct requests from the last day come before scheduled and older ones. Within each group a move adjusts the source agent's preference by one step, bounded to three steps either way. The latest 100 source preferences are kept. More recent updates break ties. The order table contains IDs, weights, version and time. Membership removal drops the row.
+
+**Not now** sets a local email draft aside unsent across all windows. It no longer counts toward Needs you or runs. Restore it in the chat, in Drafts or through **How it ranks → Filtered, snoozed and handled**. Restore rechecks the current agent and returns that same draft to review. **Dismiss** and **No** on the review card decline the request. Email delivery, external inbox ranking and sender muting require additional integration work. See the [review screens](examples/U-inbox-order.png) and [restore screen](examples/U-mail-restore.png).
+
+Run `python3 -m unittest tests.test_attention tests.test_attention_ui tests.test_mail tests.test_mail_ui -v`.

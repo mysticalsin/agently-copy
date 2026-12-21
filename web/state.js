@@ -23,7 +23,7 @@ export function needsAction(item){
   if(item.kind==='workflowProposal')return item.state==='pending' && mine(get(item.room))
   return item.status==='waiting' && (item.wait==='room'?item.roomApprover===s.ws.actor:mine(item))
 }
-export const waiting=()=>[...runs().filter(needsAction),...all('workflowProposal').filter(needsAction),...all('noteCheck').filter(needsAction)]
+export const waiting=()=>s.ws?.inbox.ids.map(get).filter(item=>item&&needsAction(item))||[]
 export const jobs=id=>runs().filter(j=>j.thread===id)
 export const deferred=j=>j?.decision==='deferred'
 export const active=j=>['queued','running','waiting'].includes(j?.status)

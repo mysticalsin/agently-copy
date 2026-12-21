@@ -43,6 +43,7 @@ The [store](../app/store.py) locks a sibling `.migrate` file before it checks `P
 | 009 | Grouped reasons for missed schedules, individual wall-clock instants and an index for active scheduled jobs |
 | 010 | Queue for changed workspaces, versioned note comparisons and a rolling per-member allowance |
 | 011 | Per-lifetime local account IDs and indexes for scoped deletion |
+| 012 | Personal Needs you positions, source preferences, expiry and membership cleanup |
 
 SQLite uses WAL and foreign keys. The sibling `.worker` lock elects one dispatcher even when multiple local windows have different identities. Keep all app processes on the same version and configuration. Do not delete active locks, WAL or shared memory files. A lock file left after a crash does not hold an operating-system lock.
 

@@ -1,3 +1,4 @@
+import {movable} from './priority.js'
 import {noteTicket} from './note-checks.js'
 import {s,waiting,get,runs,afterDraw,action,refresh,active,deferred} from './state.js'
 import {$,on,h,button,ib,row,empty,menu,dialog,clock,segment,toast,announce} from './ui.js'
@@ -32,15 +33,9 @@ on('draft-later',async key=>{
   announce('Draft set aside. Not sent.')
 })
 on('show-later',()=>show('later'))
-function rankedDecisions(){
-  const since=Date.now()-86400000
-  const urgent=j=>!j.schedule&&j.created>=since?1:0
-  return waiting().sort((a,b)=>urgent(b)-urgent(a)||b.updated-a.updated)
-}
-
 const deferredList=()=>runs().filter(deferred).sort((a,b)=>b.ended-a.ended)
 export function attention(title){
-  const list=rankedDecisions()
+  const list=waiting()
   const hidden=deferredList().length
   const extras=`<div class="flex attention-controls">
     ${hidden?button('Show '+hidden+' deferred','show-later','','quiet'):''}
@@ -49,13 +44,14 @@ export function attention(title){
     ${ib('Ellipsis','Needs you options','attention-menu','','needs-menu',16,'aria-haspopup="menu"')}
   </div>`
   return title('Needs you',extras)+(list.length?
-    `<div class="tickets attention-tickets" data-scroll="tickets-Needs you">${list.map(j=>ticket(j)).join('')}</div>`:
+    `<div class="tickets attention-tickets" data-scroll="tickets-Needs you">${list.map((j,i)=>movable(j,ticket(j),i,list.length)).join('')}</div>`:
     hidden?empty('Mail','Drafts set aside','Restore a draft here or in Drafts to review it again.'):
       empty('Inbox','Nothing needs you yet','When an agent wants a yes from you, it lands here first.'))
 }
 on('attention-menu',(_,el)=>menu(el,
   row('RefreshCw','Check now','check-attention')+
   row('Inbox','All','attention-list','all')+
+  row('ArrowDown','Change order','attention-list','reorder')+
   row('ListFilter','How it ranks','attention-rank')+
   '<hr><small>Review each decision or draft on its own card. None can be cleared in bulk.</small>',
   {label:'Needs you options',align:'end',width:255}))
@@ -65,16 +61,18 @@ on('check-attention',async()=>{
   $('[data-cmd="attention-menu"]')?.focus()
 })
 on('attention-rank',()=>dialog('How it ranks',`
-  <p>Recent decisions asked of you come first. Scheduled requests and older items follow. Each group sorts by the last update.</p>
+  <p>Recent direct requests come first. Scheduled and older items follow. Drag a row or use Alt and the arrow keys to rearrange the list for a day. Moving a request up or down also adjusts its agent’s priority within each group. Newer items break ties.</p>
+  ${button('Change order','attention-list','reorder','btn')}
   <p>Approvals stay until you decide or the request closes. Choosing Not now on a draft closes it unsent in all windows. Restore it to return it to review.</p>
   <small>Only your decisions in this workspace appear. No inbox or external activity is connected.</small>
   ${button('Filtered, snoozed and handled'+icon('ChevronRight',15),'attention-list','later','btn')}`,{form:false}))
 
-const views=[['all','All'],['by-agent','By agent'],['later','Deferred'],['handled','Handled']]
+const views=[['all','All'],['by-agent','By agent'],['later','Deferred'],['handled','Handled'],['reorder','Order']]
 function body(mode){
-  const pending=rankedDecisions()
+  const pending=waiting()
   const list=mode==='later'?deferredList():
     mode==='handled'?runs().filter(j=>!active(j)&&!deferred(j)).sort((a,b)=>b.ended-a.ended).slice(0,60):pending
+  if(mode==='reorder')return orderView(list)
   if(!list.length)return `<p class="dialog-hint">${mode==='later'?'No drafts set aside.':mode==='handled'?'Nothing handled yet.':'Nothing needs you yet.'}</p>`
   if(mode==='by-agent'){
     const groups=new Map()
@@ -90,6 +88,12 @@ function body(mode){
   if(mode==='later')return list.map(j=>`<div class="line">
     <div class="fill">${button(face(get(j.agent),20)+h(j.proposal.name),'job',j.id,'ticket')}<small>${h(j.agentName)} · Not sent</small></div>${button('Restore','restore-decision',j.id+'|'+j.version,'quiet')}</div>`).join('')
   return (mode==='handled'?'<small>Most recent runs · up to 60</small>':'')+list.map(j=>ticket(j)).join('')
+}
+function orderView(list){
+  const inbox=s.ws.inbox
+  return `<p class="dialog-hint">Drag a row or press Alt and an arrow key. Your order holds for one day. Agent preferences last until you reset them.</p>
+    ${list.map((j,i)=>movable(j,ticket(j),i,list.length,true)).join('')||'<small>Nothing needs you yet.</small>'}
+    ${inbox.expires||inbox.learned?button('Reset order and preferences','attention-reset','','quiet'):''}`
 }
 function show(mode='all'){
   const box=dialog('Needs you',`${segment(views,mode,'attention-mode','Show')}

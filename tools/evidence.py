@@ -53,6 +53,7 @@ FEATURES = {
     "NeedsCompact": "U-compact",
     "NeedsAgent": "U-inbox",
     "NeedsMenu": "U-ranking",
+    "NeedsOrder": "U-inbox-order U-inbox-ranked",
     "ScheduleLanguage": "U-when",
     "ScheduleRow": "U-schedule-row",
     "ScheduleChange": "U-before-after",

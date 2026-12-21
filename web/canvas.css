@@ -23,6 +23,10 @@
 .tickets {overflow:auto;padding:0 9px 10px}
 .ticket,.schedule-suggest {width:100%;display:flex;gap:12px;align-items:center;justify-content:flex-start;padding:8px;border-radius:9px;background:#ffffff02;min-height:54px;text-align:left}
 .ticket+.ticket {margin-top:5px}
+.ranked-row {display:flex;align-items:center;gap:6px;min-width:0;border-radius:9px}
+.ranked-row .ticket,.attention-list .ranked-row .ticket {min-width:0;flex:1}
+.ranked-row.over {outline:2px solid var(--accent);outline-offset:1px}
+.attention-tickets>.ranked-row+.ranked-row {margin-top:5px}
 .widget[data-widget="Needs you"] {container-type:inline-size}
 .needs-menu {opacity:0}
 .widget:hover .needs-menu,.needs-menu:focus-visible,.needs-menu[aria-expanded=true] {opacity:1}
@@ -34,7 +38,7 @@
 .roster-needs {width:100%;text-align:left;justify-content:flex-start;gap:10px;padding:7px 12px}
 .all-needs {display:none}
 @container (max-width:580px) {
-  .attention-tickets>.ticket:nth-child(n+5) {display:none}
+  .attention-tickets>.ranked-row:nth-child(n+5) {display:none}
   .all-needs {display:inline-flex}
   .attention-controls {gap:4px}
   .attention-controls .quiet {font-size:.88rem;padding-inline:4px}
