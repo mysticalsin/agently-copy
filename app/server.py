@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import Field, ValidationError
 
-from . import agents, brain, library, outside, rooms, schedules, settings, web, workspaces
+from . import agents, brain, library, org, outside, rooms, schedules, settings, web, workspaces
 from .actions import Input, execute
 from .catalog import CATALOG
 from .extract import inspect
@@ -36,6 +36,7 @@ class Browse(Input):
 
 class Upload(library.Audience):
     purpose: str = "library"
+    folder: str = Field("", max_length=160)
     area: str = "Business"
     slot: str = Field("", max_length=100)
     title: str = Field("", max_length=180)
@@ -216,6 +217,11 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
             obj = context(db, wid).get(key)
             obj.pop("claim", None)
             return obj
+
+    @app.get("/api/w/{wid}/org")
+    def org_history(wid: str):
+        with store.connect(False) as db:
+            return org.history(context(db, wid))
 
     @app.post("/api/w/{wid}/library-search")
     def search(wid: str, p: library.Query):

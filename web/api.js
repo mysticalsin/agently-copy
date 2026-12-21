@@ -23,7 +23,8 @@ export const resource = (wid,key,fmt='original',inline=true)=>
   `/api/w/${wid}/files/${key}?fmt=${fmt}&inline=${inline}`
 export function upload(wid,file,params) {
   const form = new FormData()
-  form.append('file',file)
+  // A directory selection can otherwise send the relative path as the multipart name.
+  form.append('file',file,file.name)
   form.append('metadata',JSON.stringify(params))
   return api(root(wid)+'/upload',form)
 }

@@ -1,3 +1,4 @@
+import {brainPage} from './brain.js'
 import {artifactPage} from './artifacts.js'
 import {settingsPage} from './settings.js'
 import {canvasPage} from './canvas.js'
@@ -7,7 +8,7 @@ import {s,start} from './state.js'
 import {shell,welcome} from './shell.js'
 import {chatPage} from './agents.js'
 
-const pages={artifacts:artifactPage,settings:settingsPage,canvas:canvasPage,agents:chatPage, rooms:chatPage}
+const pages={brain:brainPage,artifacts:artifactPage,settings:settingsPage,canvas:canvasPage,agents:chatPage, rooms:chatPage}
 function render() {
   if(!s.ws || s.busy) return welcome()
   return shell((pages[s.page] || chatPage)(),dock())

@@ -71,6 +71,9 @@ class Database:
             if write is not None:
                 db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
             yield db
+            if write:
+                from .org import record
+                record(db)
             db.commit()
         except BaseException:
             db.rollback()

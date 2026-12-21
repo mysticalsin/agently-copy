@@ -78,6 +78,29 @@ class Roster(Case):
         with self.denied(422):
             self.act("agent.change", **rev(self.get(room["lead"])), changes=dict(scope="private"))
 
+    def test_org_history_cycle_and_revocation(self):
+        from unittest.mock import patch
+        from app import org
+        today = org.month_index()
+        self.join()
+        with patch("app.org.month_index", return_value=today - 1):
+            self.act("people.report", address=OTHER, manager=OWNER)
+            self.hire("Private")
+            visible = self.hire("Shared", scope="workspace", reports=OTHER)
+        with self.denied(422):
+            self.act("people.report", address=OWNER, manager=OTHER)
+        with self.open(OTHER) as ctx:
+            past = org.history(ctx)["past"]
+            self.assertEqual(len(past), 1)
+            self.assertEqual(len(past[0]["agents"]), 2)
+            self.assertIn(visible["id"], [a["id"] for a in past[0]["agents"]])
+            self.assertNotIn("Private", [a["name"] for a in past[0]["agents"]])
+        self.act("agent.change", **rev(visible), changes={"scope": "private"})
+        with self.open(OTHER) as ctx:
+            self.assertEqual(len(org.history(ctx)["past"][0]["agents"]), 1)
+        self.act("people.remove", address=OTHER)
+        self.assertFalse(self.get(visible).get("reports"))
+
     def test_people_and_roles(self):
         self.join()
         group = self.act("group.save", name="People", people=[OTHER, OWNER])

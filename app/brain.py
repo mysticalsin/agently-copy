@@ -23,6 +23,7 @@ class Item(Input):
 
 class Add(Audience, Item):
     artifact: str = ""
+    folder: str = Field("", max_length=160)
     sourceType: Literal["Memory", "File", "Imported", "Webpage"] = "Memory"
     url: str = ""
 
@@ -30,6 +31,8 @@ class Add(Audience, Item):
 def add(ctx, p, *, job=None, address=""):
     check_audience(ctx, p)
     valid(p.area in AREAS, "Choose a Brain area.")
+    valid(not p.folder or p.scope == "private" and p.sourceType == "File"
+          and not re.search(r"[/\\\x00-\x1f]", p.folder), "Folders must be private and have a simple name.")
     text, title = p.text, p.title
     notice = ""
     inferred = bool(job) or p.sourceType in ("Imported", "Webpage", "File")
@@ -46,7 +49,7 @@ def add(ctx, p, *, job=None, address=""):
           (address and p.sourceType == "Webpage"), "Use the webpage importer for URLs.")
     title = title or text.splitlines()[0][:90]
     source = ctx.create("source", dict(title=title, type=p.sourceType, url=address,
-                                       original=text, artifact=p.artifact, room=p.room, agent=p.agent,
+                                       original=text, artifact=p.artifact, room=p.room, agent=p.agent, folder=p.folder,
                                        job=job["id"] if job else "", notice=notice, enabled=True), p.scope)
     return ctx.create("knowledge", dict(source=source["id"], area=p.area, slot=p.slot, title=title,
                                         text=text, description=p.description, room=p.room, agent=p.agent,
@@ -197,6 +200,7 @@ def change_access(ctx, p):
     """A file and its knowledge must always agree on their audience."""
     source = ctx.get(p.id, "source", own=True, version=p.version)
     check_audience(ctx, p)
+    valid(not source.get("folder") or p.scope == "private", "Folder imports stay private.")
     valid(source["room"] == p.room, "Room knowledge must stay in its room.")
     items = [i for i in ctx.all("knowledge") if i["source"] == p.id]
     if source["artifact"]:
