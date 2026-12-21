@@ -2,7 +2,7 @@
 
 An independent, local implementation of the Agently desktop workflows. The public example gallery uses a temporary database, synthetic people and original UI artwork. This is a work in progress.
 
-[344 example screenshots](docs/EXAMPLES.md) · [Parity matrix](docs/PARITY.md) · [Reference ledger](docs/REFERENCE.md) · [Visual comparisons](docs/COMPARISONS.md)
+[347 example screenshots](docs/EXAMPLES.md) · [Parity matrix](docs/PARITY.md) · [Reference ledger](docs/REFERENCE.md) · [Visual comparisons](docs/COMPARISONS.md)
 
 [![Graphite workspace with the Browser panel open](docs/examples/B.png)](docs/EXAMPLES.md)
 
@@ -19,6 +19,8 @@ Open [127.0.0.1:4173](http://127.0.0.1:4173), create a workspace, and try `/toda
 This development server trusts the operator's local identity and stores SQLite data under the home directory. It provides no remote sign-in. Keep it on loopback, avoid real secrets and do not publish the data or original reference captures.
 
 Try the [revenue report example](docs/REVENUE.md) to assign a skill, delegate in a room and calculate an October report from two local CSVs.
+
+Use the [sample ledger](docs/samples/ledger.csv) for [month-end close and weekly comparisons](docs/STATEMENTS.md). These calculations require no provider access.
 
 See [room tasks and follow-ups](docs/ROOMS.md) for shared assignments and [Needs you and personal to-dos](docs/TRIAGE.md) for Canvas actions, linked promises and unsent follow-ups.
 

@@ -11,12 +11,12 @@ const examples={
   'Launch desk':['actions','launch milestones','Attach release notes to identify the steps still open.'],
   'Pricing desk':['search','price list discounts','Find approved prices and discount rules.'],
   'Collections':['summary','invoice due date balance','Attach an invoice summary to check the amounts and dates.'],
-  'Bookkeeper':['summary','month end payments payouts refunds','Attach a statement to find entries for the close.'],
+  'Bookkeeper':['month-close','','Attach a ledger CSV for the previous month, or add YYYY-MM to choose one.'],
   'Ops runner':['actions','meeting actions owners due dates','Attach meeting notes to find action items.'],
   'Recruiter':['actions','interview next steps','Attach interview notes to review follow-ups.'],
   'Customer success':['summary','renewal risks questions','Attach an account update to look for renewal risks.'],
   'Inbox triage':['actions','reply follow up','Attach a text copy of a message to identify requests.'],
-  'Weekly numbers':['summary','weekly revenue customers changes','Attach a report to find the relevant figures.'],
+  'Weekly numbers':['weekly-numbers','','Attach a ledger CSV to compare the last two complete weeks, or add the Monday date as YYYY-MM-DD.'],
   'Bug triage':['actions','issues next steps','Attach a list of issues to extract requested fixes.'],
   'Social':['draft','Weekly posts','Add copy or attach a draft before reviewing it here.']
 }
@@ -39,6 +39,11 @@ function starter(agent){
     command='summary'
     detail='Brain access is off. Attach files to read relevant passages.'
   }
+  if(!can('Attachments')&&['weekly-numbers','month-close'].includes(command)){
+    command='search'
+    topic='financial reports'
+    detail='Attachments are off. Find approved notes or enable Attachments to read a ledger.'
+  }
   if(!can('Attachments')&&!can('Brain')&&command!=='draft'){
     command='help'
     topic=''
@@ -57,6 +62,9 @@ export function firstJobCard(agent){
     <div class="line"><h3>Try a first task</h3>${button('Dismiss','dismiss-first-job',thread.id,'quiet')}</div>
     ${spec.apps.length?`<p>Disconnected · ${spec.apps.map(h).join(', ')}. You can work with local data.</p>`:''}
     <p>${h(detail)}</p>
+    ${['Bookkeeper','Weekly numbers'].includes(agent.template)&&agent.tools.includes('Attachments')?
+      `<details><summary>Ledger columns</summary><p>id, date, type, status, amount, currency, account, category</p>
+        <p>Use a unique ID and YYYY-MM-DD for each payment, payout or refund. Set status to settled, pending or failed.</p></details>`:''}
     <div class="line"><code>${h(request)}</code>${button('Use prompt','first-job',agent.id,'btn')}</div>
   </section>`
 }

@@ -1,0 +1,8 @@
+date,amount,currency,status,account
+2026-09-30,99,usd,paid,Before
+2026-10-01,123.50,usd,paid,Branch
+2026-10-12,50.50,USD,refunded,Branch
+2026-10-20,42.10,EUR,paid,Beam
+2026-10-20,94.30,USD,paid,Finch
+2026-10-23,10,USD,failed,Zephyr
+2026-11-01,80,EUR,open,Later

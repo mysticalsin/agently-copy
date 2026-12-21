@@ -356,3 +356,6 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-hire-checks | [Limit tools before starting a first task](examples/U-hire-checks.png) | Local only | [HireSteps](PARITY.md#hiresteps) |
 | U-hire-missing | [Missing apps and an optional local task](examples/U-hire-missing.png) | Local only | [StartDraft](PARITY.md#startdraft) |
 | U-hire-ready | [Company writer first task in the editable composer](examples/U-hire-ready.png) | Local only | [StartDraft](PARITY.md#startdraft) |
+| U-book-close | [Bookkeeper totals, unsettled rows and missing categories by currency](examples/U-book-close.png) | Local only | [MonthClose](PARITY.md#monthclose) |
+| U-weekly | [Net collections and changes by paying customer across two weeks](examples/U-weekly.png) | Local only | [WeekReport](PARITY.md#weekreport) |
+| U-weekly-receipt | [Weekly numbers receipt with the local tool steps and source](examples/U-weekly-receipt.png) | Local only | [WeekReport](PARITY.md#weekreport) |

@@ -510,6 +510,30 @@ class Studio:
         expect(p.locator(".request")).to_contain_text("This promise changed")
         self.shot("U-followup-stale", "Source withdrawal removes the option to save the old draft")
 
+    def attach_csv(self, name, contents):
+        self.click("Add to message", ".conversation")
+        with self.p.expect_file_chooser() as picker:
+            self.p.get_by_role("menuitem", name="Attach files").click()
+        picker.value.set_files(dict(name=name, mimeType="text/csv", buffer=contents.encode()))
+        expect(self.p.locator(".conversation .chips")).to_contain_text(name)
+
+    def statements(self):
+        ledger = (ROOT / "docs" / "samples" / "ledger.csv").read_text()
+        team = self.act("team.hire", name="Back office", template="Finance team")
+        self.navigate("agents/" + team["room"]["id"], ".conversation .composer")
+        self.attach_csv("ledger.csv", ledger)
+        result = self.run("@Bookkeeper /month-close 2026-10")
+        assert result["status"] == "completed" and "Net collected 257.52" in result["result"]
+        self.shot("U-book-close", "Bookkeeper totals, unsettled rows and missing categories by currency")
+        self.navigate("agents/" + team["roster"]["Weekly numbers"], ".conversation .composer")
+        self.attach_csv("ledger.csv", ledger)
+        result = self.run("/weekly-numbers 2026-10-12")
+        assert result["status"] == "completed" and "Change +12.50" in result["result"]
+        self.shot("U-weekly", "Net collections and changes by paying customer across two weeks")
+        self.click("Receipt", ".conversation")
+        expect(self.p.locator("dialog")).to_contain_text("Grouped settled rows")
+        self.shot("U-weekly-receipt", "Weekly numbers receipt with the local tool steps and source")
+
     def first_task(self):
         self.wid = self.server.post("workspaces", name="My Workspace")["id"]
         self.prefs(name="Test", setup=True, dock=False)
@@ -1880,7 +1904,7 @@ class Studio:
         self.esc()
 
 
-SCENES = ("reference", "catalogs", "first_task", "creation", "room_roster", "composer", "room_tasks", "room_requests", "panels", "loading", "agent_settings", "settings", "profile", "sessions",
+SCENES = ("reference", "catalogs", "first_task", "creation", "room_roster", "composer", "room_tasks", "room_requests", "statements", "panels", "loading", "agent_settings", "settings", "profile", "sessions",
           "floating", "dock_activity", "notch_activity", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "account_removal", "queue", "attention", "todos", "schedules", "review", "corrections", "note_chat", "page_chat", "web_sources", "agent_browser", "onboarding", "find_agents", "documents", "text_reader", "folders", "folder_output")
 
 

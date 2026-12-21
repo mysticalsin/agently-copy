@@ -98,6 +98,8 @@ FEATURES = {
     "Hire": "M-agents M-specialists",
     "HireSteps": "U-hire-providers U-hire-timing U-hire-checks",
     "StartDraft": "U-hire-missing U-hire-ready",
+    "MonthClose": "U-book-close",
+    "WeekReport": "U-weekly U-weekly-receipt",
     "SkillList": "M-skills",
     "AppList": "M-apps",
     "YourAgents": "M-yours",

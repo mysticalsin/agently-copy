@@ -1,0 +1,12 @@
+id,date,type,status,amount,currency,account,category
+d0,2026-09-20,payment,settled,40.00,USD,Before,Service
+p1,2026-10-05,payment,settled,100.01,USD,Juniper,Service
+p2,2026-10-06,payment,settled,80,EUR,Rose,Hosting
+p3,2026-10-07,payment,settled,22.50,USD,Cedar,Service
+p4,2026-10-12,payment,settled,145.21,usd,Juniper,Service
+r1,2026-10-15,refund,settled,10.20,USD,Juniper,Service
+t1,2026-10-16,payout,settled,100,USD,,Transfer
+f1,2026-10-17,payment,failed,83,USD,Cedar,Service
+f2,2026-10-18,payment,pending,60,USD,Cedar,Service
+p5,2026-10-20,payment,settled,5,GBP,Finch,
+d1,2026-11-01,payment,settled,34,USD,After,Service

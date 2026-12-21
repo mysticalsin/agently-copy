@@ -2,6 +2,8 @@
 
 The [skill guide](https://agently.dev/guides/give-agents-skills) describes live Stripe reporting. The local skill uses only CSVs explicitly attached to the current turn. No billing connection or credentials are required. It does not infer subscription values from payments or search past uploads.
 
+Use the downloadable synthetic [payments](samples/payments.csv) and [monthly subscription](samples/subscriptions.csv) files or the samples below. [Bookkeeper and Weekly numbers](STATEMENTS.md) use a separate ledger format with payouts and settlement status.
+
 ## Try the example
 
 1. As an owner or admin, switch on Revenue report in Marketplace. In Skills, assign it to an agent you own using Local tools.
