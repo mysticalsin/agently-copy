@@ -109,17 +109,18 @@ on('room-details',id=>{
     ${mine(r)?button('Members and settings','room-form',id,'btn')+button('Delete room','room-delete',id,'quiet danger'):button('Leave room','room-leave',id,'quiet danger')}`,{form:false})
 })
 on('room-form',key=>{
+  const plan=key?.startsWith('plan|')?get(key.slice(5)):null
   const r=get(key), initial=r?.agents||[lead().id]
   const agentsList=agents()
   const list=agentsList.map(a=>`<label class="participant">${face(a,28)}<span class="fill">${h(a.name)}<small>Agent</small></span><input type="checkbox" name="agents" value="${a.id}" ${checked(initial.includes(a.id))}></label>`).join('')
   const team=s.ws.members.filter(m=>m.address!==s.ws.actor)
-  dialog(r?'Room settings':'New room',`<input type="text" name="name" required maxlength="100" value="${h(r?.name)}" aria-label="Room name" placeholder="What’s it for? e.g. Larkspur deal" autofocus>
+  dialog(r?'Room settings':'New room',`<input type="text" name="name" required maxlength="100" value="${h(r?.name||plan?.roomPlan)}" aria-label="Room name" placeholder="What’s it for? e.g. Larkspur deal" autofocus>
     <div><small>Who’s in it</small><div class="participant-list">${list}</div></div>
-    ${r?`${select('lead','Lead',agentsList.map(a=>[a.id,a.name]),r.lead)}
-      ${area('goal','Goal',r.goal)}${area('rules','Rules',r.rules)}
-      ${checkbox('shared','People in the workspace you add',r.shared)}
+    ${r||plan?`${select('lead','Lead',agentsList.map(a=>[a.id,a.name]),r?.lead||initial[0])}
+      ${area('goal','Goal',r?.goal)}${area('rules','Rules',r?.rules)}
+      ${checkbox('shared','People in the workspace you add',r?.shared)}
       <p class="dialog-hint">Sharing gives these people access to the room history and files. Remove private agents, including personal Linus, before sharing. Changes stop outstanding jobs.</p>
-      ${team.map(m=>checkbox('members',h(m.name+' · '+m.address),r.members.includes(m.address),m.address)).join('')}`:''}
+      ${team.map(m=>checkbox('members',h(m.name+' · '+m.address),r?.members.includes(m.address),m.address)).join('')}`:''}
     ${footer(r?'Save':'Create room')}`,{
     cls:'room-form',width:522,init:box=>{
       box.oninput=()=>{$('[type=submit]',box).disabled=!box.elements.name.value.trim()||!$('input[name=agents]:checked',box)}
@@ -127,7 +128,7 @@ on('room-form',key=>{
     },submit:async (data,box)=>{
       const input=new FormData(box)
       const ids=input.getAll('agents')
-      const saved=await action('room.save',{...data,agents:ids,members:input.getAll('members'),shared:!!data.shared,
+      const saved=await action('room.save',{...data,agents:ids,members:input.getAll('members'),shared:!!data.shared,plan:plan?.id||'',
         lead:ids.includes(data.lead)?data.lead:ids[0],...(r?rev(r):{})})
       navigate('agents/'+saved.id)
     }

@@ -231,3 +231,40 @@ class Runs(Case):
         self.assertEqual(next_run("2026-03-08T00:00", at="02:30"), "2026-03-08 03:30")
         self.assertEqual(next_run("2026-11-01T01:40", at="01:30"), "2026-11-02 01:30")
         self.assertEqual(next_run("2026-04-03T08:00", frequency="Weekdays"), "2026-04-06 07:00")
+
+    def test_file_conversation_only_human_review_can_create(self):
+        self.act("agent.change", **rev(self.lead), changes={"permission": "Just do it"})
+        idea = self.advance(self.send("/check-file Field.txt | green"))
+        answer = self.advance(self.send("Yes, only if it does not exist."))
+        self.assertEqual(answer["replyTo"], idea["id"])
+        self.assertFalse(self.items("artifact"))
+        self.assertEqual(idea["status"], "completed")
+        with self.denied(422):
+            self.respond(idea)
+        request = self.act("job.review-file", id=idea["id"])
+        self.assertEqual(request["id"], self.act("job.review-file", id=idea["id"])["id"])
+        waiting = self.advance(request)
+        self.assertEqual(waiting["wait"], "approval")
+        self.respond(waiting, "deny")
+        retry = self.act("job.retry", id=request["id"])
+        self.assertEqual(self.advance(retry)["wait"], "approval")
+        self.respond(self.get(retry))
+        self.act("artifact.create", name="field.TXT", text="existing", type="Text and code")
+        self.assertEqual(self.advance(retry)["status"], "failed")
+        self.assertEqual([a["text"] for a in self.items("artifact")], ["existing"])
+        self.assertEqual(self.advance(self.send("/check-file docs/sample.txt | hello"))["status"], "failed")
+
+    def test_room_plan_is_read_only_and_private_until_created(self):
+        plan = self.advance(self.send("Set up a room called River"))
+        self.assertEqual(plan["roomPlan"], "River")
+        self.assertFalse(self.items("room"))
+        self.join()
+        with self.denied(404):
+            self.act("room.save", OTHER, name="Someone else's room", plan=plan["id"],
+                     agents=[self.items("agent", OTHER)[0]["id"]])
+        args = dict(name="River", plan=plan["id"], agents=[self.lead["id"]])
+        room = self.act("room.save", **args)
+        self.assertEqual(room["id"], self.items("roomSetup")[0]["target"])
+        with self.denied(422):
+            self.act("room.save", **args)
+        self.assertFalse(self.items("roomSetup", OTHER))

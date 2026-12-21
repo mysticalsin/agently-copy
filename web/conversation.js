@@ -79,6 +79,24 @@ function requestCard(j){
       :button('Answer','answer',j.id,'primary')}</div>`:`<small>Waiting for ${h(j.owner)}</small>`}
   </section>`
 }
+function planLink(j,compact){
+  if(!mine(j))return ''
+  if(j.filePlan){
+    const review=all('job').findLast(item=>item.plan===j.id)
+    if(review)return button('Open review','job',review.id,'btn')
+    return button('Review file','review-file',j.id,'btn')
+  }
+  if(j.roomPlan!==undefined && !compact){
+    const setup=all('roomSetup').find(item=>item.job===j.id)
+    if(setup)return get(setup.target)?button('Open room','agent',setup.target,'btn'):'<small>Room removed</small>'
+    return button('Review room','room-form','plan|'+j.id,'btn')
+  }
+  return ''
+}
+on('review-file',async id=>{
+  const review=await action('job.review-file',{id})
+  await fire('job',review.id)
+})
 function outputLink(j) {
   const item=get(j.output)
   if(!j.output) return ''
@@ -93,7 +111,7 @@ function links(j) {
 export function runCard(j,compact=false) {
   const running=['queued','running'].includes(j.status)
   const failed=j.status==='failed'
-  const showSteps=j.steps.length>0 && !running
+  const showSteps=j.steps.length>0 && (!running || j.steps.length>2 || expanded.has(j.id) || s.ws.personal.steps)
   const thread=get(j.thread)
   const canReply=thread?.type==='main' && !get(thread.target)?.archived
   return `<article class="turn" data-job="${j.id}" tabindex="-1" aria-label="${h(j.agentName)} · ${j.status}">
@@ -102,12 +120,13 @@ export function runCard(j,compact=false) {
     <div class="bubble sent" title="${h(clock(j.created))}">${h(j.prompt)}</div>
     ${j.attachments.length?`<div class="flex wrap end">${j.attachments.map(key=>get(key)?button(icon('Paperclip')+h(get(key).name),'preview',key,'btn document-chip'):'<small>File unavailable</small>').join('')}</div>`:''}
     ${j.delegatedBy || j.room?`<div class="handoff flex">${face(get(j.agent),18)}${j.delegatedBy?'Delegated to ':''}${h(j.agentName)}</div>`:''}
-    ${j.answer?`<div class="bubble">${h(j.proposal?'What text should I use?':j.question)}</div><div class="bubble sent">${h(j.answer)}</div>`:''}
+    ${j.answer?`<div class="bubble">${h(j.asked||j.question)}</div><div class="bubble sent">${h(j.answer)}</div>`:''}
     ${showSteps?steps(j):''}
     ${running?`<div class="thinking flex" role="status">${face(get(j.agent),18)}<span>${j.status==='queued'?'Queued…':'Thinking…'}</span>
       ${mine(j)?ib('Square','Stop','stop',j.id,'',13):''}</div>`:''}
     ${j.status==='waiting'?requestCard(j):''}
     ${j.result?`<div class="bubble response ${failed?'danger':''}">${prose(j.result)}</div>`:''}
+    ${planLink(j,compact)}
     ${j.teamProposal?proposalCard(j):''}
     ${j.output||j.citations.length?`<div class="flex wrap result-links">${outputLink(j)}${links(j)}</div>`:''}
     ${!running && !compact ?`<div class="run-actions flex">
@@ -208,17 +227,27 @@ document.addEventListener('submit',guard(async e=>{
     return fire('schedule-prompt',id)
   }
   const text=d.text
+  const wid=s.ws.id
   d.sending=true
   const nonce=d.nonce ||= crypto.randomUUID()
   $('.send',form).disabled=true
   try {
     await action('job.send',{thread:id,prompt:text,delegate:d.delegate,attachments:d.attachments,skill:d.skill,handoff:d.handoff},{nonce})
-    if(d.text===text) s.drafts.delete(id)
+    if(s.ws?.id!==wid)return
+    if(d.nonce===nonce) s.drafts.delete(id)
+    d.sending=false
     document.dispatchEvent(new CustomEvent('sent'))
     draw()
     focusComposer(id,context)
     for(const log of $$('.transcript[data-scroll$="'+id+'"]')) log.scrollTop=log.scrollHeight
-  } finally { d.sending=false; if(form.isConnected) syncComposer($('textarea',form)) }
+  } finally {
+    if(d.sending && wid===s.ws?.id) {
+      d.sending=false
+      // A revision or an offline event can replace the DOM during a send.
+      const live=$('.composer[data-thread="'+id+'"] textarea')
+      if(live)syncComposer(live)
+    }
+  }
 }))
 
 on('steps',id=>{expanded.set(id,!(expanded.get(id)??s.ws.personal.steps));draw()})
@@ -262,7 +291,7 @@ on('compose-plus',(id,el)=>{
   menu(el,`${row('Paperclip','Attach files','attach',id)}${row('Folder','From Artifacts','from-library',id)}
   ${row('UsersRound','Delegate','delegate',id)}
   ${a.skills.some(activeSkill)?row('WandSparkles','Use a skill','use-skill',id):''}
-  <hr><small>Local tools</small>${[['Search','Search Brain','search'],['FileText','Prepare a page','page'],['Mail','Write a draft','draft'],['File','Create text file','file'],['Brain','Suggest a memory','remember'],['BookOpen','Sourced brief','brief'],['List','Summarize','summary'],['ListChecks','Extract action items','actions'],['CalendarDays','Brief me on today','today'],['CircleHelp','List commands','help']].map(([glyph,name,tool])=>row(glyph,name,'prefill',id+'|'+tool)).join('')}`,{above:true,width:240})
+  <hr><small>Local tools</small>${[['Search','Search Brain','search'],['FileText','Prepare a page','page'],['Mail','Write a draft','draft'],['File','Create text file','file'],['Shield','Plan a file in chat','check-file'],...(a.lead?[['UsersRound','Plan a room','room']]:[]),['Brain','Suggest a memory','remember'],['BookOpen','Sourced brief','brief'],['List','Summarize','summary'],['ListChecks','Extract action items','actions'],['CalendarDays','Brief me on today','today'],['CircleHelp','List commands','help']].map(([glyph,name,tool])=>row(glyph,name,'prefill',id+'|'+tool)).join('')}`,{above:true,width:240})
 })
 on('prefill',key=>{const [id,tool]=key.split('|');focusComposer(id,'main','/'+tool+' ')})
 on('handoff',id=>{

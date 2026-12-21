@@ -327,7 +327,7 @@ document.addEventListener('keydown',e=>{
     e.preventDefault()
     resize(el, s.ws.member[el.dataset.resize]+(e.key==='ArrowRight'?16:-16)*(el.dataset.resize==='listWidth'?1:-1),true)
   }
-  if(e.key==='Escape' && s.rail && !e.defaultPrevented && !$('#dialog[open]') && !s.float) {
+  if(e.key==='Escape' && s.rail && !e.defaultPrevented && !$('#dialog[open]') && !s.float && !s.notch) {
     const prior=s.rail
     openPanel('')
     $('.tool-rail [aria-label="'+prior+'"]')?.focus()

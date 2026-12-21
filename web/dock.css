@@ -1,3 +1,7 @@
+/* Reserve space for the local in-window controls. The system overlay has its own window. */
+#app:has(.dock-assembly.right) {padding-right:var(--dock-space)}
+#app:has(.dock-assembly.left) {padding-left:var(--dock-space)}
+#app:has(.notch) {padding-top:var(--notch-space)}
 .dock-assembly {position:fixed;top:var(--dy);transform:translateY(-50%);z-index:27;--dock-width:calc(56px * var(--mag));width:var(--dock-width);transition:translate .17s ease-out;user-select:none}
 .dock-assembly.right {right:0}
 .dock-assembly.left {left:0}
@@ -7,7 +11,8 @@
 .agent-dock button {height:calc(40px * var(--mag));width:calc(40px * var(--mag));border-radius:12px;flex-shrink:0;color:#aaa;position:relative}
 .agent-dock .face,.agent-dock .ico {transform:scale(var(--mag))}
 .agent-dock button:hover,.agent-dock button.active {background:#222}
-.new-dot {position:absolute;right:2px;top:3px;width:6px;height:6px;background:var(--accent);border-radius:50%}
+.new-dot {position:absolute;right:2px;top:3px;width:6px;height:6px;background:#70c785;border-radius:50%}
+.auto-hide.strip.waiting .agent-dock {box-shadow:inset 0 0 16px #eca65089}
 .temporary {border:1px dashed #ffffff35}
 .auto-hide.right:not(:hover):not(:focus-within) {translate:calc(100% - 3px) 0}
 .auto-hide.left:not(:hover):not(:focus-within) {translate:calc(-100% + 3px) 0}

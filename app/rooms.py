@@ -20,6 +20,7 @@ class Room(Input):
     shared: bool = False
     reports: str = ""
     location: str = "Local"
+    plan: str = ""
 
 
 @action("room.save", Room)
@@ -36,7 +37,12 @@ def save_room(ctx, p):
         agent = available(ctx, key)
         valid(not shared or agent["scope"] == "workspace",
               f"Share {agent['name']} with the workspace or remove it first.")
-    data = p.model_dump(exclude={"id", "version"})
+    if p.plan:
+        job = ctx.get(p.plan, "job", own=True)
+        valid(not room and "roomPlan" in job and job["status"] == "completed", "Choose a room plan.")
+        valid(not any(item["job"] == p.plan for item in ctx.all("roomSetup")),
+              "This plan was already used.")
+    data = p.model_dump(exclude={"id", "version", "plan"})
     data.update(members=list(dict.fromkeys(p.members)), shared=shared, lead=p.lead or p.agents[0])
     if room:
         if any(room[k] != data[k] for k in ("agents", "members", "lead", "shared", "rules")):
@@ -45,6 +51,8 @@ def save_room(ctx, p):
         return ctx.save(room, history=True)
     room = ctx.create("room", data)
     main(ctx, room)
+    if p.plan:
+        ctx.create("roomSetup", dict(job=p.plan, target=room["id"]))
     return room
 
 

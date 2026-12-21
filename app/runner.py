@@ -7,7 +7,7 @@ local operations below can propose a write. Approval and application are separat
 import re
 from datetime import datetime, timezone
 
-from . import brain, skills
+from . import brain, plans, skills
 from .catalog import TEAMS
 from .extract import filename
 from .jobs import finish, step, validate_job
@@ -22,6 +22,7 @@ def parse(text, agent):
         cmd, _, args = text.partition(" ")
         return cmd[1:].lower(), args.strip()
     for pattern, tool in (
+        (r"^(?:please )?(?:plan|set up|create) a room(?: named| called)?\b", "room"),
         (r"^(?:please )?remember(?: that)?\s+", "remember"),
         (r"^(?:brief me on today|today['’]s brief|daily briefing|what(?:'s| is) on today)\b", "today"),
         (r"^(?:summari[sz]e|summary of)\b", "summary"),
@@ -144,6 +145,14 @@ def prepare(ctx, job):
         valid(job["model"] != "Local tools", "This instruction skill needs a connected model.")
     else:
         skill = ""
+    if tool == "room":
+        return plans.room(ctx, job, agent, arg)
+    if tool == "check-file":
+        return plans.file(ctx, job, arg)
+    if tool == "chat" and job["model"] == "Local tools":
+        followup = plans.followup(ctx, job, arg)
+        if followup:
+            return followup
     if tool == "team":
         valid(agent["lead"] and not room, "Ask Linus in a personal conversation to propose a team.")
         team = next((t for t in TEAMS if t["name"].casefold() == arg.casefold()), None)
@@ -159,6 +168,7 @@ def prepare(ctx, job):
         return finish(ctx, job, "completed",
                       "Local tools\n/search topic\n/today\n/summary\n/actions\n/brief topic\n"
                       "/page title | body\n/draft title | body\n/file name.txt | contents\n"
+                      "/check-file new.txt | contents\n/room name (Linus)\n"
                       "/remember text\nUse + to attach files or delegate to an agent.")
     valid(tool in ("chat", "search", "summary", "actions"), "Unknown tool. Use /help to list local tools.")
     if tool in ("chat", "search") or not docs:
@@ -205,9 +215,9 @@ def propose(ctx, job, agent, room, tool, arg, docs):
     if not title:
         title = "Untitled" + (".txt" if tool == "file" else "")
     job["proposal"] = dict(tool=tool, name=filename(title), text=body)
-    step(job, f"Prepared {title}", required)
+    step(job, f"Prepared {job['proposal']['name']}", required)
     if job["permission"] == "Ask me first":
-        return waiting(ctx, job, "approval", f"Save {title}?" if tool != "remember"
+        return waiting(ctx, job, "approval", f"Save {job['proposal']['name']}?" if tool != "remember"
                        else "Add this to the Brain review queue?")
     job.update(phase="apply", decision="policy")
     return ctx.save(job)

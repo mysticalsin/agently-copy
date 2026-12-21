@@ -3,22 +3,24 @@ import {messages,composer,focusComposer} from './conversation.js'
 import {icon,face,mark} from './icons.js'
 import {$,$$,on,fire,guard,h,ib,button,menu,row,dialog,dismiss,selected,rev,toast,empty,clamp} from './ui.js'
 
-const arrivals=new Map()
-const duration=18000
 let hover, drag, wasDragged=false
 
 export function pins() {
   return s.ws.member.pins.filter(key=>get(key) && !get(key).archived && !get(key).lead)
 }
-function unseen(agent){
+function latest(agent){
   const thread=mainThread(agent.id)
   const last=all('job').findLast(j=>j.thread===thread?.id && (j.ended || j.status==='waiting'))
-  return last && last.updated>(s.ws.member.read[thread.id] || 0)
+  return last
+}
+function unseen(agent){
+  const last=latest(agent)
+  return last && last.updated>(s.ws.member.read[last.thread] || 0)
 }
 async function markSeen(agent) {
   const thread=mainThread(agent.id)
   if(!thread || !unseen(agent)) return
-  const read=Object.fromEntries(Object.entries({...s.ws.member.read,[thread.id]:Date.now()}).slice(-1000))
+  const read=Object.fromEntries(Object.entries({...s.ws.member.read,[thread.id]:latest(agent).updated}).slice(-1000))
   await preference('member',{read})
 }
 function pinned(a,temporary=false){
@@ -53,9 +55,10 @@ export function dock(){
   const p=s.ws.personal
   if(!p.dock) return notch()
   const list=pins()
-  const temporary=p.transient?[...arrivals].filter(([key,at])=>get(key) && !get(key).archived && !get(key).lead && !list.includes(key) && (s.float===key || Date.now()-at<duration)).map(([k])=>get(k)):[]
+  const temporary=p.transient?agents().filter(a=>!a.lead && !list.includes(a.id) && (s.float===a.id || unseen(a))):[]
+  const waiting=all('job').some(j=>j.status==='waiting' && mine(j))
   const a=get(s.float)
-  return notch()+`<div class="dock-assembly ${p.edge.toLowerCase()} ${p.hideDock&&!a?'auto-hide':''} ${p.strip?'strip':''}" style="--mag:${p.dockSize/100};--dy:${p.dockY}%">
+  return notch()+`<div class="dock-assembly ${p.edge.toLowerCase()} ${p.hideDock&&!a?'auto-hide':''} ${p.strip?'strip':''} ${waiting?'waiting':''}" style="--mag:${p.dockSize/100};--dy:${p.dockY}%">
     <nav class="agent-dock" aria-label="Agent dock">
       ${pinned(lead())}${list.map(key=>pinned(get(key))).join('')}
       ${temporary.map(a=>pinned(a,true)).join('')}
@@ -98,7 +101,11 @@ on('dock-add',(_,el)=>{
 })
 on('dock-menu',(id,el)=>{
   const a=get(id), pinned=pins().includes(id)
+  const plan=all('job').findLast(j=>j.roomPlan!==undefined && j.thread===mainThread(id)?.id)
+  const setup=plan && all('roomSetup').find(r=>r.job===plan.id)
   const html=row('Maximize2','Open in Agently','agent',id)+
+    (plan && !setup?row('UsersRound','Review room','room-form','plan|'+plan.id):'')+
+    (setup && get(setup.target)?row('UsersRound','Open room','agent',setup.target):'')+
     (a.lead?'':row(pinned?'PinOff':'Pin',pinned?'Remove from dock':'Keep on the dock','dock-pin',id))+
     (pinned?row('ArrowUp','Move up','dock-up',id)+row('ArrowDown','Move down','dock-down',id):'')+
     '<hr>'+row('Settings','Agent dock settings','go','settings/dock')
@@ -109,7 +116,6 @@ on('dock-pin',id=>{
   const list=pins()
   const pinned=list.includes(id)
   if (pinned) {
-    arrivals.delete(id)
     if(s.float===id)s.float=''
   }
   return preference('member',{pins:pinned?list.filter(k=>k!==id):[...list,id]})
@@ -142,12 +148,14 @@ document.addEventListener('pointerdown',e=>{
     s.float=''
     // Retain the rest of the DOM so the intended outside click still lands.
     $('.float-chat')?.remove()
+    $('.dock-assembly')?.classList.toggle('auto-hide',s.ws.personal.hideDock)
     for(const btn of $$('.dock-face')){btn.classList.remove('active');btn.setAttribute('aria-pressed','false')}
   }
   if(s.notch&&!e.target.closest('.notch,#popover,dialog')) {
     s.notch=false
     $('.notch-content')?.remove()
     $('.notch')?.classList.remove('open')
+    $('.notch-trigger')?.setAttribute('aria-expanded','false')
   }
 })
 document.addEventListener('pointermove',e=>{
@@ -184,9 +192,7 @@ document.addEventListener('pointerover',e=>{
 document.addEventListener('job-state',e=>{
   const j=e.detail
   if(!j.room && ['completed','failed','waiting'].includes(j.status)){
-    arrivals.set(j.agent,Date.now())
-    setTimeout(()=>{if(s.ws && s.ws.personal.dock) draw()},duration+100)
-    if(j.agent===s.float) guard(markSeen)(get(j.agent))
+    if(j.agent===s.float && get(j.agent)) guard(markSeen)(get(j.agent))
   }
   if(j.ended && s.ws.personal.notch) setTimeout(()=>{if(s.ws && s.ws.personal.notch)draw()},j.status==='failed'?60100:12100)
 })

@@ -21,6 +21,8 @@ export function applyTheme(prefs) {
   css.setProperty('--scale',prefs.scale/100)
   css.setProperty('--accent',prefs.accent==='Default'?defaultAccent[prefs.look]:accents[prefs.accent])
   css.setProperty('--on-accent',prefs.look==='Light'&&prefs.accent==='Default'?'white':'#171717')
+  css.setProperty('--dock-space',prefs.dock && !prefs.hideDock?56*prefs.dockSize/100+'px':'0px')
+  css.setProperty('--notch-space',prefs.notch?33*prefs.notchHeight/100+'px':'0px')
   css.setProperty('--list',s.ws.member.listWidth+'px')
   css.setProperty('--icon-bg',appIcons[prefs.icon])
   css.setProperty('--icon-fg',prefs.icon==='Graphite'?'white':'#161616')

@@ -138,9 +138,15 @@ def send(ctx, p):
 def retry(ctx, p):
     job = ctx.get(p.id, "job", own=True)
     valid(job["status"] in ("denied", "cancelled", "failed"), "Only unsuccessful runs can be retried.")
-    return submit(ctx, Send(thread=job["thread"], delegate=job["agent"], prompt=job["prompt"],
-                           skill=job["skill"], attachments=job["attachments"], handoff=job["handoff"]),
-                  retry=p.id, schedule=job["schedule"])
+    attempt = submit(ctx, Send(thread=job["thread"], delegate=job["agent"], prompt=job["prompt"],
+                               skill=job["skill"], attachments=job["attachments"], handoff=job["handoff"]),
+                     retry=p.id, schedule=job["schedule"])
+    if job.get("plan"):
+        attempt["plan"] = job["plan"]
+        if attempt["permission"] == "Just do it":
+            attempt["permission"] = "Ask me first"
+        return ctx.save(attempt)
+    return attempt
 
 
 class Respond(Edit):
@@ -158,7 +164,7 @@ def respond(ctx, p):
         return finish(ctx, job, "denied", "Declined. No changes were made.")
     if job["wait"] == "question":
         valid(p.choice == "answer" and p.text, "Answer the question before continuing.")
-        job.update(answer=p.text, phase="plan")
+        job.update(answer=p.text, asked=job["question"], phase="plan")
         step(job, "Answer received")
     else:
         valid(job["wait"] == "approval" and p.choice in ("approve", "edit"),
@@ -166,6 +172,8 @@ def respond(ctx, p):
         if p.choice == "edit":
             valid(p.text and p.name, "Review the title and contents.")
             job["proposal"].update(name=filename(p.name), text=p.text)
+            if job["proposal"]["tool"] != "remember":
+                job["question"] = f"Save {job['proposal']['name']}?"
             step(job, "Proposal edited. Awaiting a new decision.")
             return ctx.save(job)
         valid(not p.text and not p.name, "Save edits before approving.")

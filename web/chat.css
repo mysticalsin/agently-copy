@@ -58,6 +58,7 @@
 .response ul,.response ol {padding-left:1.5em}
 .response li+li {margin-top:.25em}
 .response pre {background:var(--base);border-radius:6px;padding:10px}
+.turn>.btn {align-self:flex-start}
 .request {background:var(--card);border:1px solid var(--edge);display:flex;flex-direction:column;padding:14px;gap:12px;border-radius:15px}
 .request pre {padding:12px;background:var(--base);border-radius:10px;max-height:340px;overflow:auto}
 .run-actions {gap:5px;flex-wrap:wrap}

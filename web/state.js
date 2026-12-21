@@ -30,6 +30,7 @@ export function draw(reset=false) {
   const app=$('#app')
   const focus=app.contains(document.activeElement)?document.activeElement:null
   const selector=focus?.dataset.focus
+  const surface=focus?.closest('[data-scroll]')?.dataset.scroll
   const key=focus?.dataset.cmd
   const value=focus?.dataset.key
   const start=focus?.selectionStart, end=focus?.selectionEnd
@@ -50,7 +51,7 @@ export function draw(reset=false) {
   }
   if (focus && !reset) {
     const next=selector?$$('[data-focus]',app).find(x=>x.dataset.focus===selector):
-      key?$$('[data-cmd]',app).find(x=>x.dataset.cmd===key && x.dataset.key===value):null
+      key?$$('[data-cmd]',app).find(x=>x.dataset.cmd===key && x.dataset.key===value && x.closest('[data-scroll]')?.dataset.scroll===surface):null
     next?.focus({preventScroll:true})
     if (next && start!=null) next.setSelectionRange(start,end)
   }
@@ -79,7 +80,7 @@ async function install(wid, reset=false) {
       document.dispatchEvent(new CustomEvent('job-state',{detail:j}))
     }
   }
-  if (s.float && !get(s.float)) s.float=''
+  if (s.float && (!get(s.float) || get(s.float).archived || !s.ws.personal.dock)) s.float=''
   draw(reset)
 }
 export async function refresh(includeSession=false) {
