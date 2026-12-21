@@ -196,3 +196,8 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-note-check | [Review original and proposed values with both record links](examples/U-note-check.png) | Local only | [OldNote](PARITY.md#oldnote) |
 | U-note-updated | [Corrected text comes from the saved note](examples/U-note-updated.png) | Local only | [OldChoice](PARITY.md#oldchoice) |
 | U-note-history | [The original text and Restore this version](examples/U-note-history.png) | Local only | [OldChoice](PARITY.md#oldchoice) |
+| U-note-float | [Linus checks a correction against one cited note in the floating chat](examples/U-note-float.png) | Local only | [NoteSingle](PARITY.md#notesingle) |
+| U-note-replacement | [Edit a full replacement without changing which record will be saved](examples/U-note-replacement.png) | Local only | [NoteSingle](PARITY.md#notesingle) |
+| U-note-proposal | [A versioned replacement waits for approval in the same chat](examples/U-note-proposal.png) | Local only | [NoteSingle](PARITY.md#notesingle) |
+| U-note-removal | [An independent request to forget the new revision](examples/U-note-removal.png) | Local only | [NoteForget](PARITY.md#noteforget) |
+| U-note-confirm | [Separate permanent deletion decision with the option to keep the note](examples/U-note-confirm.png) | Local only | [NoteForget](PARITY.md#noteforget) |

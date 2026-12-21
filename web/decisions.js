@@ -1,6 +1,7 @@
 // Render the same versioned decision in a turn, the dock, or a schedule.
 // Never substitute a newer job version when processing an older visible card.
 import {s,action,get,afterDraw,needsAction} from './state.js'
+import {review,editReplacement,confirmRemoval} from './change-review.js'
 import {icon} from './icons.js'
 import {$,$$,on,fire,h,ib,button,menu,row,dialog,dismiss,field,area,footer,date,clock,rev,toast,announce} from './ui.js'
 
@@ -23,22 +24,25 @@ export function requestCard(j,full=false,queue=false) {
   const room=j.wait==='room', c=j.proposal, can=needsAction(j)
   const key=identity(j), mail=c?.tool==='email'
   const label=mail?'Email draft':room?'Room approval required':c?'Approval required':'Question'
-  const more=can&&c&&!j.toolCall?ib('Ellipsis','More options for this request','request-menu',key,'',17,'aria-haspopup="menu"'):''
+  const change=review(j)
+  const submit=change?.verdict || verdict(j)
+  const more=can&&c&&!j.toolCall&&!change?.stale?ib('Ellipsis','More options for this request','request-menu',key,'',17,'aria-haspopup="menu"'):''
   const extra=mail?`<div class="draft-address"><p>To · ${h(c.to.join(', '))}</p>${c.cc.length?`<p>Cc · ${h(c.cc.join(', '))}</p>`:''}</div>`:j.toolCall?'<p>Only these arguments go to the local tool. The result stays in this chat. Check that the service and inputs are safe.</p>':room?`<p>${h(j.owner)} · ${h(j.agentName)} · ${h(j.model)}. This allows one run. Any proposed write still requires its own decision.</p>`:''
-  const text=c?.text || (room?j.prompt:'')
-  const prompt=mail?'<small>Gmail and Outlook are disconnected. This saves a private .eml draft and sends nothing.</small>':c?`<p class="muted">${h(j.agentName)} · ${j.room?'Room':'Private'} · Local ${h(c.tool)}</p>`:''
+  const text=change?change.text:c?.text || (room?j.prompt:'')
+  const prompt=mail?'<small>Gmail and Outlook are disconnected. This saves a private .eml draft and sends nothing.</small>':c?`<p class="muted">${h(j.agentName)} · ${j.room?'Room':'Private'} · ${h(change?.operation||'Local '+c.tool)}</p>`:''
   const until=j.askUntil?`<small>Expires ${date(j.askUntil)} · ${clock(j.askUntil)}</small>`:''
-  const buttons=button(queue?'Dismiss':'No','deny',key,'quiet','aria-keyshortcuts="Escape"')+
-    (c&&!j.toolCall?button('Edit','edit-request',key,'btn'):'')+
+  const decline=button(queue?'Dismiss':'No','deny',key,'quiet','aria-keyshortcuts="Escape"')
+  const buttons=change?.stale?decline:decline+
+    (c&&!j.toolCall&&!change?.locked?button('Edit','edit-request',key,'btn'):'')+
     (text?button(mail?'Show whole draft':'Show all','show-request',key,'primary','hidden')+
-          button(h(verdict(j)),'approve',key,'primary','disabled aria-keyshortcuts="Meta+Enter Control+Enter"')
+          button(h(submit),'approve',key,'primary','disabled aria-keyshortcuts="Meta+Enter Control+Enter"')
       :button('Answer','answer',key,'primary'))
   return `<section class="request${full?' full-request':''}" tabindex="-1" aria-label="${label}" data-decision="${key}">
     <div class="line"><div class="flex">${icon(mail?'Mail':c||room?'Shield':'MessageCircle',18)}<strong>${h(j.question)}</strong></div>${more}</div>
-    ${extra}${prompt}
+    ${extra}${prompt}${change?.extra||''}
     ${text?`<pre tabindex="0" aria-label="${room?'Requested prompt':'Proposed contents'}" dir="auto">${h(text)}</pre>`:''}
     ${until}
-    ${can?`<small data-scroll-hint hidden>Read to the end to enable ${h(verdict(j))}.</small>
+    ${can?`<small data-scroll-hint hidden>Read to the end to enable ${h(submit)}.</small>
       <div class="flex end wrap" data-answers>${buttons}</div>`:
       `<small>Waiting for ${room?'the room owner':h(j.owner)}</small>`}
   </section>`
@@ -76,9 +80,9 @@ afterDraw(()=>{
   if(!s.ws)return
   // Dialog content is outside the reactive shell. Close a stale review,
   // including one that lost access, instead of approving the latest revision.
-  for(const card of $$('#dialog .request[data-decision]')){
+  for(const card of $$('#dialog [data-decision]')){
     const [id,version]=card.dataset.decision.split('|')
-    if(get(id)?.version!==Number(version)){
+    if(get(id)?.version!==Number(version)||review(get(id))?.stale){
       if(!card.dataset.sending)toast('This request changed. Reopen it to review the latest state.')
       dismiss()
       break
@@ -119,6 +123,7 @@ async function decide(choice,key,el){
   if(choice==='approve'){
     checkSize(card)
     if(el.hidden||el.disabled)return
+    if(j.proposal?.tool==='forget')return confirmRemoval(j,key)
   }
   const container=card.closest('dialog')
   card.dataset.sending='true'
@@ -139,6 +144,7 @@ on('deny',(key,el)=>decide('deny',key,el))
 on('edit-request',key=>{
   const j=current(key)
   if(!j)return
+  if(review(j))return editReplacement(j,key)
   if(j.wait==='draft')return fire('mail-edit',key)
   dialog('Edit proposal',field('name','Title',j.proposal.name,'required maxlength="180"')+
     area('text','Contents',j.proposal.text,'rows="8" required maxlength="50000"')+footer('Save edits'),

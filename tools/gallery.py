@@ -710,6 +710,30 @@ class Studio:
         p.locator('[data-widget="Schedules"] .ticket').click()
         self.shot("U-schedule-card", "Same question answered and write pending on the schedule")
 
+    def note_chat(self):
+        self.act("brain.add", title="Venue", text="The Cedar Fair is in the south hall.")
+        self.prefs(dock=True, notch=False, transient=False, dockY=52)
+        self.navigate("artifacts", ".file-filter")
+        self.click("Chat with Linus")
+        self.run("/search Cedar", surface=".float-chat")
+        edit = self.run("That's wrong, it's the east hall.", surface=".float-chat")
+        self.shot("U-note-float", "Linus checks a correction against one cited note in the floating chat")
+        self.prefs(dock=False)
+        self.chat("Linus")
+        self.click("Edit", ".conversation .request")
+        self.p.locator("#dialog [name=text]").fill("The Cedar Fair moved to the east hall.")
+        self.shot("U-note-replacement", "Edit a full replacement without changing which record will be saved")
+        self.click("Save edits", "#dialog")
+        expect(self.p.locator(".conversation .request")).to_contain_text("moved to the east hall")
+        self.shot("U-note-proposal", "A versioned replacement waits for approval in the same chat")
+        with self.p.expect_response(lambda res: res.url.endswith("/action/job.respond")):
+            self.click("Update note", ".conversation")
+        self.advance(edit["id"], 2)
+        self.run("Forget Venue")
+        self.shot("U-note-removal", "An independent request to forget the new revision")
+        self.click("Forget…", ".conversation")
+        self.shot("U-note-confirm", "Separate permanent deletion decision with the option to keep the note")
+
     def corrections(self):
         self.act("brain.add", title="Book fair", text="Cedar Books gets 15% off.")
         self.navigate("brain/customers",".accounts")
@@ -893,7 +917,7 @@ class Studio:
 
 
 SCENES = ("reference", "catalogs", "creation", "panels", "loading", "agent_settings", "settings",
-          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "attention", "schedules", "review", "corrections")
+          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "attention", "schedules", "review", "corrections", "note_chat")
 
 
 def index(captures):

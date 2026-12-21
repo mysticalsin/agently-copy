@@ -152,7 +152,7 @@ export function runCard(j,compact=false) {
     ${!running && !compact ?`<div class="run-actions flex">
       ${button(icon('ReceiptText',13)+' Receipt','receipt',j.id,'quiet')}
       ${canReply?button('Thread','job-thread',j.id,'quiet'):''}
-      ${j.status==='completed' && canReply && !j.toolCall && !['remember','email'].includes(j.proposal?.tool)?button('Hand off','handoff',j.id,'quiet'):''}
+      ${j.status==='completed' && canReply && !j.toolCall && !['remember','email','correct','forget'].includes(j.proposal?.tool)?button('Hand off','handoff',j.id,'quiet'):''}
       ${j.status==='waiting' && mine(j)?button('Stop','stop',j.id,'quiet'):''}
       ${!j.replacedBy && ['failed','denied','cancelled'].includes(j.status) && mine(j)?
         (j.toolCall&&get(j.toolCall.id)?.version!==j.toolCall.version?button('Review connections','go','settings/connections','quiet'):

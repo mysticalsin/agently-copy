@@ -3,32 +3,12 @@ from threading import Event
 from zoneinfo import ZoneInfo
 
 from app import schedules
-from app.store import Database, now
-from app.worker import Worker
-from tests.base import Case, OTHER, rev
+from app.store import now
+from tests.base import OTHER, rev
+from tests.jobs_base import RunCase
 
 
-class Runs(Case):
-    def setUp(self):
-        super().setUp()
-        self.restart()
-
-    def restart(self, **opts):
-        self.worker = Worker(Database(self.path), self.config, **opts)
-        self.addCleanup(self.worker.close)
-
-    def send(self, prompt, **options):
-        options.setdefault("thread", self.main["id"])
-        return self.act("job.send", prompt=prompt, **options)
-
-    def advance(self, job, ticks=2):
-        for _ in range(ticks):
-            self.worker.tick()
-        return self.get(job)
-
-    def respond(self, job, choice="approve", **opts):
-        return self.act("job.respond", **rev(job), choice=choice, **opts)
-
+class Runs(RunCase):
     def test_catalog_setup_and_atomic_team_hire(self):
         spec = dict(template="Meeting prep")
         agent = self.act("catalog.hire", **spec)

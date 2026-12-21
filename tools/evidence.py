@@ -13,6 +13,8 @@ FEATURES = {
     "OldKinds": "U-account",
     "OldNote": "U-note-flag U-note-check",
     "OldChoice": "U-note-updated U-note-history",
+    "NoteSingle": "U-note-float U-note-replacement U-note-proposal",
+    "NoteForget": "U-note-removal U-note-confirm",
     "ReviewFile": "U-unreadable",
     "ContactForget": "U-contact U-forget",
     "SharedReview": "U-review-person",

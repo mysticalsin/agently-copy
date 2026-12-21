@@ -177,6 +177,10 @@ def retry(ctx, p):
     if schedule:
         schedules.mark_job(ctx, schedule, attempt, now(), "Retry")
         ctx.save(schedule)
+    if job.get("noteTarget"):
+        # Even after a denial, never reinterpret "that" as a different note.
+        attempt["noteTarget"] = job["noteTarget"]
+        return ctx.save(attempt)
     if job.get("plan"):
         attempt["plan"] = job["plan"]
         if attempt["permission"] == "Just do it":
@@ -186,7 +190,7 @@ def retry(ctx, p):
 
 
 class Respond(Edit):
-    choice: Literal["answer", "approve", "deny", "edit"]
+    choice: Literal["answer", "approve", "deny", "edit", "forget"]
     text: str = Field("", max_length=50000)
     name: str = Field("", max_length=180)
 
@@ -217,8 +221,19 @@ def respond(ctx, p):
         job.update(answer=p.text, asked=job["question"], phase="plan")
         step(job, "Answer received")
     else:
-        valid(job["wait"] in ("approval", "draft") and p.choice in ("approve", "edit"),
+        forget = (job.get("proposal") or {}).get("tool") == "forget"
+        allowed = ("forget",) if forget else ("approve", "edit")
+        valid(job["wait"] in ("approval", "draft") and p.choice in allowed,
               "Use the approval controls to decide.")
+        if job.get("noteTarget"):
+            from .note_requests import check
+            validate_job(ctx, job)
+            item = check(ctx, job)
+            if forget:
+                job["confirmedForget"] = True
+            if p.choice == "edit":
+                valid(p.name == job["proposal"]["name"] and p.text != item["text"],
+                      "Only change the contents of this note.")
         if job["wait"] == "draft":
             valid(p.choice == "approve", "Use the full draft editor to make changes.")
             validate_job(ctx, job)
@@ -230,7 +245,7 @@ def respond(ctx, p):
         if p.choice == "edit":
             valid(p.text and p.name, "Review the title and contents.")
             job["proposal"].update(name=filename(p.name), text=p.text)
-            if job["proposal"]["tool"] != "remember":
+            if job["proposal"]["tool"] not in ("remember", "correct"):
                 job["question"] = f"Save {job['proposal']['name']}?"
             job["edited"] = True
             step(job, "Proposal edited. Awaiting a new decision.")

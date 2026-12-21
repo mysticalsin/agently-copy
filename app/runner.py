@@ -8,7 +8,7 @@ import re
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from . import brain, history, plans, schedule_review, skills, workflows
+from . import brain, history, note_requests, plans, schedule_review, skills, workflows
 from .catalog import TEAMS
 from .extract import filename
 from .jobs import finish, step, validate_job
@@ -151,6 +151,12 @@ def prepare(ctx, job):
         valid(job["model"] != "Local tools", "This instruction skill needs a connected model.")
     else:
         skill = ""
+    if tool == "chat" and not job["skill"]:
+        request = note_requests.literal(arg)
+        if request:
+            tool, arg = request
+    if tool in note_requests.TOOLS:
+        return note_requests.plan(ctx, job, agent, tool, arg)
     if tool == "work":
         return workflows.start(ctx, job, room, agent, arg, files)
     if tool == "room":
@@ -186,7 +192,8 @@ def prepare(ctx, job):
                       "Local tools\n/search topic\n/today\n/summary\n/actions\n/brief topic\n"
                       "/page title | body\n/draft title | body\n/file name.txt | contents\n"
                       "/check-file new.txt | contents\n/room name (Linus)\n/work card (room)\n"
-                      "/remember text\nUse + to attach files or delegate to an agent.")
+                      "/remember text\n/correct note title | full replacement (Linus)\n"
+                      "/forget note title (Linus)\nUse + to attach files or delegate to an agent.")
     valid(tool in ("chat", "search", "summary", "actions"), "Unknown tool. Use /help to list local tools.")
     if tool in ("chat", "search") or not docs:
         docs.extend(lookup(ctx, job, arg, agent, room))
@@ -247,6 +254,8 @@ def apply(ctx, job):
           "Approval required.")
     change = job["proposal"]
     tool = change["tool"]
+    if tool in note_requests.TOOLS:
+        return note_requests.apply(ctx, job)
     if tool == "email":
         from .mail import keep
         return keep(ctx, job)

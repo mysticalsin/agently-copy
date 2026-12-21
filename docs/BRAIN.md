@@ -37,10 +37,21 @@ The rule uses approved, enabled Memory or Imported entries outside People and ro
 
 The worker checks changed workspaces and permits three new comparisons per viewer and workspace in a rolling seven-day window. It stores record IDs and versions, rechecks visibility and source state for display, and recalculates the comparison again before a decision. A stale or withdrawn suggestion cannot patch the record. The worker does not call a model or expose the suggestion as knowledge.
 
+## Ask Linus to correct one note
+
+The [public help article](https://agently.dev/help/app/fix-memory) mentions corrections by chat. The local command language and confirmation steps below are implementation choices. There is no recording of a successful native write.
+
+- Use `/correct Venue | The fair moved to the east hall.` for a personal note titled “Venue”. Leave off the separator and replacement to answer a question first.
+- After a response with exactly one citation, “That’s wrong, it’s the east hall.” proposes replacing the **entire note** with “the east hall.” Open Edit to include any context you want to retain. A citation from an earlier, unrelated turn cannot select a record.
+- Use `/forget Venue` or “Forget Venue” and review the full contents. A separate Forget permanently decision is required. The note, its source and its version history are removed. Older conversations remain.
+- Use the exact title of an approved private Memory available to Linus. Shared, People, file, disabled and pending entries require the corresponding Brain controls. A replacement or retry is pinned to the same note and source revisions. Corrections to inferred text go back to review.
+
+The same request appears in the [floating chat](examples/U-note-float.png) and [full conversation](examples/U-note-proposal.png). A reply like “yes” cannot approve it. Read only prevents changes. Just do it still waits for explicit confirmation for these operations.
+
 ## Checks
 
 Run from the project root with the prerequisites in [the README](../README.md).
 
 ```sh
-python3 -m unittest tests.test_review tests.test_brain_ui tests.test_note_checks tests.test_note_checks_ui
+python3 -m unittest tests.test_review tests.test_brain_ui tests.test_note_checks tests.test_note_checks_ui tests.test_note_requests tests.test_note_requests_ui
 ```
