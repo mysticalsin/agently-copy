@@ -20,6 +20,9 @@ Each row is a reference target or an explicitly unverified requirement. Routes a
 | Join | `#workspaces` | [D](https://agently.dev/help/app/invite-teammate) | Matching identity accepts invitation, access starts on join | verified address | Open | Pending · People |
 | Groups | `#settings/workspace` | [D](https://agently.dev/help/app/teams) | Create, manage, rename, remove groups of people without changing agent access | admin | Open | Pending · People |
 | Isolation | `all` | [D](https://agently.dev/guides/invite-your-team) | Shared Brain, personal conversations, no cross-workspace listing, links or downloads | server checks | Open | Pending · Isolation |
+| RoomPrompt | `#rooms` | N0 | Focus purpose, Linus prechecked, choose agent, Cancel, X, disabled Create until name, empty rooms CTA | room draft | Open | Pending · Rooms |
+| HirePrompt | `#agents` | N4 | Autofocus job, six examples, choosing hides presets and enables Draft, Not now | prompt | Open | Pending · Agents |
+| OutsidePrompt | `#settings/connected` | N15 | Outside + menu, Agent Card HTTPS address, optional operator, None, API key, bearer or OAuth client credentials, conditional input | secure connection | Open | Pending · Outside |
 | Lead | `#agents` | H B V | Linus lead card, chief of staff, orbit face, click for chat | per-person agent | Open | Pending · Agents |
 | Lists | `#agents` | H B V [D](https://agently.dev/changelog) | Rooms +, Agents show/filter and +, outside agents +, name, age, title changes to Replying, sidebar button, ⌘backslash | roster | Open | Pending · Agents |
 | Hire | `#agents` | [D](https://agently.dev/guides/set-up-your-first-agent) | Describe role or choose example, change name and look, choose where, Hire with ⌘Enter, setup cards | agent editor | Open | Pending · Agents |
