@@ -18,30 +18,8 @@ const categories={
   'HR & recruiting':['UserRoundSearch','#e59698','Find candidate and team details.'],
   'Marketing & email':['Megaphone','#e7ca66','Review campaigns and audience information.']
 }
-const labels={
-  HubSpot:['Network','#fa764c','Contacts, companies, deals and notes from your CRM.'],
-  Slack:['Hash','#59cbaa','Read, search and post in your channels, threads and DMs.'],
-  Outlook:['Mail','#4899ea','Read and manage your Outlook email and calendar.'],
-  Superhuman:['Zap','#bdbdbd','Triage threads and manage calendar items. Superhuman keeps control of sending mail.'],
-  Gmail:['Mail','#eb766b','Read, draft and send email from Gmail.'],
-  Notion:['Notebook','#cdcdcd','Pages and databases from your workspace.'],
-  'Google Calendar':['CalendarDays','#72aff7','Review events and find time for meetings on your calendars.'],
-  Stripe:['ReceiptText','#a395ff','Customers, invoices, subscriptions and payment records.'],
-  Linear:['ChartNoAxesColumn','#9998f6','Issues and project updates from the team’s workspace.'],
-  Intercom:['Headphones','#5fa9fa','Support conversations and customer conversation transcripts.'],
-  'Google Drive':['Folder','#8fc58a','Review shared documents, spreadsheets and other files.'],
-  GitHub:['GitBranch','#c3c4c6','Repositories, issues and pull requests in the projects you select.'],
-  'X (Twitter)':['AtSign','#c4c5c7','Search posts and mentions, draft replies and publish updates.'],
-  LinkedIn:['BriefcaseBusiness','#62abf5','Publish posts and manage professional content.'],
-  Jira:['ListChecks','#579fff','Review tickets, status and project activity in Jira Cloud.'],
-  'Jira Data Center':['Server','#66a6ff','Self-hosted Jira issues, comments and transitions.'],
-  Confluence:['BookOpen','#659cfc','Find pages, team spaces and guides in your organization’s wiki.'],
-  Asana:['CircleDot','#f08798','Tasks and projects from your teams.'],
-  Attio:['Contact','#c9c4bd','People, accounts, deal records and company notes.'],
-  Dropbox:['Box','#6ba7fd','Shared files and folders across a Dropbox workspace.']
-}
 export function appMeta(app){
-  const [glyph,tint,summary]=labels[app.name]||categories[app.category]||['Plug','#999',app.category]
+  const [glyph,tint,summary]=app.sourcePosition?[app.icon,app.tint,app.description]:(categories[app.category]||['Plug','#999',app.category])
   return {glyph,tint,summary,badge:`<span class="app-badge symbol" style="color:${tint}">${icon(glyph,17,2.2)}</span>`}
 }
 on('app-detail',name=>{

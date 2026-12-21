@@ -2,7 +2,7 @@
 
 [All examples](EXAMPLES.md) · [Source ledger](REFERENCE.md) · [Four full-window PNG comparisons and rail timing](COMPARISONS.md)
 
-The table pairs 84 native frames across all eleven user recordings with screenshots from the running build. Click a key to see the synthetic rendering. The original recordings, decoded frames, blends and difference maps stay private.
+The table pairs 88 native frames across all eleven user recordings with screenshots from the running build. Click a key to see the synthetic rendering. The original recordings, decoded frames, blends and difference maps stay private.
 
 ## Method and scope
 
@@ -11,6 +11,8 @@ The table pairs 84 native frames across all eleven user recordings with screensh
 - These scores include compression, color conversion, fonts, clock, cursor, text, dates and imagery. Large areas of solid fill lower the mean. A small error on a nearly empty panel says little about the correctness of a control. The frames do not establish end-to-end operation or a percentage of parity. The timestamps identify reference states. Reproduced states are triggered through local interactions, without replaying the original timeline.
 
 ## Findings
+
+- Matching the recorded order of all 83 sources, arranging variable-height cards in pairs, adjusting gutters and reproducing the HubSpot hover moved K-source-dialog from 8.680 to 5.335. Regional error was 5.556–5.925 across the four later scroll positions. Badges use original symbols. Provider access remains disconnected.
 
 - Matching the 64, 70 and 90 point rows and section gaps moved T-agent-dock from 8.114 to 6.230 and T-devices from 8.897 to 8.706. T-privacy moved from 9.895 to 7.883 after accounting for used browsers and section alignment. The local host cannot reproduce Mac permissions or sign-ins. N-empty changed from 8.241 to 4.615 with adjusted placement and wrapping.
 
@@ -46,7 +48,11 @@ python3 -m tools.frames --renders "$OUTPUT" --private-output "$OVERLAYS" \
 | <a name="k-learnings"></a>[K-learnings](examples/K-learnings.png) | 9.60 | (512, 80, 1512, 900) | 3.942 | 5.147 | 3.52% | 1.96% |
 | <a name="k-to-review"></a>[K-to-review](examples/K-to-review.png) | 10.85 | (512, 80, 1512, 900) | 2.774 | 2.458 | 0.49% | 0.35% |
 | <a name="k-sources"></a>[K-sources](examples/K-sources.png) | 12.10 | (512, 80, 1512, 900) | 3.140 | 3.301 | 1.23% | 0.88% |
-| <a name="k-source-dialog"></a>[K-source-dialog](examples/K-source-dialog.png) | 12.85 | (480, 24, 1248, 1060) | 4.714 | 8.680 | 8.10% | 4.65% |
+| <a name="k-source-dialog"></a>[K-source-dialog](examples/K-source-dialog.png) | 12.85 | (480, 24, 1248, 1060) | 3.107 | 5.335 | 6.31% | 3.95% |
+| <a name="k-apps-first"></a>[K-apps-first](examples/K-apps-first.png) | 14.10 | (480, 24, 1248, 1060) | 3.351 | 5.925 | 7.06% | 4.55% |
+| <a name="k-apps-second"></a>[K-apps-second](examples/K-apps-second.png) | 15.10 | (480, 24, 1248, 1060) | 3.344 | 5.908 | 7.06% | 4.54% |
+| <a name="k-apps-third"></a>[K-apps-third](examples/K-apps-third.png) | 15.85 | (480, 24, 1248, 1060) | 3.256 | 5.702 | 6.76% | 4.31% |
+| <a name="k-apps-last"></a>[K-apps-last](examples/K-apps-last.png) | 16.85 | (480, 24, 1248, 1060) | 3.194 | 5.556 | 6.64% | 4.27% |
 | <a name="m-browse"></a>[M-browse](examples/M-browse.png) | 0.80 | (335, 114, 1435, 1030) | 5.721 | 7.914 | 5.56% | 3.73% |
 | <a name="m-specialists"></a>[M-specialists](examples/M-specialists.png) | 4.60 | (335, 120, 1435, 1030) | 4.695 | 6.487 | 4.13% | 2.76% |
 | <a name="m-kind"></a>[M-kind](examples/M-kind.png) | 6.55 | (438, 120, 1460, 430) | 2.936 | 4.558 | 2.64% | 1.45% |

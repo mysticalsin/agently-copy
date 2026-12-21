@@ -7,7 +7,7 @@
 - The script compares encoded RGB values. Mean absolute error averages absolute differences across channels and pixels on a 0–255 scale. The last columns count pixels with at least one channel differing by the indicated amount. The single masked rectangle covers the Canvas redaction at logical [258,106] to [340,153], excluding 15,416 pixels. All other differences count, including the time, name, supplied model choice, local-only descriptions, original faces and differing message text.
 - Private 50% blends and 4× absolute-difference maps were inspected. They must remain out of Git. Most pixels are flat fills, which makes aggregate error look small even when text is different. The table measures rendering error. It does not measure functionality, accessibility or percentage of product parity.
 
-See also the [84 measured recording frames](FRAMES.md), including transient panels and model search.
+See also the [88 measured recording frames](FRAMES.md), including transient panels and model search.
 
 ## Results
 

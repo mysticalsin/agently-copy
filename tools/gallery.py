@@ -522,7 +522,25 @@ class Studio:
                     self.shot("K-add-" + kind.lower(), "Add knowledge · " + kind)
                 self.esc()
         self.click("Add a source")
-        self.shot("K-source-dialog", "Selectable source types and integration availability")
+        p.wait_for_function("()=>document.querySelector('dialog').getAnimations().length===0")
+        expect(p.locator(".source-choices")).to_have_js_property("scrollTop", 0)
+        self.shot("K-source-dialog", "Hover HubSpot among the source types and disconnected integrations",
+                  point_at=p.locator(".source-choices section+section .pick-row").first)
+        expect(p.locator(".source-choices")).to_have_js_property("scrollTop", 0)
+        # Scroll positions from the four distinct resting points of the source list.
+        for section, y, app in [("first", 453, "Apollo"), ("second", 953, "Shortcut"),
+                                ("third", 1553, "Lever"), ("last", 2302, "Telegram")]:
+            p.locator(".source-choices").evaluate("(el,top)=>el.scrollTop=top", y)
+            self.shot("K-apps-"+section, f"Source directory scrolled to {app}",
+                      point_at=p.locator(f'.source-choices [data-key="{app}"]'))
+            expect(p.locator(".source-choices")).to_have_js_property("scrollTop", y)
+        search = p.locator(".source-picker input")
+        search.fill("Example service")
+        self.shot("U-source-empty", "Source search with no matches")
+        search.fill("Gmail")
+        search.press("Enter")
+        expect(p.locator("dialog")).to_contain_text("Disconnected")
+        self.shot("U-source-gmail", "Opening a provider reports no local authorization")
         self.esc()
         self.navigate("marketplace", ".ready-team")
         p.locator(".ready-team").first.evaluate(

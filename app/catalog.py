@@ -109,7 +109,10 @@ SKILLS = {
 }
 
 with (ROOT.parent / "docs" / "connector-index.tsv").open(encoding="utf-8") as source:
-    APPS = [dict(name=r["App"], category=r["Category"], status=r["Listing"])
+    APPS = [dict(name=r["App"], category=r["Category"], status=r["Listing"],
+                 sourcePosition=int(r["Source position"]) if r["Listing"] == "listed" else 0,
+                 icon=r["Icon"], tint=r["Tint"],
+                 description=r["Control description"] if r["Listing"] == "listed" else "")
             for r in csv.DictReader(source, delimiter="\t")]
 
 # An export reader may send only these identifiers, never text from a chat.

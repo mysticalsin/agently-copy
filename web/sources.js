@@ -58,16 +58,18 @@ on('source-picker',()=>{
   const own=[
     ['FileText','Files and notes','Upload documents and images, or save a note or a page for agents to use.','brain-new',''],
     ['Download','Import from ChatGPT or Claude','Bring over what another AI has learned about you.','import-memories',''],
-    ['Globe','Website','Read a public page or a website enabled on this server.','brain-new','||Webpage']
+    ['Globe','Website','Add a public website and check for changes on a schedule.','brain-new','||Webpage']
   ]
   const rows=own.map(([glyph,title,detail,cmd,key])=>pickRow(`<span class="symbol">${icon(glyph)}</span>`,title,detail,cmd,key)).join('')
-  const connectors=s.catalog.apps.filter(a=>a.status==='listed').map(app=>{
+  const apps=s.catalog.apps.filter(a=>a.sourcePosition).sort((a,b)=>a.sourcePosition-b.sourcePosition)
+  const connectors=apps.map(app=>{
     const {badge,summary}=appMeta(app)
     return pickRow(badge,app.name,summary,'app-detail',app.name,'Connect')
   }).join('')
   const box=dialog('Add a source',`<p class="dialog-hint">Pick what the Brain learns from. Apps require a separate, authorized connection.</p>
-    ${searchField('Find a source…','autofocus')}
-    <div class="source-choices">
+    ${searchField('Find a source…','autofocus aria-controls="available-sources"')}
+    <span class="sr" role="status"></span>
+    <div class="source-choices" id="available-sources">
       <section><h4>Add your own</h4><div>${rows}</div></section>
       <section><h4>Apps</h4><div>${connectors}</div></section>
       <p class="upkeep-empty" hidden>No sources found.</p>
@@ -77,10 +79,15 @@ on('source-picker',()=>{
     const q=input.value.trim().toLowerCase()
     for(const row of $$('.pick-row',box)) row.hidden=!row.textContent.toLowerCase().includes(q)
     for(const region of $$('section',box)) region.hidden=!$('.pick-row:not([hidden])',region)
-    $('.upkeep-empty',box).hidden=!!$('.pick-row:not([hidden])',box)
+    const count=$$('.pick-row:not([hidden])',box).length
+    $('.upkeep-empty',box).hidden=count>0
+    $('[role=status]',box).textContent=count===1?'1 result':count+' results'
+    $('.source-choices',box).scrollTop=0
   }
   input.onkeydown=e=>{
+    if(e.isComposing)return
     if(e.key==='Enter'){e.preventDefault();$('.pick-row:not([hidden])',box)?.click()}
+    if(e.key==='ArrowDown'){e.preventDefault();$('.pick-row:not([hidden])',box)?.focus()}
   }
 })
 on('person-form',()=>dialog('Add a person',`

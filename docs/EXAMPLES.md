@@ -30,7 +30,7 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | K-learnings | [Brain · Learnings](examples/K-learnings.png) | [K 9.60 s](FRAMES.md#k-learnings) | [Learnings](PARITY.md#learnings) |
 | K-to-review | [Brain · To review](examples/K-to-review.png) | [K 10.85 s](FRAMES.md#k-to-review) | [Review](PARITY.md#review) |
 | K-sources | [Brain · Sources](examples/K-sources.png) | [K 12.10 s](FRAMES.md#k-sources) | [Sources](PARITY.md#sources) |
-| K-source-dialog | [Selectable source types and integration availability](examples/K-source-dialog.png) | [K 12.85 s](FRAMES.md#k-source-dialog) | [SourcePicker](PARITY.md#sourcepicker) |
+| K-source-dialog | [Hover HubSpot among the source types and disconnected integrations](examples/K-source-dialog.png) | [K 12.85 s](FRAMES.md#k-source-dialog) | [SourcePicker](PARITY.md#sourcepicker) |
 | M-browse | [Marketplace · team and specialist rows](examples/M-browse.png) | [M 0.80 s](FRAMES.md#m-browse) | [Market](PARITY.md#market) |
 | M-specialists | [Marketplace · more specialists](examples/M-specialists.png) | [M 4.60 s](FRAMES.md#m-specialists) | [Hire](PARITY.md#hire) |
 | M-teams | [Marketplace · Teams](examples/M-teams.png) | Local only | [AllTeams](PARITY.md#allteams) |
@@ -342,3 +342,9 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-room-open | [Linus offers a current room the requester can access](examples/U-room-open.png) | Local only | [RoomOpen](PARITY.md#roomopen) |
 | U-room-delete | [The previous name cannot confirm a separate deletion request](examples/U-room-delete.png) | Local only | [RoomDeleteCard](PARITY.md#roomdeletecard) |
 | U-room-review | [The complete proposal shows the exact first request before approval](examples/U-room-review.png) | Local only | [RoomBrief](PARITY.md#roombrief) |
+| K-apps-first | [Source directory scrolled to Apollo](examples/K-apps-first.png) | [K 14.10 s](FRAMES.md#k-apps-first) | [SourceScroll](PARITY.md#sourcescroll) |
+| K-apps-second | [Source directory scrolled to Shortcut](examples/K-apps-second.png) | [K 15.10 s](FRAMES.md#k-apps-second) | [SourceScroll](PARITY.md#sourcescroll) |
+| K-apps-third | [Source directory scrolled to Lever](examples/K-apps-third.png) | [K 15.85 s](FRAMES.md#k-apps-third) | [SourceScroll](PARITY.md#sourcescroll) |
+| K-apps-last | [Source directory scrolled to Telegram](examples/K-apps-last.png) | [K 16.85 s](FRAMES.md#k-apps-last) | [SourceScroll](PARITY.md#sourcescroll) |
+| U-source-empty | [Source search with no matches](examples/U-source-empty.png) | Local only | [SourcePicker](PARITY.md#sourcepicker) |
+| U-source-gmail | [Opening a provider reports no local authorization](examples/U-source-gmail.png) | Local only | [SourcePicker](PARITY.md#sourcepicker) |

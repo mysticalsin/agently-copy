@@ -66,6 +66,12 @@ The additional recordings establish the visible 15 specialist names in the matri
 
 These examples are represented in Git by the control inventory, dimensions and synthetic checks as implemented. Original captures remain outside the public tree. Retain no private paths, account labels, model identifiers, messages or unrelated app content in fixtures.
 
+### Brain source directory
+
+At K12.85 the dialog bounds are (480,24) to (1248,1060). Its search and heading remain above the list during scrolling. The source rows have approximately 32-point badges and 351-point columns separated by 8 points. Content wraps to one, two or three lines below the name with 54, 70 and 86 point row heights. The cursor highlights HubSpot, then Apollo at 14.10, Shortcut at 15.10, Lever at 15.85 and Telegram at 16.85. Reproducing those positions required offsets of 0, 453, 953, 1553 and 2302 points in the build.
+
+The [directory](connector-index.tsv) records the observed order separately from the [public integration list](https://agently.dev/integrations). The first 83 appear in the source picker. Another 27 appear only as coming in the public directory. Tint, icon choice and brief capability summaries are local interpretations. Nothing in the clip establishes successful connection, access or sync. [Search without results](examples/U-source-empty.png) and [Gmail details](examples/U-source-gmail.png) demonstrate the local behavior.
+
 ### Settings measurements
 
 At approximately T2 the 680-point Notifications column starts at x668. Its two-line description is followed by three section links around y210 and a two-row box at y274, 140 high. Outside the notch begins at y456. The second scroll position exposes the per-agent level picker and Sounds. The video shows the current choices. It does not establish whether changes propagate or which device settings are effective.

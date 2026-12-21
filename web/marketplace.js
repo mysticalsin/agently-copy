@@ -90,7 +90,7 @@ function yoursCard(a){
 }
 function matching(item){
   const text=settings().q.toLowerCase().trim()
-  return !text||[item.name,item.purpose,item.title,item.category,item.group,item.instructions,item.apps?.join(' '),item.agents?.map(a=>a.name).join(' ')]
+  return !text||[item.name,item.purpose,item.title,item.category,item.description,item.group,item.instructions,item.apps?.join(' '),item.agents?.map(a=>a.name).join(' ')]
     .some(v=>v?.toLowerCase().includes(text))
 }
 function filters(type){

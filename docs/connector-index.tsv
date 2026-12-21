@@ -1,111 +1,111 @@
-App	Category	Listing
-HubSpot	CRM, sales & calls	listed
-Slack	Messaging & social	listed
-Outlook	Email & calendar	listed
-Superhuman	Email & calendar	listed
-Gmail	Email & calendar	listed
-Notion	Docs, files & knowledge	listed
-Google Calendar	Email & calendar	listed
-Stripe	Finance & commerce	listed
-Linear	Projects & code	listed
-Intercom	Customer support	listed
-Google Drive	Docs, files & knowledge	listed
-GitHub	Projects & code	listed
-X (Twitter)	Messaging & social	listed
-LinkedIn	Messaging & social	listed
-Jira	Projects & code	listed
-Jira Data Center	Projects & code	listed
-Confluence	Docs, files & knowledge	listed
-Asana	Projects & code	listed
-Attio	CRM, sales & calls	listed
-Dropbox	Docs, files & knowledge	listed
-Airtable	Docs, files & knowledge	listed
-Gong	CRM, sales & calls	listed
-Fireflies	CRM, sales & calls	listed
-Granola	CRM, sales & calls	listed
-Freshdesk	Customer support	listed
-Coda	Docs, files & knowledge	listed
-Ashby	HR & recruiting	listed
-Apollo	CRM, sales & calls	listed
-Klaviyo	Marketing & email	listed
-SendGrid	Marketing & email	listed
-Instantly	Marketing & email	listed
-Kustomer	Customer support	listed
-Mixpanel	Analytics & SEO	listed
-Amplitude	Analytics & SEO	listed
-PostHog	Analytics & SEO	listed
-Metabase	Analytics & SEO	listed
-Datadog	Developer & ops	listed
-Expensify	Finance & commerce	listed
-Make	Automation	listed
-Cal.com	Email & calendar	listed
-Shortcut	Projects & code	listed
-Luma	Email & calendar	listed
-Twilio	Messaging & social	listed
-Discourse	Messaging & social	listed
-Chargebee	Finance & commerce	listed
-WooCommerce	Finance & commerce	listed
-Recharge	Finance & commerce	listed
-Greenhouse	HR & recruiting	listed
-HiBob	HR & recruiting	listed
-Lattice	HR & recruiting	listed
-Teamtailor	HR & recruiting	listed
-Workable	HR & recruiting	listed
-Salesforce	CRM, sales & calls	listed
-Calendly	Email & calendar	listed
-GitLab	Projects & code	listed
-GitLab (self-managed)	Projects & code	listed
-Front	Customer support	listed
-SHOPLINE	Finance & commerce	listed
-Shopify	Finance & commerce	listed
-Brevo	Marketing & email	listed
-Braze	Marketing & email	listed
-Customer.io	Marketing & email	listed
-Loops	Marketing & email	listed
-Canny	Customer support	listed
-Plain	Customer support	listed
-Crisp	Customer support	listed
-Pendo	Analytics & SEO	listed
-Grafana	Developer & ops	listed
-Cloudflare	Developer & ops	listed
-Vercel	Developer & ops	listed
-incident.io	Developer & ops	listed
-Telegram	Messaging & social	listed
-Paddle	Finance & commerce	listed
-Google Search Console	Analytics & SEO	listed
-Google Analytics	Analytics & SEO	listed
-ActiveCampaign	Marketing & email	listed
-Gorgias	Customer support	listed
-Lever	HR & recruiting	listed
-BambooHR	HR & recruiting	listed
-Copper	CRM, sales & calls	listed
-PandaDoc	Docs, files & knowledge	listed
-Supabase	Developer & ops	listed
-Jotform	Docs, files & knowledge	listed
-Basecamp	Projects & code	coming
-Bitbucket	Projects & code	coming
-Bitly	Marketing & email	coming
-Box	Docs, files & knowledge	coming
-ClickUp	Projects & code	coming
-Close	CRM, sales & calls	coming
-Discord	Messaging & social	coming
-Docusign	Docs, files & knowledge	coming
-Eventbrite	Email & calendar	coming
-Harvest	Finance & commerce	coming
-Help Scout	Customer support	coming
-Mailchimp	Marketing & email	coming
-Miro	Docs, files & knowledge	coming
-monday.com	Projects & code	coming
-PayPal	Finance & commerce	coming
-Pipedrive	CRM, sales & calls	coming
-Productboard	Projects & code	coming
-Reddit	Messaging & social	coming
-Smartsheet	Projects & code	coming
-Square	Finance & commerce	coming
-Todoist	Projects & code	coming
-Trello	Projects & code	coming
-Typeform	Docs, files & knowledge	coming
-Vimeo	Marketing & email	coming
-WordPress.com	Marketing & email	coming
-Wrike	Projects & code	coming
-Zendesk	Customer support	coming
+App	Category	Listing	Source position	Icon	Tint	Control description
+HubSpot	CRM, sales & calls	listed	1	Network	#fa764c	Contacts, companies, deals and notes from your CRM.
+Slack	Messaging & social	listed	2	Hash	#59cbaa	Read, search and post in your channels, threads and DMs.
+Outlook	Email & calendar	listed	3	Mail	#4899ea	Read and manage your Outlook email and calendar.
+Superhuman	Email & calendar	listed	4	Zap	#bdbdbd	Triage threads and manage calendar items. Superhuman keeps control of sending mail.
+Gmail	Email & calendar	listed	5	Mail	#eb766b	Read your Gmail inbox, draft replies and send email.
+Notion	Docs, files & knowledge	listed	6	Notebook	#cdcdcd	Pages and databases from your workspace.
+Google Calendar	Email & calendar	listed	7	CalendarDays	#72aff7	Review events and find time for meetings on your calendars.
+Stripe	Finance & commerce	listed	8	ReceiptText	#a395ff	Customers, invoices, subscriptions and payment records.
+Linear	Projects & code	listed	9	ChartNoAxesColumn	#9998f6	Issues and project updates from the team’s workspace.
+Intercom	Customer support	listed	10	Headphones	#5fa9fa	Support conversations and customer conversation transcripts.
+Google Drive	Docs, files & knowledge	listed	11	Folder	#8fc58a	Review shared documents, spreadsheets and other files.
+GitHub	Projects & code	listed	12	GitBranch	#c3c4c6	Repositories, issues and pull requests in the projects you select.
+X (Twitter)	Messaging & social	listed	13	AtSign	#c4c5c7	Search posts and mentions, draft replies and publish updates.
+LinkedIn	Messaging & social	listed	14	BriefcaseBusiness	#62abf5	Publish posts and manage professional content.
+Jira	Projects & code	listed	15	ListChecks	#579fff	Review tickets, status and project activity in Jira Cloud.
+Jira Data Center	Projects & code	listed	16	Server	#66a6ff	Self-hosted Jira issues, comments and transitions.
+Confluence	Docs, files & knowledge	listed	17	BookOpen	#659cfc	Find pages, team spaces and guides in your organization’s wiki.
+Asana	Projects & code	listed	18	CircleDot	#f08798	Tasks and projects from your teams.
+Attio	CRM, sales & calls	listed	19	Contact	#c9c4bd	People, accounts, deal records and company notes.
+Dropbox	Docs, files & knowledge	listed	20	Box	#6ba7fd	Shared files and folders across a Dropbox workspace.
+Airtable	Docs, files & knowledge	listed	21	Table2	#67cdee	Records and field values in a base.
+Gong	CRM, sales & calls	listed	22	Mic	#af89f5	Sales call recordings, transcripts and conversation insights.
+Fireflies	CRM, sales & calls	listed	23	Mic	#f07699	Search meeting summaries and the transcripts of recorded calls.
+Granola	CRM, sales & calls	listed	24	NotebookText	#8bbe85	Review meeting notes, summaries and transcripts.
+Freshdesk	Customer support	listed	25	Headphones	#4fca8a	Customer support tickets and help center articles.
+Coda	Docs, files & knowledge	listed	26	BookMarked	#f28768	Documents, tables and pages in a Coda workspace.
+Ashby	HR & recruiting	listed	27	UserRoundSearch	#a194f9	Open roles, applicants and applications in the recruiting system.
+Apollo	CRM, sales & calls	listed	28	Search	#f8c65d	Prospecting, enriched contact details and outreach information.
+Klaviyo	Marketing & email	listed	30	Mail	#ded9cd	Audience segments, profiles, email lists and campaign reporting.
+SendGrid	Marketing & email	listed	31	Mail	#65adff	Send email and organize contacts, templates and mailing lists.
+Instantly	Marketing & email	listed	32	Send	#82abff	Sales leads, email campaign steps and responses to outreach.
+Kustomer	Customer support	listed	33	Contact	#f99c61	Customer timeline, profiles and internal notes. Conversations cannot be read through this connection.
+Mixpanel	Analytics & SEO	listed	34	ChartPie	#a386ff	Product usage, customer profiles and notes on events.
+Amplitude	Analytics & SEO	listed	35	Activity	#609fff	Cohorts, event definitions and notes on product analytics.
+PostHog	Analytics & SEO	listed	36	ChartNoAxesCombined	#a5a4a3	Product insights, dashboards, user profiles and feature flags.
+Metabase	Analytics & SEO	listed	37	Database	#84b9ea	Run saved queries and explore reporting dashboards.
+Datadog	Developer & ops	listed	38	Gauge	#a78afa	Service metrics, monitors, incidents and relevant events.
+Expensify	Finance & commerce	listed	39	ReceiptText	#71bceb	Expense claims and company policy.
+Make	Automation	listed	40	Workflow	#cd84eb	Inspect automations and run configured scenarios.
+Cal.com	Email & calendar	listed	41	CalendarClock	#b5b5b5	Appointments, availability and event types.
+Shortcut	Projects & code	listed	42	SquareCheck	#9c9bfe	Project stories, epics and iterations in your team’s backlog.
+Luma	Email & calendar	listed	43	CalendarDays	#e88cea	Community events and registered attendees.
+Twilio	Messaging & social	listed	44	MessagesSquare	#ee7c86	SMS and conversation records, phone numbers and verification.
+Discourse	Messaging & social	listed	45	MessageSquare	#afafb1	Start discussions and manage the community forum.
+Chargebee	Finance & commerce	listed	46	HandCoins	#f3966f	Customer billing profiles, invoices and subscriptions.
+WooCommerce	Finance & commerce	listed	47	Package	#d298e3	Store orders, product and customer records, and sales reporting.
+Recharge	Finance & commerce	listed	48	Repeat	#59d9a5	Customer accounts and charges for subscription orders.
+Greenhouse	HR & recruiting	listed	49	UserRoundSearch	#6ad18d	Candidates, job listings and applications from your hiring pipeline.
+HiBob	HR & recruiting	listed	50	UsersRound	#ee719c	Staff directory and time off.
+Lattice	HR & recruiting	listed	51	Network	#73c2c0	Team members, departments and individual performance goals.
+Teamtailor	HR & recruiting	listed	52	BriefcaseBusiness	#f079ac	Roles, applications and candidates in the recruiting pipeline.
+Workable	HR & recruiting	listed	53	UserRoundPlus	#69c4c2	Add a candidate or post a comment to the applicant tracker.
+Salesforce	CRM, sales & calls	listed	54	Cloud	#72bfe8	Accounts, contact details and open sales opportunities.
+Calendly	Email & calendar	listed	55	CalendarCheck	#618df3	Meeting invitees, appointment types and scheduled events.
+GitLab	Projects & code	listed	56	GitBranch	#f2995b	Repositories, build pipelines, issues and merge requests. Includes deployments on GitLab.com.
+GitLab (self-managed)	Projects & code	listed	57	GitFork	#f2995b	Use the GitLab.com actions on your own server with an access token.
+Front	Customer support	listed	58	Inbox	#9ea0ff	Shared inbox threads, replies and team comments.
+SHOPLINE	Finance & commerce	listed	62	Package	#d3d3d3	Product inventory, orders and customers in your online store.
+Shopify	Finance & commerce	listed	63	Package	#95c374	Products, customer profiles and orders from an online store.
+Brevo	Marketing & email	listed	66	Mail	#53c888	Marketing campaigns, address books and transactional messages.
+Braze	Marketing & email	listed	67	Megaphone	#fa80b0	Audience segments, user profiles and campaign data.
+Customer.io	Marketing & email	listed	68	UsersRound	#74cdad	People, segments, campaigns and delivery reporting.
+Loops	Marketing & email	listed	69	Repeat	#f68a67	Contacts, events and email logs.
+Canny	Customer support	listed	70	Lightbulb	#8da3ff	Feature requests and feedback.
+Plain	Customer support	listed	71	MessageSquare	#a5c6e5	Customer accounts, replies and new conversations. Existing threads cannot be read.
+Crisp	Customer support	listed	72	MessagesSquare	#73a8ff	Visitor profiles and replies to chat. Previous conversations cannot be read via this connection.
+Pendo	Analytics & SEO	listed	73	ChartColumn	#e66887	In-product guides, feature and page analytics.
+Grafana	Developer & ops	listed	74	Gauge	#ffa158	Dashboards with alerts and notes.
+Cloudflare	Developer & ops	listed	75	Cloud	#feb873	Manage DNS records, zones and the content cache.
+Vercel	Developer & ops	listed	76	Server	#bdbdbd	Deployments, projects and domains.
+incident.io	Developer & ops	listed	78	CircleAlert	#ef846a	Incidents, severity levels and work that needs follow-up.
+Telegram	Messaging & social	listed	80	Send	#66c5e8	Bot messages and chat details.
+Paddle	Finance & commerce	listed	81	BadgeDollarSign	#ebd267	Subscription billing, customers and payment transactions.
+Google Search Console	Analytics & SEO	listed	82	Search	#7aa0ed	Queries, search clicks, ranking, site maps and index coverage.
+Google Analytics	Analytics & SEO	listed	83	ChartNoAxesColumn	#f2ac53	Traffic, conversions and current activity in GA4 properties.
+ActiveCampaign	Marketing & email	listed	29	Megaphone	#82aaff	Contact lists, deals and automated marketing campaigns.
+Gorgias	Customer support	listed	59	Headphones	#f17796	Online store support messages and customer tickets.
+Lever	HR & recruiting	listed	60	UserRoundSearch	#82abe8	Job listings, candidates and hiring stages.
+BambooHR	HR & recruiting	listed	61	UsersRound	#a9de79	Employees, leave and open roles.
+Copper	CRM, sales & calls	listed	64	Contact	#ea906b	Sales opportunities, organizations and contact records.
+PandaDoc	Docs, files & knowledge	listed	65	FileText	#6cde91	Document templates, sent documents and signing progress.
+Supabase	Developer & ops	listed	77	DatabaseZap	#75d9ad	Backend projects, functions and branches.
+Jotform	Docs, files & knowledge	listed	79	ClipboardList	#f49353	Forms and submitted responses.
+Basecamp	Projects & code	coming	-	-	-	-
+Bitbucket	Projects & code	coming	-	-	-	-
+Bitly	Marketing & email	coming	-	-	-	-
+Box	Docs, files & knowledge	coming	-	-	-	-
+ClickUp	Projects & code	coming	-	-	-	-
+Close	CRM, sales & calls	coming	-	-	-	-
+Discord	Messaging & social	coming	-	-	-	-
+Docusign	Docs, files & knowledge	coming	-	-	-	-
+Eventbrite	Email & calendar	coming	-	-	-	-
+Harvest	Finance & commerce	coming	-	-	-	-
+Help Scout	Customer support	coming	-	-	-	-
+Mailchimp	Marketing & email	coming	-	-	-	-
+Miro	Docs, files & knowledge	coming	-	-	-	-
+monday.com	Projects & code	coming	-	-	-	-
+PayPal	Finance & commerce	coming	-	-	-	-
+Pipedrive	CRM, sales & calls	coming	-	-	-	-
+Productboard	Projects & code	coming	-	-	-	-
+Reddit	Messaging & social	coming	-	-	-	-
+Smartsheet	Projects & code	coming	-	-	-	-
+Square	Finance & commerce	coming	-	-	-	-
+Todoist	Projects & code	coming	-	-	-	-
+Trello	Projects & code	coming	-	-	-	-
+Typeform	Docs, files & knowledge	coming	-	-	-	-
+Vimeo	Marketing & email	coming	-	-	-	-
+WordPress.com	Marketing & email	coming	-	-	-	-
+Wrike	Projects & code	coming	-	-	-	-
+Zendesk	Customer support	coming	-	-	-	-
