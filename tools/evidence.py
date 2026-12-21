@@ -114,6 +114,8 @@ FEATURES = {
     "AgentPermission": "A-permission L-permission",
     "Usage": "L-usage",
     "Profile": "T-profile",
+    "LocalSessions": "U-sessions U-other-sign-out",
+    "SignOut": "U-sign-out U-signed-out",
     "ProfileActivity": "U-activity U-activity-day",
     "Shortcuts": "U-keys",
     "NotchShortcut": "U-blocked-key U-notch-key U-hotkey",

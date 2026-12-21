@@ -627,6 +627,31 @@ class Studio:
         expect(self.p.locator("dialog")).to_contain_text("Approved knowledge · 1")
         self.shot("U-shared-brain", "Preview the scope of the local read-only Brain client")
 
+    def sessions(self):
+        p = self.p
+        with ExitStack() as stack:
+            listeners = []
+            for _ in range(2):
+                peer = Loopback(self.server.db)
+                stack.callback(peer.close)
+                listeners.append(peer.start())
+            self.navigate("settings/devices", ".server-sessions")
+            expect(p.locator(".server-sessions")).to_contain_text("Sign out everywhere else")
+            p.locator(".setting-scroll").evaluate("el=>el.scrollTop=el.scrollHeight")
+            self.shot("U-sessions", "Current local listener and two separate test servers")
+            self.click("Sign out everywhere else")
+            self.shot("U-other-sign-out", "Review exactly which other sessions would close")
+            p.locator("dialog [name=confirm]").fill(self.server.actor)
+            p.locator("dialog [type=submit]").click()
+            expect(p.locator("#dialog")).to_be_hidden()
+            assert all(item.api.get("session").status_code == 410 for item in listeners)
+            self.click("Profile", ".settings-menu")
+            self.click("Sign out")
+            self.shot("U-sign-out", "Local sign-out explains the effect on all tabs")
+            p.locator("dialog [type=submit]").click()
+            p.get_by_role("heading", name="You’re signed out").wait_for()
+            self.shot("U-signed-out", "Access ended with the database retained")
+
     def profile(self):
         p = self.p
         self.chat("Linus")
@@ -1510,7 +1535,7 @@ class Studio:
         self.esc()
 
 
-SCENES = ("reference", "catalogs", "creation", "panels", "loading", "agent_settings", "settings", "profile",
+SCENES = ("reference", "catalogs", "creation", "panels", "loading", "agent_settings", "settings", "profile", "sessions",
           "floating", "dock_activity", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "account_removal", "queue", "attention", "schedules", "review", "corrections", "note_chat", "page_chat", "web_sources", "agent_browser", "onboarding", "find_agents", "documents", "text_reader", "folders", "folder_output")
 
 

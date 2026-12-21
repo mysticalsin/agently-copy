@@ -244,10 +244,11 @@ async function checkWelcome(generation) {
 }
 let nextHiddenCheck=0
 async function check() {
-  if(settingUp||checking)return
+  if(settingUp||checking||s.closed||s.ending)return
   if(document.hidden){
-    if(!s.ws?.personal.banners || performance.now()<nextHiddenCheck)return
-    nextHiddenCheck=performance.now()+4500
+    if(performance.now()<nextHiddenCheck)return
+    // Check session revocation even when desktop notices are off.
+    nextHiddenCheck=performance.now()+(s.ws?.personal.banners?4500:20000)
   }
   checking=true
   const generation=epoch
@@ -260,7 +261,10 @@ async function check() {
       s.archive=res.archive
       window.dispatchEvent(new Event('export-status'))
     }
-    if (res.workspace>s.ws.revision || res.user>lastUser || s.offline) await refresh(true,true)
+    if(res.listener&&res.listener!==s.session.local.id){
+      delete s.filters.sessions
+      await refresh(true)
+    }else if(res.workspace>s.ws.revision||res.user>lastUser||s.offline)await refresh(true,true)
     if(generation===epoch)offline(false)
   } catch (err) {
     if (generation!==epoch) return

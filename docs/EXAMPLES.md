@@ -298,3 +298,7 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-blocked-key | [Reserved workspace key, save disabled](examples/U-blocked-key.png) | Local only | [NotchShortcut](PARITY.md#notchshortcut) |
 | U-notch-key | [Review the new key combination before saving](examples/U-notch-key.png) | Local only | [NotchShortcut](PARITY.md#notchshortcut) |
 | U-hotkey | [Open the activity capsule with a saved shortcut](examples/U-hotkey.png) | Local only | [NotchShortcut](PARITY.md#notchshortcut) |
+| U-sessions | [Current local listener and two separate test servers](examples/U-sessions.png) | Local only | [LocalSessions](PARITY.md#localsessions) |
+| U-other-sign-out | [Review exactly which other sessions would close](examples/U-other-sign-out.png) | Local only | [LocalSessions](PARITY.md#localsessions) |
+| U-sign-out | [Local sign-out explains the effect on all tabs](examples/U-sign-out.png) | Local only | [SignOut](PARITY.md#signout) |
+| U-signed-out | [Access ended with the database retained](examples/U-signed-out.png) | Local only | [SignOut](PARITY.md#signout) |

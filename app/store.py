@@ -54,9 +54,17 @@ class ClosedAccount(HTTPException):
         super().__init__(410, "This local account was deleted. Its session has ended.")
 
 
+class SignedOut(ClosedAccount):
+    def __init__(self):
+        HTTPException.__init__(self, 410, "This local server has been signed out.",
+                               headers={"X-Session-Ended": "signed-out"})
+
+
 class Database:
     def __init__(self, path):
         self.identity = None
+        self.client_id = None
+        self.next_contact = 0
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
         # Serialize the version check with upgrades across local app instances.
@@ -94,6 +102,11 @@ class Database:
                 "SELECT 1 FROM accounts WHERE address=? AND instance=?", self.identity
             ).fetchone():
                 raise ClosedAccount()
+            if self.client_id is not None and not db.execute(
+                "SELECT 1 FROM local_sessions WHERE id=? AND account=? AND ended=0",
+                (self.client_id, self.identity[0]),
+            ).fetchone():
+                raise SignedOut()
             yield db
             if write:
                 from .org import record

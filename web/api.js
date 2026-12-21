@@ -1,9 +1,10 @@
-let instance
+let instance,sessionEpoch
 export class ApiError extends Error {
   constructor(message, status=0) { super(message); this.status = status }
 }
 export async function api(path, data, nonce) {
   const init = {headers:{'X-Agently':'local'}}
+  if (sessionEpoch!==undefined) init.headers['X-Session-Epoch']=String(sessionEpoch)
   if (instance) init.headers['X-Account-Instance']=instance
   if (nonce) init.headers['X-Request-Id'] = nonce
   if (data !== undefined) {
@@ -17,9 +18,14 @@ export async function api(path, data, nonce) {
   let result
   try { result=await response.json() }
   catch { throw new ApiError('The local app returned an unreadable response.',response.status) }
-  if(response.status===410)window.dispatchEvent(new Event('account-closed'))
+  if(response.status===410)window.dispatchEvent(new CustomEvent('account-closed',{
+    detail:response.headers.get('X-Session-Ended')==='signed-out'
+  }))
   if (!response.ok) throw new ApiError(result.detail || 'Couldn’t finish that action.',response.status)
-  if(path==='session')instance=result.user.instance
+  if(path==='session'){
+    instance=result.user.instance
+    sessionEpoch=result.local.epoch
+  }
   return result
 }
 export const root = wid=>'w/'+wid

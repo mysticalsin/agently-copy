@@ -38,7 +38,7 @@ export function rememberDraft(state,thread){
       sessionStorage.removeItem(key)
       return
     }
-    sessionStorage.setItem(key,JSON.stringify({actor:state.ws.actor,instance:state.session.user.instance,...serialize(d)}))
+    sessionStorage.setItem(key,JSON.stringify({actor:state.ws.actor,instance:state.session.user.instance,epoch:state.session.local.epoch,...serialize(d)}))
   }catch{
     // An older value would be misleading on reload if the latest save failed.
     try{sessionStorage.removeItem(key)}catch{}
@@ -50,7 +50,10 @@ export function pruneDrafts(session){
   try{
     for(const key of Object.keys(sessionStorage).filter(k=>k.startsWith(prefix))){
       const [wid,id]=key.slice(prefix.length).split('/')
-      if(!session.workspaces.some(w=>w.id===wid)||!idPattern.test(id))sessionStorage.removeItem(key)
+      let data
+      try{data=JSON.parse(sessionStorage.getItem(key))}catch{}
+      if(!session.workspaces.some(w=>w.id===wid)||!idPattern.test(id)||data?.instance!==session.user.instance||
+         (data?.epoch??0)!==session.local.epoch)sessionStorage.removeItem(key)
     }
   }catch{storageWarning()}
 }
@@ -62,7 +65,7 @@ export function restoreDrafts(state){
       const id=key.slice(base.length)
       let d
       try{d=JSON.parse(sessionStorage.getItem(key))}catch{}
-      if(!writable(state,id)||!valid(d)||d.actor!==actor||d.instance!==state.session.user.instance){
+      if(!writable(state,id)||!valid(d)||d.actor!==actor||d.instance!==state.session.user.instance||(d.epoch??0)!==state.session.local.epoch){
         sessionStorage.removeItem(key)
         continue
       }

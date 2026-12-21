@@ -1,25 +1,7 @@
 import {api} from './api.js'
 import {s,navigate,switchWorkspace} from './state.js'
-import {pruneDrafts} from './session-drafts.js'
 import {$,button,dialog,dismiss,field,footer,h,on} from './ui.js'
-
-const tabs=window.BroadcastChannel?new BroadcastChannel('agently.account'):null
-function closeLocalSession(broadcast=true){
-  if(s.closed)return
-  s.closed=true
-  const user=s.session?.user
-  if(user&&broadcast)tabs?.postMessage(user.instance)
-  window.dispatchEvent(new Event('workspace-changing'))
-  pruneDrafts({workspaces:[]})
-  if(user)try{localStorage.removeItem('workspace-'+user.address)}catch{}
-  s.drafts.clear()
-  if(window.agentlyCompanion)return window.agentlyCompanion.close()
-  location.replace('/closed.html')
-}
-window.addEventListener('account-closed',()=>closeLocalSession())
-tabs?.addEventListener('message',event=>{
-  if(event.data&&event.data===s.session?.user.instance)closeLocalSession(false)
-})
+import {finishSession} from './local-session.js'
 
 function spaces(list){
   return list.map(w=>`<div class="line"><strong class="fill">${h(w.name)}</strong>
@@ -56,7 +38,7 @@ on('delete-account',async()=>{
       form.oninput=()=>{submit.disabled=form.elements.email.value!==review.email}
     },
     submit:async({email},form)=>{
-      const result=await api('account/removal',{email,review}).catch(err=>{
+      await finishSession('account/removal',{email,review}).catch(err=>{
         if(err.status===409){
           form.oninput=null
           const button=$('[type=submit]',form)
@@ -65,7 +47,6 @@ on('delete-account',async()=>{
         }
         throw err
       })
-      if(result.deleted)closeLocalSession()
     }
   })
 })

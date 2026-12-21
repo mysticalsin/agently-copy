@@ -44,6 +44,7 @@ The [store](../app/store.py) locks a sibling `.migrate` file before it checks `P
 | 010 | Queue for changed workspaces, versioned note comparisons and a rolling per-member allowance |
 | 011 | Per-lifetime local account IDs and indexes for scoped deletion |
 | 012 | Personal Needs you positions, source preferences, expiry and membership cleanup |
+| 013 | Current local servers and the last explicit sign-out per loopback port |
 
 SQLite uses WAL and foreign keys. The sibling `.worker` lock elects one dispatcher even when multiple local windows have different identities. Keep all app processes on the same version and configuration. Do not delete active locks, WAL or shared memory files. A lock file left after a crash does not hold an operating-system lock.
 
@@ -67,6 +68,14 @@ This action operates only on the current SQLite database. The host selects the i
 - Only the visible portion of a shared personal schedule passes to the workspace owner. It is paused on the new owner’s Linus with review required. Room schedules stay in the room, paused under its owner. This local policy preserves privacy where the hosted guide leaves room access unspecified.
 - Deletion ends access from existing account processes and clears drafts in open tabs that receive the event. Restarting with the same address creates an empty account with a different record ID. Older browser drafts without this ID are discarded on upgrade. Stop stale servers, close old tabs and remove local browser data separately on devices that were offline.
 - This operation cannot undo already submitted requests, erase downloaded files, original connected folders, external services or backups, or guarantee forensic erasure from disk. It has no undo. The [data guide](https://agently.dev/help/app/data-and-deletion) describes the hosted flow. The [synthetic example](examples/U-delete-review.png) illustrates this build.
+
+## Sign out and local sessions
+
+[Profile → Sign out](examples/U-sign-out.png) ends this server's access. It preserves workspace data, queued work and settings. The UI clears unsent chat drafts and the selected workspace in current tabs. Foreground tabs also poll for changes. Hidden or suspended tabs can take longer to notice. A browser that was offline discards drafts from the previous session when it reconnects. An operation already in progress may finish. Other servers using this database can keep processing work. Stop and restart a signed-out server to regain access as its configured user.
+
+[Devices → Signed in on](examples/U-sessions.png) lists local HTTP listeners for this database and account. Each row represents a server process. Use Refresh to update the list. Last contact records a session or revision poll, throttled to once every 15 seconds. If a process crashed, its old record can remain until signed out or replaced on the same port. Normal shutdown removes it. A sign-out of all other sessions is bound to the exact set you reviewed. A change to that set requires another confirmation.
+
+These identifiers are non-secret row numbers. The account comes from the trusted host, with no password, identity verification, cookies or account grants. Typing the account address confirms intent. This build has no authority over external accounts or remote devices. Any trusted local user able to launch another process against this file could access it again, so OS and filesystem isolation still matter. Keep the app on loopback.
 
 ## Recovery
 

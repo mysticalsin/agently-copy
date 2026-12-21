@@ -1,3 +1,4 @@
+import {signedIn} from './local-session.js'
 import {api} from './api.js'
 import {s,all,path,afterDraw,draw,refresh} from './state.js'
 import {on,h,button,clock,date,toast} from './ui.js'
@@ -86,5 +87,5 @@ export function devices(){
     block('Updates',setting('Local build','Update manually from the Git project.',muted('No automatic downloads')))+
     storage()+
     block('Your phone',setting('Pair a device','Requires a connected service.',muted('Unavailable')))+
-    block('Signed in on',setting('This computer',s.ws.actor,muted('Local only')))
+    signedIn()
 }

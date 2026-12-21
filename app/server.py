@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import Field, ValidationError
 
 from . import (account_removal, agent_imports, agents, attention, brain, discovery, exports, first_run, folder_io, folder_sync, folders,
-               library, local_tools, mail, model_status, note_checks, org, outside, previews, queueing, read_markers, rooms,
+               library, local_sessions, local_tools, mail, model_status, note_checks, org, outside, previews, queueing, read_markers, rooms,
                schedule_log, schedules, settings, shared_brain, storage, tool_protocol, transcription, updates, web, workspaces)
 from .actions import Edit, Input, execute
 from .catalog import CATALOG
@@ -119,7 +119,7 @@ def binary_response(request, item, name, mime, raw, inline):
     return Response(raw, status_code=status, media_type=mime, headers=headers)
 
 
-def app_for(path, actor="local@example.invalid", *, config=None, background=True):
+def app_for(path, actor="local@example.invalid", *, config=None, background=True, port=0):
     store = Database(path)
     actor = workspaces.address(actor)
     config = {**configuration(), **(config or {}), "tool_user": actor, "folder_user": actor, "site_user": actor}
@@ -127,6 +127,8 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
         workspaces.introduce(db, actor)
         instance = db.execute("SELECT instance FROM accounts WHERE address=?", (actor,)).fetchone()[0]
         store.identity = (actor, instance)
+        client = local_sessions.start(db, actor, port)
+        store.client_id = client["id"]
     worker = Worker(store, config)
     monitor = folder_sync.Monitor(store, config)
 
@@ -140,6 +142,7 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
         finally:
             monitor.close()
             worker.close()
+            local_sessions.stop(store)
 
     app = FastAPI(title="Agently local", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.state.store = store
@@ -155,6 +158,9 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
             return JSONResponse({"detail": "Use the local app window."}, status_code=403)
         if request.headers.get("x-account-instance", instance) != instance:
             return JSONResponse({"detail": "The local account changed. This session has ended."}, status_code=410)
+        if request.headers.get("x-session-epoch", str(client["epoch"])) != str(client["epoch"]):
+            return JSONResponse({"detail": "This session has ended."}, status_code=410,
+                                headers={"X-Session-Ended": "signed-out"})
         if request.method not in ("GET", "HEAD"):
             if request.headers.get("x-agently") != "local":
                 return JSONResponse({"detail": "Open the app to make changes."}, status_code=403)
@@ -182,14 +188,26 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
 
     @app.get("/api/session")
     def session():
+        local_sessions.touch(store, client)
         with store.connect(False) as db:
             result = workspaces.session(db, actor)
+            result["local"] = client
             result["capabilities"] = {k: config[k] for k in ("models", "sites")}
             result["capabilities"]["saveFolders"] = config.get("save_folders", [])
             result["capabilities"]["folders"] = sorted(config.get("folders", {}))
             result["capabilities"]["localTools"] = bool(config.get("tool_urls"))
             result["archive"] = exports.status(db, actor)
             return result
+
+    @app.get("/api/account/sessions")
+    def sessions():
+        with store.connect(False) as db:
+            return local_sessions.listing(db, actor, client["id"])
+
+    @app.post("/api/account/sign-out")
+    def sign_out(p: local_sessions.End):
+        with store.connect(True) as db:
+            return local_sessions.end(db, actor, client["id"], p)
 
     @app.get("/api/account/removal")
     def deletion_preview():
@@ -203,11 +221,14 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
 
     @app.get("/api/models")
     def models():
+        with store.connect(False):
+            pass
         return model_status.check(config["models"])
 
     @app.get("/api/catalog")
     def catalog():
-        return CATALOG
+        with store.connect(False):
+            return CATALOG
 
     @app.post("/api/workspaces")
     def create(p: NewWorkspace):
@@ -243,10 +264,12 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
 
     @app.get("/api/w/{wid}/revision")
     def revision(wid: str):
+        local_sessions.touch(store, client)
         with store.connect(False) as db:
             ctx = context(db, wid)
             user = ctx.one("SELECT revision FROM accounts WHERE address=?", actor)
-            return dict(workspace=ctx.revision, user=user["revision"], archive=exports.status(db, actor))
+            return dict(workspace=ctx.revision, user=user["revision"], archive=exports.status(db, actor),
+                        listener=client["id"])
 
     @app.post("/api/w/{wid}/confirmations")
     def confirmations(wid: str, batch: Confirmations):

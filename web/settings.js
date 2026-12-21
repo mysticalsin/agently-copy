@@ -37,7 +37,7 @@ const description={
   connections:'The apps your agents work in, and the AI tools that read your Brain.'
 }
 const hints={
-  profile:'name timezone account photo title tokens streak active days keyboard shortcuts', appearance:'look graphite harbor umber dusk light colour accent text icon language size',
+  profile:'name timezone account photo title sign out tokens streak active days keyboard shortcuts', appearance:'look graphite harbor umber dusk light colour accent text icon language size',
   notifications:'sounds quiet pause banner count', devices:'permissions storage accessibility microphone screen recording startup update',
   privacy:'cookies analytics export browser delete account', notch:'width height cards feedback', linus:'voice chief',
   plans:'api key claude codex opencode ollama google grok', run:'concurrency thinking effort chat enter steps links schedules calendar models',
@@ -78,7 +78,8 @@ function profile(){
     setting('Role',p.title||'Add a title',open('Edit','profile-form'))+setting('Time zone',p.zone,open('Edit','profile-form')))+
     activityBlock()+
     block('Account',setting('Local identity',s.ws.actor,muted('Set by the server'))+
-      setting('Access','Only the current host identity can use this local session.',open('Privacy','go','settings/privacy',true)))+
+      setting('Access','Only the current host identity can use this local session.',open('Privacy','go','settings/privacy',true))+
+      setting('Sign out','End this session on the local server.',open('Sign out','end-here')))+
     shortcutSettings()
 }
 on('photo',()=>imageInput('photo'))
