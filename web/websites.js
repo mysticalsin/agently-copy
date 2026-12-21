@@ -95,6 +95,10 @@ on('site-daily',previous=>{
 
 export function refreshControls(src,items){
   if(src.type!=='Webpage')return ''
+  const parent=get(src.site)
+  if(parent)return `<div class="card stack"><h3>From ${h(parent.title)}</h3>
+    <small>${h(parent.cadence)} · Last checked ${when(src.checked)}</small>
+    ${button('Open website in Sources','go','brain/website/'+parent.id,'btn')}</div>`
   const pending=items.some(k=>k.state==='pending')
   const enabled=enabledSite(src.url)
   return `<div class="card stack"><h3>Keep it up to date</h3>

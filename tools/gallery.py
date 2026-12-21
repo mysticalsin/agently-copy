@@ -20,6 +20,7 @@ from tools.evidence import row
 from app.store import Database
 from app.worker import Worker
 from tests.local_tools import service
+from tests.local_site import site, guide
 from tests.ui_base import CHROMIUM, Loopback, ROOT, block_outbound
 
 EXAMPLES = ROOT / "docs" / "examples"
@@ -28,7 +29,7 @@ MAC_BAR = dict(WIDE, height=1117)
 
 
 class Studio:
-    def __init__(self, stack, native, public, *, models=(), directory=None):
+    def __init__(self, stack, native, public, *, models=(), directory=None, website=None):
         self.native, self.public = native, public
         self.captures = []
         self.errors = []
@@ -39,10 +40,12 @@ class Studio:
         lock = stack.enter_context(open(str(db) + ".worker", "a"))
         fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
         self.directory = directory
-        self.server = Loopback(db, models=models, extra=("--tool-url", directory.url) if directory else ())
+        self.website = website
+        extra = ("--tool-url", directory.url) if directory else ("--site-origin", website.origin) if website else ()
+        self.server = Loopback(db, models=models, extra=extra)
         stack.callback(self.server.close)
         self.server.start()
-        config = configuration(models, tool_urls=[directory.url] if directory else [])
+        config = configuration(models, sites=[website.origin] if website else [], tool_urls=[directory.url] if directory else [])
         self.worker = Worker(Database(db), dict(config, tool_user=self.server.actor))
         stack.callback(self.worker.close)
         self.wid = self.server.post("workspaces", name="My Workspace")["id"]
@@ -710,6 +713,48 @@ class Studio:
         p.locator('[data-widget="Schedules"] .ticket').click()
         self.shot("U-schedule-card", "Same question answered and write pending on the schedule")
 
+    def web_sources(self):
+        p = self.p
+        self.navigate("brain/sources", ".brain-upkeep")
+        self.click("Add a source")
+        p.locator("[data-key='||Webpage']").click()
+        self.click("The whole site")
+        p.locator("#dialog [name=url]").fill(self.website.origin)
+        p.locator("#dialog details summary").click()
+        p.locator("#dialog [name=title]").fill("Trail guide")
+        p.locator("#dialog [name=cadence]").select_option("Weekly")
+        self.shot("U-site-form", "The whole site, a weekly check and a synthetic loopback address")
+        self.click("Add website")
+        self.click("Pause", ".site-reader")
+        expect(p.locator(".site-reader [role=status]")).to_have_text("Paused")
+        self.shot("U-site-pause", "Reading is paused with no page saved yet")
+        self.click("Resume", ".site-reader")
+        expect(p.locator(".site-reader [role=status]")).to_have_text("Queued")
+        from app.store import now
+        stamp = now()
+        progress = False
+        for i in range(40):
+            self.worker.tick(stamp + i * 2500)
+            pending = self.worker.websites.pending
+            if pending:
+                pending[1].exception(timeout=4)
+            if not progress and self.items("source"):
+                progress = True
+                expect(p.locator(".site-reader")).to_contain_text("Field guide")
+                self.shot("U-site-progress", "The first source and discovered pages in the queue")
+            if self.items("website")[0]["status"] == "partial":
+                break
+        expect(p.locator(".site-reader [role=status]")).to_have_text("Check finished with limits")
+        self.shot("U-site-report", "Page results, access exclusions, server failures and individual reviews")
+        self.click("Fern path", ".site-reader")
+        self.shot("U-site-source", "Page address, audience and parent website")
+        self.esc()
+        self.click("Change frequency")
+        self.shot("U-site-frequency", "Choose a recurring check or return to manual reads")
+        self.esc()
+        self.click("Disconnect", ".site-reader")
+        self.shot("U-site-disconnect", "Stop checks while keeping individual sources")
+
     def page_chat(self):
         self.chat("Company writer")
         body = ("# October board brief\n\n## Team\n\nFour people joined the studio. Onboarding runs on Fridays."
@@ -962,7 +1007,7 @@ class Studio:
 
 
 SCENES = ("reference", "catalogs", "creation", "panels", "loading", "agent_settings", "settings",
-          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "attention", "schedules", "review", "corrections", "note_chat", "page_chat")
+          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "attention", "schedules", "review", "corrections", "note_chat", "page_chat", "web_sources")
 
 
 def index(captures):
@@ -1029,7 +1074,10 @@ def main():
             # model server. No jobs or availability checks run in this scene.
             names = ("sample-brief", "cedar-a", "cedar-b", "cedar-c", "cedar-d",
                      *(f"sample-local-{i}" for i in range(1, 9)))
-            studio = Studio(stack, args.native, not args.private_only,
+            website = site(stack) if method == "web_sources" else None
+            if website:
+                guide(website)
+            studio = Studio(stack, args.native, not args.private_only, website=website,
                             models=names if method == "agent_settings" else (),
                             directory=stack.enter_context(service()) if method == "local_tools" else None)
             getattr(studio, method)()

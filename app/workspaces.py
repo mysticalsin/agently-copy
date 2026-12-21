@@ -108,6 +108,11 @@ def change_role(ctx, p):
     if p.role == "member":
         from .updates import cancel_audits
         cancel_audits(ctx, p.address)
+        from .sites import cancel
+        for website in ctx.all("website"):
+            if website["scope"] == "workspace" and website["owner"] == p.address:
+                cancel(website, "The creator is no longer a workspace manager.")
+                ctx.save(website)
     if p.role == "owner":
         ctx.db.execute("UPDATE members SET role='admin' WHERE workspace=? AND address=?", (ctx.wid, ctx.actor))
     ctx.db.execute("UPDATE members SET role=? WHERE workspace=? AND address=?", (p.role, ctx.wid, p.address))
@@ -151,6 +156,10 @@ def remove_member(ctx, p):
             if obj["kind"] == "import" and obj["status"] in ("queued", "paused", "failed"):
                 from .imports import control, Control
                 control(departing, Control(id=obj["id"], operation="cancel"))
+            if obj["kind"] == "website":
+                from .sites import cancel
+                cancel(obj, "Membership ended.")
+                departing.save(obj)
             if obj["kind"] == "source" and obj.get("webDue"):
                 obj.update(cadence="By hand", webDue=0)
                 departing.save(obj)

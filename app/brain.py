@@ -152,6 +152,8 @@ def enable(ctx, p):
 @action("source.delete", Edit)
 def remove(ctx, p):
     src = managed(ctx, p.id, "source", p.version)
+    from .sites import forget_page
+    forget_page(ctx, src)
     for item in ctx.all("knowledge"):
         if item["source"] == p.id:
             ctx.remove(item)
@@ -164,6 +166,8 @@ def delete(ctx, p):
     src = managed(ctx, item["source"], "source")
     ctx.remove(item)
     if not any(i["source"] == src["id"] for i in ctx.all("knowledge")):
+        from .sites import forget_page
+        forget_page(ctx, src)
         ctx.remove(src)
 
 
@@ -222,6 +226,7 @@ def change_access(ctx, p):
     source = managed(ctx, p.id, "source", p.version)
     require(source["owner"] == ctx.actor, "Only the creator can change this audience.")
     check_audience(ctx, p)
+    valid(not source.get("site"), "Disconnect the website before changing this audience.")
     valid(not source.get("folder") or p.scope == "private", "Folder imports stay private.")
     valid(source["room"] == p.room, "Room knowledge must stay in its room.")
     items = [i for i in ctx.all("knowledge") if i["source"] == p.id]

@@ -210,3 +210,10 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-page-history | [The earlier board brief remains available to restore](examples/U-page-history.png) | Local only | [PageUndo](PARITY.md#pageundo) |
 | U-page-undo | [Review the restore and retain the edit in history](examples/U-page-undo.png) | Local only | [PageUndo](PARITY.md#pageundo) |
 | U-page-share | [Review workspace access without sharing the chat](examples/U-page-share.png) | Local only | [PageScope](PARITY.md#pagescope) |
+| U-site-form | [The whole site, a weekly check and a synthetic loopback address](examples/U-site-form.png) | Local only | [SiteScope](PARITY.md#sitescope) |
+| U-site-pause | [Reading is paused with no page saved yet](examples/U-site-pause.png) | Local only | [SiteControls](PARITY.md#sitecontrols) |
+| U-site-progress | [The first source and discovered pages in the queue](examples/U-site-progress.png) | Local only | [SitePlan](PARITY.md#siteplan) |
+| U-site-report | [Page results, access exclusions, server failures and individual reviews](examples/U-site-report.png) | Local only | [SitePlan](PARITY.md#siteplan) |
+| U-site-source | [Page address, audience and parent website](examples/U-site-source.png) | Local only | [SitePlan](PARITY.md#siteplan) |
+| U-site-frequency | [Choose a recurring check or return to manual reads](examples/U-site-frequency.png) | Local only | [SiteControls](PARITY.md#sitecontrols) |
+| U-site-disconnect | [Stop checks while keeping individual sources](examples/U-site-disconnect.png) | Local only | [SiteControls](PARITY.md#sitecontrols) |

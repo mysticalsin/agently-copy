@@ -7,7 +7,7 @@ import {icon} from './icons.js'
 
 const tabs={
   Memory:['Brain','Save context, preferences, and things worth remembering.'],
-  Webpage:['Globe','Read a page from an enabled public website.'],
+  Webpage:['Globe','Read a public page or linked pages from an enabled website.'],
   Document:['FileText','Upload PDFs and docs.'],
   Image:['Image','Upload an image and add a description for search.']
 }
@@ -57,9 +57,10 @@ function details(){
 function siteForm(){
   return `${field('url','Website URL','','type="url" maxlength="2048" placeholder="https://example.com"')}
     <div class="line"><span>What to read</span><div class="segment" role="group" aria-label="What to read">
-    <button type="button" class="active" aria-pressed="true" disabled>Just this page</button><button type="button" disabled>The whole site</button></div></div>
+    <button type="button" data-extent="page" class="active" aria-pressed="true">Just this page</button><button type="button" data-extent="site" aria-pressed="false">The whole site</button></div></div>
     <label class="line">Keep it up to date<select name="cadence" ${s.session.capabilities.sites.length?'':'disabled'}>${choices(['By hand','Daily','Weekly'])}</select></label>
-    <small class="source-availability">${s.session.capabilities.sites.length?'Reads one enabled public page without sign-in. Updates wait for review.':'Website access is off. Enable a public site on the local server before importing.'}</small>`
+    <small class="site-limit" hidden>Reads up to 20 linked public pages on this site. Website rules may limit results. Each new or changed page waits for review. Workspace imports require an owner or admin.</small>
+    <small class="source-availability">${s.session.capabilities.sites.length?'Public websites only. No sign-in. Updates wait for review.':'Website access is off. Enable a public site on the local server before importing.'}</small>`
 }
 function account(){
   dialog('Add account',`${field('title','Company','','required maxlength="180" autofocus')}
@@ -109,7 +110,7 @@ on('brain-new',key=>{
   const [name,slot='',initial='Memory']=(key||'').split('|')
   if(slot==='Accounts') return account()
   const wid=s.ws.id
-  let current=initial
+  let current=initial, whole=false
   const pending={Document:[],Image:[]}
   const buttons=Object.entries(tabs).map(([label,[glyph]])=>
     `<button type="button" data-tab="${label}">${icon(glyph,15)}${label}</button>`).join('')
@@ -133,7 +134,13 @@ on('brain-new',key=>{
         else if(!name)navigate('brain/'+opts.area.toLowerCase())
         toast(item.state==='pending'?'Waiting for an owner or admin to review':'Memory added')
       }else if(tab==='Webpage'){
-        await api(path()+'/webpage',{...opts,sourceType:'Webpage',url:vals.url,cadence:vals.cadence||'By hand'})
+        const request={...opts,url:vals.url,cadence:vals.cadence||'By hand'}
+        if(whole){
+          const plan=await action('website.add',request)
+          if(s.ws?.id===wid && form.isConnected)navigate('brain/website/'+plan.id)
+          return
+        }
+        await api(path()+'/webpage',{...request,sourceType:'Webpage'})
         if(s.ws?.id===wid){await refresh();navigate('brain/review')}
       }else{
         const list=pending[tab]
@@ -168,11 +175,22 @@ on('brain-new',key=>{
     for(const f of $$('fieldset',form)) f.disabled=f.hidden=f.dataset.tabPanel!==tab
     $('.type-hint',form).textContent=tabs[tab][1]
     $('.form-error',form).hidden=true
-    submit.textContent='Add '+tab.toLowerCase()
+    submit.textContent=tab==='Webpage'&&whole?'Add website':'Add '+tab.toLowerCase()
     validate()
   }
   for(const b of $$('[data-tab]',form)){
     b.onclick=()=>{if(!form.hasAttribute('aria-busy')) showTab(b.dataset.tab)}
+  }
+  const selection=$$('[data-extent]',form)
+  for(const b of selection)b.onclick=()=>{
+    if(form.hasAttribute('aria-busy'))return
+    whole=b.dataset.extent==='site'
+    for(const choice of selection){
+      choice.classList.toggle('active',choice===b)
+      choice.setAttribute('aria-pressed',choice===b)
+    }
+    $('.site-limit',form).hidden=!whole
+    showTab(current)
   }
   for(const zone of $$('.add-drop',form)){
     const input=$('input',zone)

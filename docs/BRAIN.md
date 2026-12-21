@@ -48,10 +48,24 @@ The [public help article](https://agently.dev/help/app/fix-memory) mentions corr
 
 The same request appears in the [floating chat](examples/U-note-float.png) and [full conversation](examples/U-note-proposal.png). A reply like “yes” cannot approve it. Read only prevents changes. Just do it still waits for explicit confirmation for these operations.
 
+## Website sources
+
+The [public guide](https://agently.dev/guides/fill-your-company-memory) describes a page or a whole site and scheduled checks. The following limits and interface for managing a website are local choices.
+
+1. Website access is off by default. Only the operator can allow a specific public origin at startup with `--site-origin`. Use only a site you are permitted to read. There is no implicit network permission from the workspace website field. HTTP is restricted to local fixtures.
+2. Under Sources → Add a source → Website, enter the public address without logins, query parameters or private identifiers. Choose Just this page for a single snapshot or The whole site for a subscription. Select By hand, Daily or Weekly. Check the audience before adding. A workspace-wide subscription requires an owner or admin.
+3. A subscription checks the site's published access rules before reading. It takes text from public HTML and plain text, following up to 20 distinct addresses in total including the seed. It examines up to 64 links per document and follows permitted links on the same origin. It skips redirects, form submissions, scripts, links with parameters, download links and excluded pages. The reader uses no session, API keys or browser cookies. Each page is limited to 2 MB of downloaded data and 250,000 saved characters. Checks can be incomplete.
+4. Inspect [the results](examples/U-site-report.png), including permission exclusions, failed requests and any limit notice. Each stored page has its own [source and URL](examples/U-site-source.png). Review imported text before it becomes searchable. Pending and disabled pages are skipped on the next pass. An approved page whose source changes returns to review. A failed or excluded read preserves the prior copy. Disable the source to prevent use of that copy.
+5. [Pause](examples/U-site-pause.png) keeps the remaining work. Resume rechecks site rules. Cancel stops the current pass and turns off future checks. A request already in transit can finish on the network. Its result is discarded if the subscription or source is no longer current. A server restart resumes from the saved cursor. Uncommitted GET requests can repeat.
+6. Check now starts a new pass. Recurring checks use a 24-hour or seven-day interval from completion. After downtime one check catches up. Removing a source excludes that address from later checks on this subscription. Disconnect stops future reads and leaves the saved pages as individual sources for manual management.
+
+The reader obeys conservative local access rules. It skips denied paths even if a more specific allowance exists. Unsupported request limits or a failure to verify the site's rules stop the pass. It does not process JavaScript navigation, provider-specific sync, authenticated pages or unlinked content. A whole-site subscription cannot guarantee completeness.
+
 ## Checks
 
 Run from the project root with the prerequisites in [the README](../README.md).
 
 ```sh
 python3 -m unittest tests.test_review tests.test_brain_ui tests.test_note_checks tests.test_note_checks_ui tests.test_note_requests tests.test_note_requests_ui
+python3 -m unittest tests.test_web_ui tests.test_updates tests.test_sites tests.test_sites_ui
 ```

@@ -45,7 +45,8 @@ export function sources(){
     ${line('Building2','Company profile','Your company, its team and the people around it','go','brain/sources/company')}
     ${line('Files','All documents',known().length+' things saved across every area','go','brain/sources/docs')}
     ${line('FileText','Your notes','Notes you and your agents write','go','brain/sources/notes')}
-    ${items.filter(i=>i.type==='Webpage').map(src=>line('Globe',src.title,src.url,'source',src.id,`<small>${h(src.cadence||'By hand')}</small>`)).join('')}
+    ${all('website').map(site=>line('Globe',site.title,site.url,'go','brain/website/'+site.id,`<small>${h(site.status)} · ${h(site.cadence)}</small>`)).join('')}
+    ${items.filter(i=>i.type==='Webpage'&&!get(i.site)).map(src=>line('Globe',src.title,src.url,'source',src.id,`<small>${h(src.cadence||'By hand')}</small>`)).join('')}
     ${button(icon('Plus',14)+'Add a source','source-picker','','quiet')}</div>`
 }
 
@@ -56,7 +57,7 @@ on('source-picker',()=>{
   const own=[
     ['FileText','Files and notes','Upload documents and images, or save a note or a page for agents to use.','brain-new',''],
     ['Download','Import from ChatGPT or Claude','Bring over what another AI has learned about you.','import-memories',''],
-    ['Globe','Website','Read a public page from a website enabled on this server.','brain-new','||Webpage']
+    ['Globe','Website','Read a public page or a website enabled on this server.','brain-new','||Webpage']
   ]
   const rows=own.map(([glyph,title,detail,cmd,key])=>pickRow(`<span class="symbol">${icon(glyph)}</span>`,title,detail,cmd,key)).join('')
   const connectors=s.catalog.apps.filter(a=>a.status==='listed').map(app=>{

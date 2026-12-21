@@ -122,7 +122,7 @@ def change(ctx, p):
 
 def stop_dependent(ctx, key, reason, room=False):
     from .jobs import interrupt
-    query = ("SELECT id,owner FROM entries WHERE workspace=? AND kind IN ('job','schedule') AND "
+    query = ("SELECT id,owner FROM entries WHERE workspace=? AND kind IN ('job','schedule','website') AND "
              + ("json_extract(data,'$.room')=?" if room else
                 "(json_extract(data,'$.agent')=? OR json_extract(data,'$.delegatedBy')=?)"))
     for row in ctx.many(query, ctx.wid, *([key] if room else [key, key])):
@@ -134,6 +134,10 @@ def stop_dependent(ctx, key, reason, room=False):
             continue
         if obj["kind"] == "job":
             interrupt(origin, obj, reason)
+        elif obj["kind"] == "website":
+            from .sites import cancel
+            cancel(obj, reason)
+            origin.save(obj)
         elif obj["enabled"]:
             obj.update(enabled=False, reason=reason)
             origin.save(obj)

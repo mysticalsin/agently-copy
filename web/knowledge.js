@@ -131,7 +131,7 @@ on('source',key=>readRecord(key,src=>{
     <div class="stack"><h3>Knowledge from this source</h3>${children.map(knowledgeLine).join('')}</div>
     <details class="original"><summary>Original text</summary><pre>${h(src.original||'No readable text.')}</pre></details>
     ${admin?`<div class="flex wrap">
-      ${mine(src)&&!src.room?button('Change access','source-access',src.id,'btn'):''}
+      ${mine(src)&&!src.room&&!src.site?button('Change access','source-access',src.id,'btn'):''}
       ${button(src.enabled?'Disable':'Enable','source-enable',src.id,'btn')}
       ${mine(src)?button('Earlier versions','history',src.id,'quiet'):''}
       ${button('Remove source','source-remove',src.id,'quiet danger')}
@@ -145,7 +145,7 @@ on('source-enable',async key=>{
 })
 on('source-remove',key=>{
   const src=get(key)
-  confirmAction('Remove this source?','This removes its knowledge from every area. Any original file stays in Artifacts.','Remove source',()=>action('source.delete',rev(src)),true)
+  confirmAction('Remove this source?',src.site?'This removes the page and its knowledge. Future checks of this website will skip it.':'This removes its knowledge from every area. Any original file stays in Artifacts.','Remove source',()=>action('source.delete',rev(src)),true)
 })
 on('source-access',key=>{
   const src=get(key)

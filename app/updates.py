@@ -54,6 +54,7 @@ def daily(ctx, p):
 def change(ctx, p):
     src = ctx.get(p.id, "source", own=True, version=p.version)
     valid(src["type"] == "Webpage", "Select a webpage.")
+    valid(not src.get("site"), "Change the frequency on the whole website.")
     if p.cadence != "By hand":
         valid(src["enabled"], "Enable this source first.")
         enabled(ctx, src["url"])
@@ -72,8 +73,9 @@ class Target:
     knowledge_version: int = 0
 
 
-def prepare(ctx, entry):
+def prepare(ctx, entry, *, site=None):
     require(entry["owner"] == ctx.actor)
+    valid(entry.get("site") == site, "Use the website to check for changes.")
     valid(entry["enabled"], "Enable this source first.")
     common = (ctx.wid, ctx.actor, entry["id"], entry["url"], entry["version"])
     if entry["kind"] == "auditPlan":
@@ -87,9 +89,9 @@ def prepare(ctx, entry):
     return Target(*common, item["id"], item["version"])
 
 
-def finish(ctx, target, result, stamp, error=""):
+def finish(ctx, target, result, stamp, error="", *, site=None):
     entry = ctx.get(target.key, own=True, version=target.version)
-    if prepare(ctx, entry) != target:
+    if prepare(ctx, entry, site=site) != target:
         stale()
     changed = False
     if not error:
@@ -97,6 +99,7 @@ def finish(ctx, target, result, stamp, error=""):
         if entry["kind"] == "auditPlan":
             web.save_audit(ctx, result, automatic=True, stamp=stamp)
         else:
+            valid(result.get("indexable", True), "This page does not allow indexing.")
             valid(bool(result["text"].strip()), "No readable text was returned.")
             changed = entry["original"] != result["text"]
             if changed:
@@ -150,7 +153,9 @@ class Dispatcher:
             error, result = "", None
             try:
                 result = task.result()
-                if target.knowledge and not result["text"].strip():
+                if target.knowledge and not result.get("indexable", True):
+                    error = "This page does not allow indexing."
+                elif target.knowledge and not result["text"].strip():
                     error = "No readable text was returned."
             except HTTPException as exc:
                 error = str(exc.detail)
