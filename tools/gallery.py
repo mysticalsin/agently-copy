@@ -16,6 +16,7 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 from app.server import configuration
+from tools.evidence import row
 from app.store import Database
 from app.worker import Worker
 from tests.ui_base import CHROMIUM, Loopback, ROOT, block_outbound
@@ -30,6 +31,7 @@ class Studio:
         self.native, self.public = native, public
         self.captures = []
         self.errors = []
+        self.offline_demo = False
         db = Path(stack.enter_context(tempfile.TemporaryDirectory())) / "gallery.sqlite"
         # Hold the same dispatcher lock as the background process. Advancing the
         # real worker a phase at a time lets us capture otherwise short states.
@@ -59,10 +61,17 @@ class Studio:
         self.p = self.context.new_page()
         self.p.set_default_timeout(6500)
         self.p.on("pageerror", lambda error: self.errors.append(str(error)))
-        self.p.on("console", lambda msg: self.errors.append(msg.text) if msg.type == "error" else None)
+        self.p.on("console", self.console)
         self.morning = (datetime.now(timezone.utc) + timedelta(days=1)).replace(
             hour=10, minute=31, second=0, microsecond=0)
         self.p.clock.set_fixed_time(self.morning)
+
+    def console(self, msg):
+        if msg.type != "error":
+            return
+        if self.offline_demo and msg.text.startswith("Failed to load resource: net::ERR_"):
+            return
+        self.errors.append(msg.text)
 
     def act(self, op, **kwargs):
         return self.server.act(self.wid, op, **kwargs)
@@ -169,10 +178,16 @@ class Studio:
         for title in ("Profile", "Notifications", "Devices", "Privacy", "Linus", "Notch",
                       "Plans and keys", "How agents run", "Connected agents", "Agent dock",
                       "Billing", "Connections", "Workspace"):
+            if title == "Agent dock":
+                self.prefs(dock=True, transient=False)
+                expect(self.p.locator(".agent-dock")).to_be_visible()
             self.click(title, ".settings-menu")
             expect(p.locator("main h1").first).to_have_text(title)
             key = ("W-" if title == "Workspace" else "T-") + title.lower().replace(" ", "-")
             self.shot(key, "Settings · " + title)
+            if title == "Agent dock":
+                self.prefs(dock=False)
+                expect(self.p.locator(".agent-dock")).to_have_count(0)
             if title == "Notifications":
                 self.click("Not paused")
                 self.shot("T-pause", "Notification pause options in the profile time zone")
@@ -250,6 +265,52 @@ class Studio:
         self.p.get_by_role("menuitemradio", name="An API key").click()
         self.shot("N-sign-in", "API key sign-in selected with credential entry disabled")
         self.esc()
+
+    def loading(self):
+        """Use the real loading and refresh paths. Only defer the panel request."""
+        p = self.p
+        self.chat("Company writer")
+        for title in ("Computer", "Files", "Drafts", "Side chat", "Schedules", "Memory", "Skills", "Apps"):
+            held = []
+            token = title.replace(" ", "%20")
+            p.route("**/revision?panel=" + token, lambda route: held.append(route), times=1)
+            self.click(title, ".tool-rail")
+            expect(p.get_by_role("status", name="Loading " + title)).to_be_visible()
+            prefix = "A" if title in ("Memory", "Skills", "Apps") else "R"
+            self.shot(prefix + "-" + title.lower().replace(" ", "-") + "-loading",
+                      "Loading " + title + " · waiting for the server")
+            assert len(held) == 1
+            held.pop().continue_()
+            expect(p.locator(".skeleton,.panel .form-error")).to_have_count(0)
+        self.click("Browser", ".tool-rail")
+        address = p.get_by_label("Website address")
+        address.fill("https://example.invalid")
+        with p.expect_response(lambda r: r.url.endswith("/read-page")) as res:
+            address.press("Enter")
+        assert res.value.status == 403
+        expect(p.locator(".browser [role=alert]")).to_contain_text("isn’t enabled")
+        self.errors[:] = [s for s in self.errors if not (s.startswith("Failed to load resource:") and "403" in s)]
+        self.shot("U-browser-blocked", "Local reader rejects an origin outside the enabled list")
+        self.click("Drafts", ".tool-rail")
+        expect(p.locator(".panel")).to_contain_text("Nothing waiting.")
+        self.click("Drafts", ".tool-rail")
+        expect(p.locator(".panel")).to_have_count(0)
+        p.locator(".conversation .composer textarea").fill("Keep these unsent notes")
+        self.offline_demo = True
+        p.context.set_offline(True)
+        try:
+            expect(p.locator(".top [data-cmd=retry]")).to_be_visible()
+            self.click("Drafts", ".tool-rail")
+            expect(p.locator(".panel")).to_contain_text("Couldn’t refresh Drafts")
+            self.shot("U-offline", "Offline with draft preserved and panel retry available")
+        finally:
+            p.context.set_offline(False)
+        self.click("Retry", ".panel")
+        expect(p.locator(".panel")).to_contain_text("Nothing waiting.")
+        expect(p.locator(".top [data-cmd=retry]")).to_have_count(0)
+        expect(p.locator(".conversation .composer textarea")).to_have_value("Keep these unsent notes")
+        self.offline_demo = False
+        self.shot("U-reconnect", "Reconnected with the same draft after retry")
 
     def panels(self):
         self.chat("Company writer")
@@ -346,19 +407,36 @@ class Studio:
         self.click("Close floating chat")
         self.prefs(dock=False, transient=True, dockY=50)
 
-    def conversation(self):
+    def prior_day_agents(self):
+        # Fixture dates distinguish the welcome from today's actual conversation.
+        # Only the temporary agent creation dates change, never a run outcome.
+        now = datetime.now(timezone.utc)
+        previous = int((now - timedelta(days=1)).timestamp() * 1000)
+        with self.worker.store.connect(True) as db:
+            db.execute("UPDATE entries SET created=?,updated=? WHERE kind='agent'", (previous, previous))
+        self.p.clock.set_fixed_time(now)
+
+    def transition(self):
+        self.prior_day_agents()
         self.chat()
-        request = self.run("/search trail notes", 0)
+        request = self.run("Please prepare a local draft containing only “The window is open. Bring a light jacket for the evening.” "
+                           "Ask for my approval before creating it. Do not change any other files.", 0)
         self.shot("V-queued", "Persistent local work queue")
         self.advance(request["id"], 1)
         for tool, code in [("Browser", "open"), ("Browser", "closed"),
                            ("Browser", "reopened"), ("Computer", "computer"), ("Files", "files")]:
             self.click(tool, ".tool-rail")
             self.shot("V-" + code, "Runner active · " + code)
-        self.advance(request["id"], 1)
+        finished = self.advance(request["id"], 1)
+        assert finished["wait"] == "approval"
+        self.shot("U-draft-approval", "Local draft awaiting a separate decision")
+
+    def conversation(self):
+        self.prior_day_agents()
         self.bar(True)
         self.chat()
-        self.run("/check-file Field.txt | The lake is green.")
+        self.run("Please create a new text file named Field.txt in my private Artifacts containing "
+                 "only “The lake is green. The trail opens at noon.” Ask for my approval before writing it. Do not change any other file.")
         self.shot("X-chat", "Text-only discussion of a proposed local file")
         reply = self.run("Yes, only if it does not exist. Do not overwrite any file.", 1)
         self.shot("X-thinking", "Conditional reply, Thinking, queue composer and stop")
@@ -464,8 +542,8 @@ class Studio:
         self.esc()
 
 
-SCENES = ("reference", "catalogs", "creation", "panels", "agent_settings", "settings",
-          "floating", "conversation", "workflows", "companion")
+SCENES = ("reference", "catalogs", "creation", "panels", "loading", "agent_settings", "settings",
+          "floating", "transition", "conversation", "workflows", "companion")
 
 
 def index(captures):
@@ -474,8 +552,9 @@ def index(captures):
         "",
         "These are screenshots of this build running on Linux Chromium with synthetic data. "
         "The [observation ledger](REFERENCE.md) describes the original Mac captures. "
-        "Each letter identifies the matching reference or request. "
-        "U marks local outcomes that were never observed in the supplied videos.",
+        "The evidence column identifies the source state. Timestamps link to local comparison results. "
+        "Local only means the exact state or interaction was never seen. Each feature links to its "
+        "route, dependencies, test notes and limitations.",
         "",
         "The browser uses 1728 × 1084 at 2×, or 1728 × 1117 with a 33-point in-window activity area. "
         "Public images contain one pixel per logical point. "
@@ -494,10 +573,10 @@ def index(captures):
         "",
         "![Floating Linus with a local room checklist](examples/F-detail.png)",
         "",
-        "| Key | Local example |",
-        "| --- | --- |",
+        "| Key | Local example | Evidence | Feature |",
+        "| --- | --- | --- | --- |",
     ]
-    rows += [f"| {key} | [{caption}](examples/{key}.png) |" for key, caption in captures]
+    rows += [row(key, caption) for key, caption in captures]
     (EXAMPLES.parent / "EXAMPLES.md").write_text("\n".join(rows) + "\n")
     readme = ROOT / "README.md"
     readme.write_text(re.sub(r"\[\d+ example screenshots\]", f"[{len(captures)} example screenshots]", readme.read_text()))

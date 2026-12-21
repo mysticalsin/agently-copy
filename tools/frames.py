@@ -82,6 +82,14 @@ SAMPLES = {
     "L-model": (12.72, MODELS),
     "L-thinking": (14.7, TALL_PANEL),
     "L-permission": (17.2, TALL_PANEL),
+    "R-computer-loading": (2.08, PANEL),
+    "R-files-loading": (3.42, PANEL),
+    "R-drafts-loading": (4.96, PANEL),
+    "R-side-chat-loading": (5.82, PANEL),
+    "R-schedules-loading": (8.48, PANEL),
+    "A-memory-loading": (2.88, PANEL),
+    "A-skills-loading": (4.53, PANEL),
+    "A-apps-loading": (9.08, PANEL),
     "R-browser": (1.65, BROWSER),
     "R-computer": (2.75, PANEL),
     "R-files": (4.1, PANEL),
@@ -160,7 +168,8 @@ def main():
         window = (0, 0, size[0]//2, size[1]//2)
         totals = measure(key, original, build, {"Window": window, "Control": region}, out)
         _, _, mean, broad, large = totals[1]
-        print(f"| {key} | {stamp:.2f} | {region} | {totals[0][2]:.3f} | "
+        label = f'<a name="{key.lower()}"></a>[{key}](examples/{key}.png)'
+        print(f"| {label} | {stamp:.2f} | {region} | {totals[0][2]:.3f} | "
               f"{mean:.3f} | {broad:.2f}% | {large:.2f}% |", flush=True)
 
 

@@ -20,3 +20,15 @@ evidence/
 *.mp4
 *.zip
 *.har
+
+# Private comparison work
+*-blend.png
+*-diff.png
+*-reference.png
+*.mov.*
+*.webm
+*.m4v
+*.dmg.*
+*.heic
+*.MOV
+*.ZIP

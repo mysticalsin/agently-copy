@@ -1,6 +1,6 @@
 # Examples in Git
 
-These are screenshots of this build running on Linux Chromium with synthetic data. The [observation ledger](REFERENCE.md) describes the original Mac captures. Each letter identifies the matching reference or request. U marks local outcomes that were never observed in the supplied videos.
+These are screenshots of this build running on Linux Chromium with synthetic data. The [observation ledger](REFERENCE.md) describes the original Mac captures. The evidence column identifies the source state. Timestamps link to local comparison results. Local only means the exact state or interaction was never seen. Each feature links to its route, dependencies, test notes and limitations.
 
 The browser uses 1728 × 1084 at 2×, or 1728 × 1117 with a 33-point in-window activity area. Public images contain one pixel per logical point. F-detail uses the 621 × 785 logical crop. U-window shows a 456 × 560 auxiliary window. No original screenshots, recordings, account information, provider inventory or unrelated desktop content are included.
 
@@ -10,123 +10,135 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 
 ![Floating Linus with a local room checklist](examples/F-detail.png)
 
-| Key | Local example |
-| --- | --- |
-| H | [Idle Research partner and the Agents tooltip](examples/H.png) |
-| B | [Browser open beside the conversation, local reader disconnected](examples/B.png) |
-| C | [Canvas overview at 10:31 with no runs](examples/C.png) |
-| C-customize | [Keyboard and pointer layout controls](examples/C-customize.png) |
-| S | [Appearance in Graphite at default text size](examples/S.png) |
-| M-brain | [Brain overview with connected columns](examples/M-brain.png) |
-| K-business | [Brain · Business](examples/K-business.png) |
-| K-customers | [Brain · Customers](examples/K-customers.png) |
-| M-people | [Brain · People](examples/M-people.png) |
-| K-voice | [Brain · Voice](examples/K-voice.png) |
-| K-playbooks | [Brain · Playbooks](examples/K-playbooks.png) |
-| K-add-memory | [Add knowledge · Memory](examples/K-add-memory.png) |
-| K-add-webpage | [Add knowledge · Webpage](examples/K-add-webpage.png) |
-| K-add-document | [Add knowledge · Document](examples/K-add-document.png) |
-| K-add-image | [Add knowledge · Image](examples/K-add-image.png) |
-| K-learnings | [Brain · Learnings](examples/K-learnings.png) |
-| K-to-review | [Brain · To review](examples/K-to-review.png) |
-| K-sources | [Brain · Sources](examples/K-sources.png) |
-| K-source-dialog | [Selectable source types and integration availability](examples/K-source-dialog.png) |
-| M-browse | [Marketplace · team and specialist rows](examples/M-browse.png) |
-| M-specialists | [Marketplace · more specialists](examples/M-specialists.png) |
-| M-teams | [Marketplace · Teams](examples/M-teams.png) |
-| M-agents | [Marketplace · Agents](examples/M-agents.png) |
-| M-skills | [Marketplace · Skills](examples/M-skills.png) |
-| M-apps | [Marketplace · Apps](examples/M-apps.png) |
-| M-yours | [Marketplace · Yours](examples/M-yours.png) |
-| M-kind | [Artifacts · Kind](examples/M-kind.png) |
-| M-made-by | [Artifacts · Made by](examples/M-made-by.png) |
-| M-list | [Artifacts · empty list view](examples/M-list.png) |
-| M-grid | [Artifacts · empty grid view](examples/M-grid.png) |
-| N-room | [Room name and available participants](examples/N-room.png) |
-| N-participants | [Selected participants before room creation](examples/N-participants.png) |
-| N-hire | [Agent job prompt and six presets](examples/N-hire.png) |
-| N-preset | [Selected preset and enabled Draft action](examples/N-preset.png) |
-| N-outside | [Outside agent menu](examples/N-outside.png) |
-| N-card | [Agent Card form](examples/N-card.png) |
-| N-sign-in | [API key sign-in selected with credential entry disabled](examples/N-sign-in.png) |
-| R-agent | [Company writer · Agent](examples/R-agent.png) |
-| R-browser | [Company writer · Browser](examples/R-browser.png) |
-| R-computer | [Company writer · Computer](examples/R-computer.png) |
-| R-files | [Company writer · Files](examples/R-files.png) |
-| R-drafts | [Company writer · Drafts](examples/R-drafts.png) |
-| R-side-chat | [Company writer · Side chat](examples/R-side-chat.png) |
-| R-schedules | [Company writer · Schedules](examples/R-schedules.png) |
-| R-memory | [Company writer · Memory](examples/R-memory.png) |
-| R-skills | [Company writer · Skills](examples/R-skills.png) |
-| R-apps | [Company writer · Apps](examples/R-apps.png) |
-| Q-prefill | [Schedule prompt inserted in the main composer](examples/Q-prefill.png) |
-| Q-memory | [Single memory form before entry](examples/Q-memory.png) |
-| Q-side | [Empty side chat with separate composer](examples/Q-side.png) |
-| Q-menu | [Side chat actions](examples/Q-menu.png) |
-| Q-page | [Side chat as a full page](examples/Q-page.png) |
-| A-overview | [Company writer · settings](examples/A-overview.png) |
-| A-runs-on | [Company writer · Runs on](examples/A-runs-on.png) |
-| A-model | [Company writer · synthetic configured names, no provider contact](examples/A-model.png) |
-| A-thinking | [Company writer · Thinking](examples/A-thinking.png) |
-| A-permission | [Company writer · Permission](examples/A-permission.png) |
-| L-usage | [Usage · seven days with no metered activity](examples/L-usage.png) |
-| L-overview | [Research partner · settings](examples/L-overview.png) |
-| L-runs-on | [Research partner · Runs on](examples/L-runs-on.png) |
-| L-model | [Research partner · synthetic configured names, no provider contact](examples/L-model.png) |
-| L-thinking | [Research partner · Thinking](examples/L-thinking.png) |
-| L-permission | [Research partner · Permission](examples/L-permission.png) |
-| T-profile | [Settings · Profile](examples/T-profile.png) |
-| T-notifications | [Settings · Notifications](examples/T-notifications.png) |
-| T-devices | [Settings · Devices](examples/T-devices.png) |
-| T-privacy | [Settings · Privacy](examples/T-privacy.png) |
-| T-linus | [Settings · Linus](examples/T-linus.png) |
-| T-notch | [Settings · Notch](examples/T-notch.png) |
-| T-plans-and-keys | [Settings · Plans and keys](examples/T-plans-and-keys.png) |
-| T-how-agents-run | [Settings · How agents run](examples/T-how-agents-run.png) |
-| T-connected-agents | [Settings · Connected agents](examples/T-connected-agents.png) |
-| T-agent-dock | [Settings · Agent dock](examples/T-agent-dock.png) |
-| T-billing | [Settings · Billing](examples/T-billing.png) |
-| T-connections | [Settings · Connections](examples/T-connections.png) |
-| W-workspace | [Settings · Workspace](examples/W-workspace.png) |
-| W-invite | [Local invitation form with a role selector](examples/W-invite.png) |
-| W-delete | [Delete confirmation with the destructive action disabled](examples/W-delete.png) |
-| P-opencode | [Provider sheet · OpenCode free models, Ollama](examples/P-opencode.png) |
-| P-key | [Key storage unavailable, no credential entered](examples/P-key.png) |
-| P-chatgpt | [Provider sheet · Your ChatGPT plan](examples/P-chatgpt.png) |
-| P-claude | [Provider sheet · Your Claude plan](examples/P-claude.png) |
-| P-google | [Provider sheet · Your Google AI plan](examples/P-google.png) |
-| P-grok | [Provider sheet · Your Grok plan](examples/P-grok.png) |
-| F | [Linus, 4 steps, numbered room questions and the dock](examples/F.png) |
-| F-detail | [Floating conversation and dock at the reference crop size](examples/F-detail.png) |
-| F-steps | [Local run details expanded](examples/F-steps.png) |
-| F-menu | [Open the same conversation in full or review room settings](examples/F-menu.png) |
-| V-queued | [Persistent local work queue](examples/V-queued.png) |
-| V-open | [Runner active · open](examples/V-open.png) |
-| V-closed | [Runner active · closed](examples/V-closed.png) |
-| V-reopened | [Runner active · reopened](examples/V-reopened.png) |
-| V-computer | [Runner active · computer](examples/V-computer.png) |
-| V-files | [Runner active · files](examples/V-files.png) |
-| X-chat | [Text-only discussion of a proposed local file](examples/X-chat.png) |
-| X-thinking | [Conditional reply, Thinking, queue composer and stop](examples/X-thinking.png) |
-| X-followup | [Local tool explains the separate decision, no write](examples/X-followup.png) |
-| U-approval | [Local approval card, reference outcome unknown](examples/U-approval.png) |
-| U-result | [Durable artifact created after approval](examples/U-result.png) |
-| U-receipt | [Local receipt with steps and output link](examples/U-receipt.png) |
-| U-preview | [Text preview opened from the receipt](examples/U-preview.png) |
-| U-workflow | [Local workflow setup with two parallel cards and a second reviewer](examples/U-workflow.png) |
-| U-proposal | [Room owner reviews the workflow before any work starts](examples/U-proposal.png) |
-| U-cards | [Two tasks assigned by the lead, both running](examples/U-cards.png) |
-| U-review | [Combined report and a separate page approval](examples/U-review.png) |
-| U-check | [Reviewer receipt with the scope of its check and a citation](examples/U-check.png) |
-| U-report | [Saved page opened from its job](examples/U-report.png) |
-| U-denied | [Declined draft, retry and feedback choices](examples/U-denied.png) |
-| U-feedback | [Room status with a private room’s saved feedback](examples/U-feedback.png) |
-| U-window | [Pinned agent in a separate Chromium Picture-in-Picture window](examples/U-window.png) |
-| T-pause | [Notification pause options in the profile time zone](examples/T-pause.png) |
-| T-sounds | [Per-agent overrides and local sound controls](examples/T-sounds.png) |
-| U-search-setting | [Search across accessible settings by control name](examples/U-search-setting.png) |
-| T-notch-on | [Responsive notch previews and active size sliders](examples/T-notch-on.png) |
-| U-notch-card | [Explicit local preview over the card preferences](examples/U-notch-card.png) |
-| N-empty | [Empty Rooms page with New room action](examples/N-empty.png) |
-| A-expanded | [Company writer · expanded model list with synthetic names](examples/A-expanded.png) |
-| N-methods | [All four sign-in options before selection](examples/N-methods.png) |
+| Key | Local example | Evidence | Feature |
+| --- | --- | --- | --- |
+| H | [Idle Research partner and the Agents tooltip](examples/H.png) | [PNG](COMPARISONS.md) | [Frame](PARITY.md#frame) |
+| B | [Browser open beside the conversation, local reader disconnected](examples/B.png) | [PNG](COMPARISONS.md) | [Browser](PARITY.md#browser) |
+| C | [Canvas overview at 10:31 with no runs](examples/C.png) | [PNG](COMPARISONS.md) | [Canvas](PARITY.md#canvas) |
+| C-customize | [Keyboard and pointer layout controls](examples/C-customize.png) | Local only | [Customize](PARITY.md#customize) |
+| S | [Appearance in Graphite at default text size](examples/S.png) | [PNG](COMPARISONS.md) | [Look](PARITY.md#look) |
+| M-brain | [Brain overview with connected columns](examples/M-brain.png) | [M 10.60 s](FRAMES.md#m-brain) | [Overview](PARITY.md#overview) |
+| K-business | [Brain · Business](examples/K-business.png) | [K 0.80 s](FRAMES.md#k-business) | [Business](PARITY.md#business) |
+| K-customers | [Brain · Customers](examples/K-customers.png) | [K 2.60 s](FRAMES.md#k-customers) | [Customers](PARITY.md#customers) |
+| M-people | [Brain · People](examples/M-people.png) | [M 11.44 s](FRAMES.md#m-people) | [Directory](PARITY.md#directory) |
+| K-voice | [Brain · Voice](examples/K-voice.png) | [K 3.25 s](FRAMES.md#k-voice) | [Voice](PARITY.md#voice) |
+| K-playbooks | [Brain · Playbooks](examples/K-playbooks.png) | [K 4.10 s](FRAMES.md#k-playbooks) | [Playbooks](PARITY.md#playbooks) |
+| K-add-memory | [Add knowledge · Memory](examples/K-add-memory.png) | [K 5.10 s](FRAMES.md#k-add-memory) | [MemoryForm](PARITY.md#memoryform) |
+| K-add-webpage | [Add knowledge · Webpage](examples/K-add-webpage.png) | [K 6.05 s](FRAMES.md#k-add-webpage) | [WebForm](PARITY.md#webform) |
+| K-add-document | [Add knowledge · Document](examples/K-add-document.png) | [K 6.78 s](FRAMES.md#k-add-document) | [DocForm](PARITY.md#docform) |
+| K-add-image | [Add knowledge · Image](examples/K-add-image.png) | [K 7.60 s](FRAMES.md#k-add-image) | [ImageForm](PARITY.md#imageform) |
+| K-learnings | [Brain · Learnings](examples/K-learnings.png) | [K 9.60 s](FRAMES.md#k-learnings) | [Learnings](PARITY.md#learnings) |
+| K-to-review | [Brain · To review](examples/K-to-review.png) | [K 10.85 s](FRAMES.md#k-to-review) | [Review](PARITY.md#review) |
+| K-sources | [Brain · Sources](examples/K-sources.png) | [K 12.10 s](FRAMES.md#k-sources) | [Sources](PARITY.md#sources) |
+| K-source-dialog | [Selectable source types and integration availability](examples/K-source-dialog.png) | [K 12.85 s](FRAMES.md#k-source-dialog) | [SourcePicker](PARITY.md#sourcepicker) |
+| M-browse | [Marketplace · team and specialist rows](examples/M-browse.png) | [M 0.80 s](FRAMES.md#m-browse) | [Market](PARITY.md#market) |
+| M-specialists | [Marketplace · more specialists](examples/M-specialists.png) | [M 4.60 s](FRAMES.md#m-specialists) | [Hire](PARITY.md#hire) |
+| M-teams | [Marketplace · Teams](examples/M-teams.png) | Local only | [AllTeams](PARITY.md#allteams) |
+| M-agents | [Marketplace · Agents](examples/M-agents.png) | Local only | [Hire](PARITY.md#hire) |
+| M-skills | [Marketplace · Skills](examples/M-skills.png) | Local only | [SkillList](PARITY.md#skilllist) |
+| M-apps | [Marketplace · Apps](examples/M-apps.png) | Local only | [AppList](PARITY.md#applist) |
+| M-yours | [Marketplace · Yours](examples/M-yours.png) | Local only | [YourAgents](PARITY.md#youragents) |
+| M-kind | [Artifacts · Kind](examples/M-kind.png) | [M 6.55 s](FRAMES.md#m-kind) | [Kind](PARITY.md#kind) |
+| M-made-by | [Artifacts · Made by](examples/M-made-by.png) | [M 7.65 s](FRAMES.md#m-made-by) | [Maker](PARITY.md#maker) |
+| M-list | [Artifacts · empty list view](examples/M-list.png) | [M 8.60 s](FRAMES.md#m-list) | [View](PARITY.md#view) |
+| M-grid | [Artifacts · empty grid view](examples/M-grid.png) | [M 9.65 s](FRAMES.md#m-grid) | [View](PARITY.md#view) |
+| N-empty | [Empty Rooms page with New room action](examples/N-empty.png) | [N 3.40 s](FRAMES.md#n-empty) | [RoomPrompt](PARITY.md#roomprompt) |
+| N-room | [Room name and available participants](examples/N-room.png) | [N 0.95 s](FRAMES.md#n-room) | [RoomPrompt](PARITY.md#roomprompt) |
+| N-participants | [Selected participants before room creation](examples/N-participants.png) | [N 1.95 s](FRAMES.md#n-participants) | [RoomPrompt](PARITY.md#roomprompt) |
+| N-hire | [Agent job prompt and six presets](examples/N-hire.png) | [N 4.72 s](FRAMES.md#n-hire) | [HirePrompt](PARITY.md#hireprompt) |
+| N-preset | [Selected preset and enabled Draft action](examples/N-preset.png) | [N 7.00 s](FRAMES.md#n-preset) | [HirePrompt](PARITY.md#hireprompt) |
+| N-outside | [Outside agent menu](examples/N-outside.png) | [N 15.30 s](FRAMES.md#n-outside) | [OutsidePrompt](PARITY.md#outsideprompt) |
+| N-card | [Agent Card form](examples/N-card.png) | [N 17.90 s](FRAMES.md#n-card) | [OutsidePrompt](PARITY.md#outsideprompt) |
+| N-methods | [All four sign-in options before selection](examples/N-methods.png) | [N 18.93 s](FRAMES.md#n-methods) | [OutsidePrompt](PARITY.md#outsideprompt) |
+| N-sign-in | [API key sign-in selected with credential entry disabled](examples/N-sign-in.png) | [N 20.00 s](FRAMES.md#n-sign-in) | [OutsidePrompt](PARITY.md#outsideprompt) |
+| R-agent | [Company writer · Agent](examples/R-agent.png) | Local only | [AboutAgent](PARITY.md#aboutagent) |
+| R-browser | [Company writer · Browser](examples/R-browser.png) | [R 1.65 s](FRAMES.md#r-browser) | [Browser](PARITY.md#browser) |
+| R-computer | [Company writer · Computer](examples/R-computer.png) | [R 2.75 s](FRAMES.md#r-computer) | [Computer](PARITY.md#computer) |
+| R-files | [Company writer · Files](examples/R-files.png) | [R 4.10 s](FRAMES.md#r-files) | [Files](PARITY.md#files) |
+| R-drafts | [Company writer · Drafts](examples/R-drafts.png) | [R 5.30 s](FRAMES.md#r-drafts) | [DraftEmpty](PARITY.md#draftempty) |
+| R-side-chat | [Company writer · Side chat](examples/R-side-chat.png) | [R 6.93 s](FRAMES.md#r-side-chat) | [Side](PARITY.md#side) |
+| R-schedules | [Company writer · Schedules](examples/R-schedules.png) | [R 9.00 s](FRAMES.md#r-schedules) | [Schedules](PARITY.md#schedules) |
+| R-memory | [Company writer · Memory](examples/R-memory.png) | [R 9.74 s](FRAMES.md#r-memory) | [Memory](PARITY.md#memory) |
+| R-skills | [Company writer · Skills](examples/R-skills.png) | [R 10.78 s](FRAMES.md#r-skills) | [SkillsRail](PARITY.md#skillsrail) |
+| R-apps | [Company writer · Apps](examples/R-apps.png) | [R 12.40 s](FRAMES.md#r-apps) | [AppsRail](PARITY.md#appsrail) |
+| Q-prefill | [Schedule prompt inserted in the main composer](examples/Q-prefill.png) | [Q 5.20 s](FRAMES.md#q-prefill) | [SchedulePrefill](PARITY.md#scheduleprefill) |
+| Q-memory | [Single memory form before entry](examples/Q-memory.png) | [Q 7.62 s](FRAMES.md#q-memory) | [Tell](PARITY.md#tell) |
+| Q-side | [Empty side chat with separate composer](examples/Q-side.png) | [Q 11.15 s](FRAMES.md#q-side) | [SideStart](PARITY.md#sidestart) |
+| Q-menu | [Side chat actions](examples/Q-menu.png) | [Q 12.10 s](FRAMES.md#q-menu) | [SideOpen](PARITY.md#sideopen) |
+| Q-page | [Side chat as a full page](examples/Q-page.png) | [Q 14.50 s](FRAMES.md#q-page) | [SideOpen](PARITY.md#sideopen) |
+| R-computer-loading | [Loading Computer · waiting for the server](examples/R-computer-loading.png) | [R 2.08 s](FRAMES.md#r-computer-loading) | [Skeleton](PARITY.md#skeleton) |
+| R-files-loading | [Loading Files · waiting for the server](examples/R-files-loading.png) | [R 3.42 s](FRAMES.md#r-files-loading) | [Skeleton](PARITY.md#skeleton) |
+| R-drafts-loading | [Loading Drafts · waiting for the server](examples/R-drafts-loading.png) | [R 4.96 s](FRAMES.md#r-drafts-loading) | [Skeleton](PARITY.md#skeleton) |
+| R-side-chat-loading | [Loading Side chat · waiting for the server](examples/R-side-chat-loading.png) | [R 5.82 s](FRAMES.md#r-side-chat-loading) | [Skeleton](PARITY.md#skeleton) |
+| R-schedules-loading | [Loading Schedules · waiting for the server](examples/R-schedules-loading.png) | [R 8.48 s](FRAMES.md#r-schedules-loading) | [Skeleton](PARITY.md#skeleton) |
+| A-memory-loading | [Loading Memory · waiting for the server](examples/A-memory-loading.png) | [A 2.88 s](FRAMES.md#a-memory-loading) | [Skeleton](PARITY.md#skeleton) |
+| A-skills-loading | [Loading Skills · waiting for the server](examples/A-skills-loading.png) | [A 4.53 s](FRAMES.md#a-skills-loading) | [Skeleton](PARITY.md#skeleton) |
+| A-apps-loading | [Loading Apps · waiting for the server](examples/A-apps-loading.png) | [A 9.08 s](FRAMES.md#a-apps-loading) | [Skeleton](PARITY.md#skeleton) |
+| U-browser-blocked | [Local reader rejects an origin outside the enabled list](examples/U-browser-blocked.png) | Local only | [Browser](PARITY.md#browser) |
+| U-offline | [Offline with draft preserved and panel retry available](examples/U-offline.png) | Local only | [Offline](PARITY.md#offline) |
+| U-reconnect | [Reconnected with the same draft after retry](examples/U-reconnect.png) | Local only | [Offline](PARITY.md#offline) |
+| A-overview | [Company writer · settings](examples/A-overview.png) | [A 10.82 s](FRAMES.md#a-overview) | [AgentSettings](PARITY.md#agentsettings) |
+| A-runs-on | [Company writer · Runs on](examples/A-runs-on.png) | [A 11.75 s](FRAMES.md#a-runs-on) | [AgentPlace](PARITY.md#agentplace) |
+| A-model | [Company writer · synthetic configured names, no provider contact](examples/A-model.png) | [A 14.15 s](FRAMES.md#a-model) | [ModelSheet](PARITY.md#modelsheet) |
+| A-expanded | [Company writer · expanded model list with synthetic names](examples/A-expanded.png) | [A 14.90 s](FRAMES.md#a-expanded) | [ModelSheet](PARITY.md#modelsheet) |
+| A-thinking | [Company writer · Thinking](examples/A-thinking.png) | [A 16.98 s](FRAMES.md#a-thinking) | [Effort](PARITY.md#effort) |
+| A-permission | [Company writer · Permission](examples/A-permission.png) | [A 19.85 s](FRAMES.md#a-permission) | [AgentPermission](PARITY.md#agentpermission) |
+| L-usage | [Usage · seven days with no metered activity](examples/L-usage.png) | [L 3.20 s](FRAMES.md#l-usage) | [Usage](PARITY.md#usage) |
+| L-overview | [Research partner · settings](examples/L-overview.png) | [L 7.35 s](FRAMES.md#l-overview) | [AgentSettings](PARITY.md#agentsettings) |
+| L-runs-on | [Research partner · Runs on](examples/L-runs-on.png) | [L 8.15 s](FRAMES.md#l-runs-on) | [AgentPlace](PARITY.md#agentplace) |
+| L-model | [Research partner · synthetic configured names, no provider contact](examples/L-model.png) | [L 12.72 s](FRAMES.md#l-model) | [ModelFilter](PARITY.md#modelfilter) |
+| L-thinking | [Research partner · Thinking](examples/L-thinking.png) | [L 14.70 s](FRAMES.md#l-thinking) | [Effort](PARITY.md#effort) |
+| L-permission | [Research partner · Permission](examples/L-permission.png) | [L 17.20 s](FRAMES.md#l-permission) | [AgentPermission](PARITY.md#agentpermission) |
+| T-profile | [Settings · Profile](examples/T-profile.png) | Local only | [Profile](PARITY.md#profile) |
+| T-notifications | [Settings · Notifications](examples/T-notifications.png) | [T 2.40 s](FRAMES.md#t-notifications) | [Notify](PARITY.md#notify) |
+| T-pause | [Notification pause options in the profile time zone](examples/T-pause.png) | Local only | [NoticePause](PARITY.md#noticepause) |
+| T-sounds | [Per-agent overrides and local sound controls](examples/T-sounds.png) | T scroll | [Notify](PARITY.md#notify) |
+| T-devices | [Settings · Devices](examples/T-devices.png) | [T 4.60 s](FRAMES.md#t-devices) | [Devices](PARITY.md#devices) |
+| T-privacy | [Settings · Privacy](examples/T-privacy.png) | [T 6.10 s](FRAMES.md#t-privacy) | [Privacy](PARITY.md#privacy) |
+| U-search-setting | [Search across accessible settings by control name](examples/U-search-setting.png) | Local only | [SettingList](PARITY.md#settinglist) |
+| T-linus | [Settings · Linus](examples/T-linus.png) | Local only | [Linus](PARITY.md#linus) |
+| T-notch | [Settings · Notch](examples/T-notch.png) | [T, different host](REFERENCE.md#settings-measurements) | [NotchSettings](PARITY.md#notchsettings) |
+| T-notch-on | [Responsive notch previews and active size sliders](examples/T-notch-on.png) | [T, different host](REFERENCE.md#settings-measurements) | [NotchSettings](PARITY.md#notchsettings) |
+| U-notch-card | [Explicit local preview over the card preferences](examples/U-notch-card.png) | Local only | [NotchSettings](PARITY.md#notchsettings) |
+| T-plans-and-keys | [Settings · Plans and keys](examples/T-plans-and-keys.png) | [T 9.50 s](FRAMES.md#t-plans-and-keys) | [Plans](PARITY.md#plans) |
+| T-how-agents-run | [Settings · How agents run](examples/T-how-agents-run.png) | [T 10.60 s](FRAMES.md#t-how-agents-run) | [RunDefaults](PARITY.md#rundefaults) |
+| T-connected-agents | [Settings · Connected agents](examples/T-connected-agents.png) | [T 12.18 s](FRAMES.md#t-connected-agents) | [Connected](PARITY.md#connected) |
+| T-agent-dock | [Settings · Agent dock](examples/T-agent-dock.png) | [T 13.00 s](FRAMES.md#t-agent-dock) | [DockSettings](PARITY.md#docksettings) |
+| T-billing | [Settings · Billing](examples/T-billing.png) | Local only | [Billing](PARITY.md#billing) |
+| T-connections | [Settings · Connections](examples/T-connections.png) | [T 14.00 s](FRAMES.md#t-connections) | [Connections](PARITY.md#connections) |
+| W-workspace | [Settings · Workspace](examples/W-workspace.png) | [User report](REFERENCE.md#follow-up-examples) | [WorkspaceReport](PARITY.md#workspacereport) |
+| W-invite | [Local invitation form with a role selector](examples/W-invite.png) | [User report](REFERENCE.md#follow-up-examples) | [WorkspaceReport](PARITY.md#workspacereport) |
+| W-delete | [Delete confirmation with the destructive action disabled](examples/W-delete.png) | [User report](REFERENCE.md#follow-up-examples) | [WorkspaceReport](PARITY.md#workspacereport) |
+| P-opencode | [Provider sheet · OpenCode free models, Ollama](examples/P-opencode.png) | [P 2.78 s](FRAMES.md#p-opencode) | [PlanCheck](PARITY.md#plancheck) |
+| P-key | [Key storage unavailable, no credential entered](examples/P-key.png) | [P 5.07 s](FRAMES.md#p-key) | [PlanKey](PARITY.md#plankey) |
+| P-chatgpt | [Provider sheet · Your ChatGPT plan](examples/P-chatgpt.png) | [P 10.18 s](FRAMES.md#p-chatgpt) | [PlanAccounts](PARITY.md#planaccounts) |
+| P-claude | [Provider sheet · Your Claude plan](examples/P-claude.png) | [P 12.53 s](FRAMES.md#p-claude) | [PlanInstall](PARITY.md#planinstall) |
+| P-google | [Provider sheet · Your Google AI plan](examples/P-google.png) | [P 14.68 s](FRAMES.md#p-google) | [PlanInstall](PARITY.md#planinstall) |
+| P-grok | [Provider sheet · Your Grok plan](examples/P-grok.png) | [P 16.46 s](FRAMES.md#p-grok) | [PlanInstall](PARITY.md#planinstall) |
+| F | [Linus, 4 steps, numbered room questions and the dock](examples/F.png) | [Inline F](REFERENCE.md#follow-up-examples) | [DockChat](PARITY.md#dockchat) |
+| F-detail | [Floating conversation and dock at the reference crop size](examples/F-detail.png) | [Inline F](REFERENCE.md#follow-up-examples) | [DockChat](PARITY.md#dockchat) |
+| F-steps | [Local run details expanded](examples/F-steps.png) | Local only | [DockChat](PARITY.md#dockchat) |
+| F-menu | [Open the same conversation in full or review room settings](examples/F-menu.png) | Local only | [DockChat](PARITY.md#dockchat) |
+| V-queued | [Persistent local work queue](examples/V-queued.png) | Local only | [Queue](PARITY.md#queue) |
+| V-open | [Runner active · open](examples/V-open.png) | [V 0.60 s](FRAMES.md#v-open) | [Transitions](PARITY.md#transitions) |
+| V-closed | [Runner active · closed](examples/V-closed.png) | [V 1.80 s](FRAMES.md#v-closed) | [Transitions](PARITY.md#transitions) |
+| V-reopened | [Runner active · reopened](examples/V-reopened.png) | [V 3.62 s](FRAMES.md#v-reopened) | [Transitions](PARITY.md#transitions) |
+| V-computer | [Runner active · computer](examples/V-computer.png) | [V 4.68 s](FRAMES.md#v-computer) | [Transitions](PARITY.md#transitions) |
+| V-files | [Runner active · files](examples/V-files.png) | [V 5.66 s](FRAMES.md#v-files) | [Transitions](PARITY.md#transitions) |
+| U-draft-approval | [Local draft awaiting a separate decision](examples/U-draft-approval.png) | Local only | [Approval](PARITY.md#approval) |
+| X-chat | [Text-only discussion of a proposed local file](examples/X-chat.png) | [X 0.35 s](FRAMES.md#x-chat) | [PlainConfirmation](PARITY.md#plainconfirmation) |
+| X-thinking | [Conditional reply, Thinking, queue composer and stop](examples/X-thinking.png) | [X 5.80 s](FRAMES.md#x-thinking) | [PlainConfirmation](PARITY.md#plainconfirmation) |
+| X-followup | [Local tool explains the separate decision, no write](examples/X-followup.png) | Local only | [PlainConfirmation](PARITY.md#plainconfirmation) |
+| U-approval | [Local approval card, reference outcome unknown](examples/U-approval.png) | Local only | [Approval](PARITY.md#approval) |
+| U-result | [Durable artifact created after approval](examples/U-result.png) | Local only | [Receipt](PARITY.md#receipt) |
+| U-receipt | [Local receipt with steps and output link](examples/U-receipt.png) | Local only | [Receipt](PARITY.md#receipt) |
+| U-preview | [Text preview opened from the receipt](examples/U-preview.png) | Local only | [Preview](PARITY.md#preview) |
+| U-workflow | [Local workflow setup with two parallel cards and a second reviewer](examples/U-workflow.png) | Local only | [Workflow](PARITY.md#workflow) |
+| U-proposal | [Room owner reviews the workflow before any work starts](examples/U-proposal.png) | Local only | [Workflow](PARITY.md#workflow) |
+| U-cards | [Two tasks assigned by the lead, both running](examples/U-cards.png) | Local only | [WorkflowCards](PARITY.md#workflowcards) |
+| U-review | [Combined report and a separate page approval](examples/U-review.png) | Local only | [WorkflowCards](PARITY.md#workflowcards) |
+| U-check | [Reviewer receipt with the scope of its check and a citation](examples/U-check.png) | Local only | [WorkflowCards](PARITY.md#workflowcards) |
+| U-report | [Saved page opened from its job](examples/U-report.png) | Local only | [WorkflowCards](PARITY.md#workflowcards) |
+| U-denied | [Declined draft, retry and feedback choices](examples/U-denied.png) | Local only | [RoomStatus](PARITY.md#roomstatus) |
+| U-feedback | [Room status with a private room’s saved feedback](examples/U-feedback.png) | Local only | [RoomStatus](PARITY.md#roomstatus) |
+| U-window | [Pinned agent in a separate Chromium Picture-in-Picture window](examples/U-window.png) | Local only | [DockWindow](PARITY.md#dockwindow) |

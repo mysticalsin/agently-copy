@@ -7,23 +7,25 @@
 - The script compares encoded RGB values. Mean absolute error averages absolute differences across channels and pixels on a 0–255 scale. The last columns count pixels with at least one channel differing by the indicated amount. The single masked rectangle covers the Canvas redaction at logical [258,106] to [340,153], excluding 15,416 pixels. All other differences count, including the time, name, supplied model choice, local-only descriptions, original faces and differing message text.
 - Private 50% blends and 4× absolute-difference maps were inspected. They must remain out of Git. Most pixels are flat fills, which makes aggregate error look small even when text is different. The table measures rendering error. It does not measure functionality, accessibility or percentage of product parity.
 
+See also the [84 measured recording frames](FRAMES.md), including transient panels and model search.
+
 ## Results
 
 | Key | Region | Pixels | Mean absolute channel error | Max channel error ≥ 16 | ≥ 64 |
 | --- | --- | ---: | ---: | ---: | ---: |
-| H | Window | 7,492,608 | 1.536 | 1.36% | 0.86% |
+| H | Window | 7,492,608 | 1.535 | 1.36% | 0.86% |
 | H | Top bar | 276,480 | 1.902 | 1.80% | 0.84% |
-| H | Roster | 367,040 | 5.036 | 4.95% | 2.58% |
+| H | Roster | 367,040 | 5.030 | 4.94% | 2.58% |
 | H | Header | 260,928 | 3.195 | 2.41% | 1.60% |
 | H | Intro | 606,720 | 4.766 | 4.58% | 3.10% |
 | H | Welcome | 243,616 | 14.060 | 10.32% | 8.21% |
 | H | Composer | 256,368 | 2.687 | 2.63% | 1.45% |
 | H | Rail | 263,640 | 2.156 | 2.42% | 1.55% |
-| B | Window | 7,492,608 | 1.986 | 1.76% | 1.15% |
+| B | Window | 7,492,608 | 1.996 | 1.76% | 1.16% |
 | B | Top bar | 276,480 | 1.892 | 1.80% | 0.84% |
-| B | Browser | 1,950,936 | 1.759 | 1.58% | 1.11% |
+| B | Browser | 1,950,936 | 1.797 | 1.61% | 1.13% |
 | B | Address | 69,264 | 2.588 | 3.15% | 0.85% |
-| B | Globe and guidance | 342,912 | 7.679 | 6.97% | 5.18% |
+| B | Globe and guidance | 342,912 | 7.897 | 7.15% | 5.31% |
 | B | Composer | 254,800 | 2.700 | 2.65% | 1.46% |
 | C | Window | 7,477,192 | 2.057 | 1.71% | 1.07% |
 | C | Top bar | 276,480 | 1.927 | 1.80% | 0.84% |
@@ -38,7 +40,7 @@
 | S | Themes | 495,040 | 3.254 | 4.37% | 1.54% |
 | S | Colour and text | 1,153,280 | 5.651 | 5.28% | 3.36% |
 
-The initial window errors were 1.611 for H, 2.062 for B, 2.250 for C and 2.020 for S. Changes included search centering and tracking, lead and roster alignment, agent heading and introduction spacing, Canvas empty-state baselines, timeline badges and appearance typography. A first adjustment to the lead card moved the whole roster down, worsening its error from 5.466 to 6.400. Shifting the text inside the card instead brought that region to 5.036. Results are specific to the capture environment and fixture date.
+The initial window errors were 1.611 for H, 2.062 for B, 2.250 for C and 2.020 for S. Changes included search centering and tracking, lead and roster alignment, agent heading and introduction spacing, Canvas empty-state baselines, timeline badges and appearance typography. A first adjustment to the lead card moved the whole roster down, worsening its error from 5.466 to 6.400. Shifting the text inside the card instead brought that region to 5.030. Results are specific to the capture environment and fixture date.
 
 The welcome and Browser copy are intentionally different to describe available capabilities. The Mac service and model labels are absent from the build when unavailable. The logo, agent art, calendar glyph and connector symbols are original approximations. Native fonts, graphics, caret and pointer behavior, corner shapes, shadows, scrollbars, transitions outside V and the populated states need more evidence.
 
