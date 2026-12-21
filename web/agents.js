@@ -3,6 +3,7 @@ import {s,all,agents,lead,current,action,get,mine,jobs,active,mainThread,draw,pr
 import {$,$$,on,fire,h,ib,button,menu,row,dialog,dismiss,field,area,footer,date,clock,checked,disabled,rev,guard,toast,relative,selected,empty,confirmAction,select,checkbox} from './ui.js'
 import {frame} from './shell.js'
 import {messages,composer,targetAgent,focusComposer} from './conversation.js'
+import './rooms.js'
 import {rail} from './rail.js'
 
 function listRow(a){
@@ -50,7 +51,7 @@ function pane(target,thread,split=false) {
       <div class="fill"></div>
       ${split?ib('Maximize2','Open alone','agent',target.id)+ib('X','Close pane','close-pane',target.id):''}
       ${side?ib('X','Back to main chat','agent',target.id):''}
-      ${room && !split?ib('UsersRound','Members','room-details',target.id):''}
+      ${room && !split?ib('Activity','Status','room-status',target.id)+ib('UsersRound','Members','room-details',target.id):''}
       ${!split?ib('PanelRight','Toggle panel','toggle-panel','',selected(s.rail),16):''}
     </div>
     ${thread?messages(thread):'<div class="load" role="status">Opening chat…</div>'}
@@ -106,6 +107,8 @@ on('room-details',id=>{
     <div>${r.agents.map(key=>get(key)?row('Bot',get(key).name,'agent',key,key===r.lead?'<small>Lead</small>':''):'<p>Unavailable agent</p>').join('')}</div>
     <div class="stack">${[r.owner,...r.members].map(person=>`<div class="flex">${icon('UserRound')}${h(person)}</div>`).join('')}</div>
     ${r.rules?`<h4>Rules</h4><p>${h(r.rules)}</p>`:''}
+    <small>${h(r.permission||'Ask me first')} · ${h(r.location)}</small>
+    ${button('Status','room-status',id,'btn')}
     ${mine(r)?button('Members and settings','room-form',id,'btn')+button('Delete room','room-delete',id,'quiet danger'):button('Leave room','room-leave',id,'quiet danger')}`,{form:false})
 })
 on('room-form',key=>{
@@ -117,7 +120,13 @@ on('room-form',key=>{
   dialog(r?'Room settings':'New room',`<input type="text" name="name" required maxlength="100" value="${h(r?.name||plan?.roomPlan)}" aria-label="Room name" placeholder="What’s it for? e.g. Larkspur deal" autofocus>
     <div><small>Who’s in it</small><div class="participant-list">${list}</div></div>
     ${r||plan?`${select('lead','Lead',agentsList.map(a=>[a.id,a.name]),r?.lead||initial[0])}
-      ${area('goal','Goal',r?.goal)}${area('rules','Rules',r?.rules)}
+      <div class="field-row">
+        ${select('location','Where it works',['Agent default','Local'],r?.location)}
+        ${select('permission','Room access',r?.shared?['Ask me first','Read only']:['Ask me first','Read only','Just do it'],r?.permission)}
+      </div>
+      <small>Local runs on this computer. When selected, other members need your approval for each run. Agent default uses each agent’s configured location.</small>
+      ${area('goal','Goal',r?.goal,'maxlength="4000"')}${area('rules','Rules',r?.rules,'maxlength="10000"')}
+      ${select('reports','Reports to',[['','No manager'],...s.ws.members.map(m=>[m.address,m.name])],r?.reports)}
       ${checkbox('shared','People in the workspace you add',r?.shared)}
       <p class="dialog-hint">Sharing gives these people access to the room history and files. Remove private agents, including personal Linus, before sharing. Changes stop outstanding jobs.</p>
       ${team.map(m=>checkbox('members',h(m.name+' · '+m.address),r?.members.includes(m.address),m.address)).join('')}`:''}

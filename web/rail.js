@@ -100,7 +100,9 @@ function panelBody(target,t,a){
     case 'Memory':{
       if (s.pane==='new') return memoryForm(target)
       const memories=items('knowledge')
-      return (memories.length?memories.map(k=>row('Brain',k.title,'knowledge',k.id,`<small>${h(k.state)}</small>`)).join(''):
+      const rules=room && target.rules?`<div class="card stack"><h4>Room rules</h4><p class="prewrap">${h(target.rules)}</p>
+        ${mine(target)?button('Edit rules','room-form',room,'quiet'):''}</div>`:''
+      return rules+(memories.length?memories.map(k=>row('Brain',k.title,'knowledge',k.id,`<small>${h(k.state)}</small>`)).join(''):
         empty('Brain','Nothing learned yet','What '+a.name+' learns about the work lands here.'))+add('Tell it something','subpanel','new')
     }
     case 'Skills':

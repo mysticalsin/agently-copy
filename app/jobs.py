@@ -51,10 +51,10 @@ class Send(Input):
     handoff: str = ""
 
 
-def permission(original, agent, shared):
+def permission(original, agent, shared, room=None):
     levels = ("Read only", "Ask me first", "Just do it")
     return levels[min(levels.index(original["permission"]), levels.index(agent["permission"]),
-                      1 if shared else 2)]
+                      levels.index(room.get("permission", levels[2])) if room else 2, 1 if shared else 2)]
 
 
 def participants(ctx, thread, p):
@@ -96,7 +96,7 @@ def attachments(ctx, item, agent):
     return files
 
 
-def submit(ctx, p, *, retry="", schedule=""):
+def submit(ctx, p, *, retry="", schedule="", child_of=""):
     thread = ctx.get(p.thread, "thread")
     valid(not thread["closed"], "Reopen this chat before sending.")
     room, sender, agent = participants(ctx, thread, p)
@@ -116,14 +116,23 @@ def submit(ctx, p, *, retry="", schedule=""):
                prompt=p.prompt, skill=skill, skillRevision=pinned, attachments=p.attachments,
                delegatedBy=sender["id"] if agent["id"] != sender["id"] else "",
                model=model, location=agent["location"], effort=agent["effort"],
-               permission=permission(sender, agent, shared or agent["owner"] != ctx.actor),
+               permission=permission(sender, agent, shared or agent["owner"] != ctx.actor, room),
                configVersion=agent["version"], senderVersion=sender["version"],
                phase="plan", status="queued", steps=[], citations=[], wait="", question="",
                started=0, ended=0, answer="", result="", output="", proposal=None, decision="",
                retryOf=retry, handoff=p.handoff, schedule=schedule)
     files = attachments(ctx, job, agent)
     job["fileVersions"] = {f["id"]: f["version"] for f in files}
-    step(job, "Queued")
+    if room:
+        if not room["goal"] and not child_of and thread["type"] == "main":
+            room["goal"] = p.prompt[:4000]
+            ctx.save(room, history=True)
+        if shared and room["owner"] != ctx.actor and room["location"] == "Local" and not child_of:
+            job.update(status="waiting", wait="room", roomApprover=room["owner"],
+                       question="Allow this request to run on the room owner’s computer?")
+            step(job, "Waiting for the room owner to allow this run", "Room")
+    if job["status"] == "queued":
+        step(job, "Queued")
     if job["delegatedBy"]:
         step(job, f"{sender['name']} → {agent['name']}", "Delegate")
     return ctx.create("job", job, thread["scope"])
@@ -157,7 +166,18 @@ class Respond(Edit):
 
 @action("job.respond", Respond)
 def respond(ctx, p):
-    job = ctx.get(p.id, "job", own=True, version=p.version)
+    job = ctx.get(p.id, "job", version=p.version)
+    if job.get("wait") == "room":
+        room = ctx.get(job["room"], "room", own=True)
+        require(job["roomApprover"] == ctx.actor and room["location"] == "Local")
+        valid(p.choice in ("deny", "approve") and not p.text and not p.name, "Choose Run once or No.")
+        job.update(roomDecision=p.choice, roomDecidedAt=now())
+        if p.choice == "deny":
+            return finish(ctx, job, "denied", "The room owner declined this run.")
+        job.update(status="queued", wait="", question="")
+        step(job, "Room owner allowed this run once", "Room")
+        return ctx.save(job)
+    require(job["owner"] == ctx.actor)
     valid(job["status"] == "waiting", "This request is no longer waiting.")
     if p.choice == "deny":
         job.update(decision="denied", feedback=p.text)
@@ -174,6 +194,7 @@ def respond(ctx, p):
             job["proposal"].update(name=filename(p.name), text=p.text)
             if job["proposal"]["tool"] != "remember":
                 job["question"] = f"Save {job['proposal']['name']}?"
+            job["edited"] = True
             step(job, "Proposal edited. Awaiting a new decision.")
             return ctx.save(job)
         valid(not p.text and not p.name, "Save edits before approving.")
@@ -193,6 +214,9 @@ def validate_job(ctx, job):
     room = ctx.get(job["room"], "room") if job["room"] else None
     valid(not thread["closed"], "Chat closed.")
     if room:
+        if job.get("roomApprover"):
+            valid(job.get("roomDecision") == "approve" and room["owner"] == job["roomApprover"],
+                  "The room owner must approve this run.")
         valid(agent["id"] in room["agents"] and sender["id"] in room["agents"],
               "Room participants changed.")
     skills.validate(ctx, job)

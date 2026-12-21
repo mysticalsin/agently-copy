@@ -1,5 +1,7 @@
 """Private and shared rooms. Roster changes and dependent jobs commit together."""
 
+from typing import Literal
+
 from pydantic import Field
 
 from .actions import Edit, Input, action
@@ -19,20 +21,21 @@ class Room(Input):
     rules: str = Field("", max_length=10000)
     shared: bool = False
     reports: str = ""
-    location: str = "Local"
+    location: Literal["Agent default", "Local"] = "Agent default"
+    permission: Literal["Read only", "Ask me first", "Just do it"] = "Ask me first"
     plan: str = ""
 
 
 @action("room.save", Room)
 def save_room(ctx, p):
     room = ctx.get(p.id, "room", own=True, version=p.version) if p.id else None
-    valid(p.location == "Local", "Only a local runner is configured.")
     valid(not p.reports or ctx.member(p.reports), "Choose someone in the workspace.")
     valid(len(set(p.agents)) == len(p.agents), "Remove duplicate agents.")
     valid(not p.lead or p.lead in p.agents, "Choose a room participant as lead.")
     valid(ctx.actor not in p.members and all(ctx.member(x) for x in p.members),
           "Choose teammates from this workspace.")
     shared = p.shared or bool(p.members)
+    valid(not shared or p.permission != "Just do it", "Shared rooms require review before saving.")
     for key in p.agents:
         agent = available(ctx, key)
         valid(not shared or agent["scope"] == "workspace",
@@ -45,7 +48,9 @@ def save_room(ctx, p):
     data = p.model_dump(exclude={"id", "version", "plan"})
     data.update(members=list(dict.fromkeys(p.members)), shared=shared, lead=p.lead or p.agents[0])
     if room:
-        if any(room[k] != data[k] for k in ("agents", "members", "lead", "shared", "rules")):
+        if any(room.get(k) != data[k] for k in (
+            "agents", "members", "lead", "shared", "rules", "location", "permission"
+        )):
             stop_dependent(ctx, room["id"], "Room participants or policy changed.", True)
         room.update(data)
         return ctx.save(room, history=True)
@@ -158,3 +163,27 @@ def hire_team(ctx, p):
     if p.proposal:
         ctx.create("hire", dict(job=p.proposal, team=p.template, target=room["id"]))
     return dict(room=room, roster=roster)
+
+
+class Lesson(Edit):
+    text: str = Field(min_length=1, max_length=4000)
+
+
+@action("room.feedback", Lesson)
+def feedback(ctx, p):
+    """An explicit, visible note from the requester. Never modifies a rule or policy."""
+    from .brain import Add, add
+    job = ctx.get(p.id, "job", own=True, version=p.version)
+    valid(job["room"] and job["status"] == "denied" and job["decision"] == "denied",
+          "Choose a declined room proposal.")
+    valid(not job.get("lesson"), "You already shared feedback on this decision.")
+    room = ctx.get(job["room"], "room")
+    note = add(ctx, Add(scope="room", room=room["id"], area="Learnings", slot="Room feedback",
+                        title=p.text.splitlines()[0][:90], text=p.text,
+                        description="Feedback on a decision in " + room["name"]))
+    source = ctx.get(note["source"], "source")
+    source["job"] = job["id"]
+    ctx.save(source)
+    job.update(lesson=note["id"])
+    ctx.save(job)
+    return note

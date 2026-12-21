@@ -69,6 +69,11 @@ function steps(j) {
 }
 function requestCard(j){
   const c=j.proposal
+  if(j.wait==='room')return `<section class="request" aria-label="Room approval required">
+    <div class="flex">${icon('Shield',18)}<strong>${h(j.question)}</strong></div>
+    <p>${h(j.owner)} · ${h(j.agentName)} · ${h(j.model)}. This allows one run. Any proposed write still requires its own decision.</p>
+    ${j.roomApprover===s.ws.actor?`<div class="flex end">${button('No','deny',j.id,'quiet')}${button('Run once','approve',j.id,'primary')}</div>`:'<small>Waiting for the room owner</small>'}
+  </section>`
   const can=mine(j)
   return `<section class="request" aria-label="${c?'Approval required':'Question'}">
     <div class="flex">${icon(c?'Shield':'MessageCircle',18)}<strong>${h(j.question)}</strong></div>
@@ -135,6 +140,8 @@ export function runCard(j,compact=false) {
       ${j.status==='completed' && canReply?button('Hand off','handoff',j.id,'quiet'):''}
       ${j.status==='waiting' && mine(j)?button('Stop','stop',j.id,'quiet'):''}
       ${['failed','denied','cancelled'].includes(j.status) && mine(j)?button(icon('RefreshCw',13)+' Retry','retry-job',j.id,'btn'):''}
+      ${j.room && mine(j) && j.decision==='denied' && !j.lesson?button('Tell the room why','room-lesson',j.id,'quiet'):''}
+      ${get(j.lesson)?button('Room feedback','knowledge',j.lesson,'quiet'):''}
       ${j.result?ib('Copy','Copy response','copy-reply',j.id,'',13):''}
     </div>`:''}
   </article>`
