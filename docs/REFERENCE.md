@@ -65,3 +65,9 @@ The additional recordings establish the visible 15 specialist names in the matri
 | W | User reports logo, name, teams, people, role options and delete confirmation in Workspace. | Verbal observation only. No inferred invitation delivery, exact controls, authorization semantics or deletion result. |
 
 These examples are represented in Git by the control inventory, dimensions and synthetic checks as implemented. Original captures remain outside the public tree. Retain no private paths, account labels, model identifiers, messages or unrelated app content in fixtures.
+
+### Settings measurements
+
+At approximately T2 the 680-point Notifications column starts at x668. Its two-line description is followed by three section links around y210 and a two-row box at y274, 140 high. Outside the notch begins at y456. The second scroll position exposes the per-agent level picker and Sounds. The video shows the current choices. It does not establish whether changes propagate or which device settings are effective.
+
+At T7 the Notch switch sits in a 680 × 90 card at (668,200). The next box begins at y330. Its two 318 × 112 screen diagrams sit at x684 and x1014, y346. The first capsule is approximately 172 × 30 at the top and the other about 150 × 24, inset by 26 points. Width and Height tracks are about 515 wide from x760. Their centres are near y526 and y566. Behaviour starts at y678. Scrolling at T8 shows haptics and the Cards switch with Send a test. No settings were changed in the video. Disabled controls, privacy while screen sharing and test behavior are described in the [guide](https://agently.dev/help/app/notch-settings). The local build has a user-controlled privacy option because it cannot detect OS sharing. The enabled example includes a 33-point activity area above the content. In the original T capture the menu bar was excluded.

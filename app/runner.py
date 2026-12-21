@@ -5,7 +5,8 @@ local operations below can propose a write. Approval and application are separat
 """
 
 import re
-from datetime import datetime, timezone
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from . import brain, history, plans, skills, workflows
 from .catalog import TEAMS
@@ -42,21 +43,25 @@ def waiting(ctx, job, kind, title):
 
 
 def today(ctx, job):
-    day = datetime.now(timezone.utc).date()
+    from .settings import personal
+    zone = personal(ctx)["zone"]
+    tz = ZoneInfo(zone) if zone != "Automatic" else None
+    day = datetime.now(tz).date()
     def matches(item):
         return item["room"] == job["room"] and item["id"] != job["id"] and not item.get("parentJob")
     jobs = [j for j in ctx.all("job") if matches(j)]
     waiting = [j for j in jobs if j["status"] == "waiting"]
     completed = [j for j in jobs if j["status"] == "completed" and
-                 datetime.fromtimestamp(j["ended"] / 1000, timezone.utc).date() == day]
+                 datetime.fromtimestamp(j["ended"] / 1000, tz).date() == day]
     planned = [j for j in ctx.all("schedule") if matches(j) and j["enabled"] and j["next"] and
-               datetime.fromtimestamp(j["next"] / 1000, timezone.utc).date() == day]
+               datetime.fromtimestamp(j["next"] / 1000, tz).date() == day]
     headings = [
         f"{len(waiting)} waiting for a decision.",
         f"{len(completed)} completed today.",
         f"{len(planned)} scheduled later today."
     ]
-    lines = [f"Today · {day} UTC", ""]
+    label = zone if tz else datetime.now().astimezone().tzname()
+    lines = [f"Today · {day} {label}", ""]
     for i, (title, items) in enumerate(zip(headings, (waiting, completed, planned)), 1):
         step(job, title, "Workspace")
         lines.append(f"{i}. {title}")

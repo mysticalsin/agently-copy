@@ -68,6 +68,8 @@ def make_agent(ctx, spec, *, lead=False, template=None):
     check(ctx, spec, lead=lead)
     values = spec.model_dump(exclude={"scope"})
     values["model"] = spec.model or ctx.options.get("model", "Local tools")
+    if "effort" not in spec.model_fields_set:
+        values["effort"] = ctx.options.get("effort", "Auto")
     if template:
         values["template"] = template["name"]
     agent = ctx.create("agent", dict(**values, lead=lead, archived=False,
@@ -78,7 +80,7 @@ def make_agent(ctx, spec, *, lead=False, template=None):
 
 def from_template(ctx, template, scope="private", *, is_lead=False):
     spec = Hire(**{f: template[f] for f in ("name", "face", "purpose", "title")},
-                scope=scope, effort=ctx.options.get("effort", "Auto"))
+                scope=scope)
     return make_agent(ctx, spec, lead=is_lead, template=template)
 
 

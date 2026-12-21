@@ -1,13 +1,17 @@
+import {registerSettings} from './settings-search.js'
 import {api,download} from './api.js'
-import {s,lead,get,all,agents,action,refresh,draw,afterDraw,preference,path,mine} from './state.js'
+import {s,lead,get,all,agents,refresh,path,mine} from './state.js'
 import {working,frame,settingsMap,accents,appIcons} from './shell.js'
 import {supported as canDetach} from './companion.js'
 import {pins} from './dock.js'
 import {icon,face,mark} from './icons.js'
-import {$,$$,on,fire,h,ib,button,menu,row,dialog,dismiss,field,area,footer,date,clock,checked,disabled,rev,guard,toast,selected,empty,confirmAction,select,checkbox,searchField,choices} from './ui.js'
+import {$,on,h,ib,button,menu,row,dialog,field,footer,disabled,toast,selected,select} from './ui.js'
 import {block,setting,open,toggle,range,selectPref,choicesPref,change,imageInput,muted} from './settings-ui.js'
 import {workspaceSettings} from './people.js'
 import {plans,connected,connections,billing} from './connections.js'
+
+import {notificationSettings,bannerStatus} from './notifications.js'
+import {notchSettings} from './notch.js'
 
 const settingIcons={profile:'UserRound',appearance:'Palette',notifications:'Bell',devices:'Monitor',privacy:'Shield',linus:'Mic',notch:'Monitor',plans:'Sparkles',run:'SlidersHorizontal',connected:'Plug',dock:'Laptop',workspace:'Building2',billing:'CreditCard',connections:'Plug'}
 const description={
@@ -39,25 +43,8 @@ function sidebar(id) {
     <label class="search-field">${icon('Search',16)}<input type="search" aria-label="Search settings" placeholder="Search settings" data-focus="settings-search" value="${h(s.filters.settingQuery)}"><kbd>/</kbd></label>
     ${Object.entries(settingsMap).map(([group,items])=>`<section><small>${group}</small>${Object.entries(items).map(([key,label])=>
        button(icon(settingIcons[key],16)+h(label),'go','settings/'+key,'setting-link'+selected(key===id),`data-search="${h((label+' '+hints[key]).toLowerCase())}" ${key===id?'aria-current="page"':''}`)).join('')}</section>`).join('')}
-    <p class="muted" hidden>No matching settings.</p></div>`
+    <div class="setting-results" hidden></div></div>`
 }
-function filter(text){
-  const needle=text.trim().toLowerCase()
-  s.filters.settingQuery=text
-  for(const btn of $$('.setting-link'))btn.hidden=!btn.dataset.search.includes(needle)
-  for(const group of $$('.settings-menu section'))group.hidden=!$('.setting-link:not([hidden])',group)
-  $('.settings-menu p').hidden=!!$('.setting-link:not([hidden])')
-}
-document.addEventListener('input',e=>{if(e.target.dataset.focus==='settings-search')filter(e.target.value)})
-document.addEventListener('keydown',e=>{
-  if(s.page!=='settings'||$('#dialog[open]'))return
-  if(e.key==='/' && !e.target.matches('input,textarea,select')){e.preventDefault();$('.settings-menu input').focus()}
-  if(e.target.dataset.focus==='settings-search' && e.key==='Enter'){
-    e.preventDefault()
-    $('.setting-link:not([hidden])')?.click()
-  }
-})
-afterDraw(()=>{if($('.settings-menu'))filter(s.filters.settingQuery||'')})
 function appearance(){
   const p=s.ws.personal
   const looks=[['Graphite','Neutral greys','#101010','#1a1a1a','#cecece'],['Harbor','Cool slate','#0e131a','#171b23','#c7cedb'],['Umber','Warm greys','#14110e','#1c1815','#d2c9bc'],['Dusk','Violet dark','#100f16','#1b1821','#cec8d8'],['Light','Soft whites','#ebeae9','#fafaf9','#353535']]
@@ -93,7 +80,7 @@ on('profile-form',()=>{
   dialog('Edit profile',field('name','Name',p.name,'required maxlength="80"')+
     field('nickname','What to call you',p.nickname,'maxlength="60"')+field('title','Role',p.title,'maxlength="80"')+
     select('zone','Time zone',['Automatic','UTC',...(Intl.supportedValuesOf?.('timeZone')||[])],p.zone)+footer(),{
-      submit:values=>change('personal',values)
+      submit:values=>change('personal',values,Object.fromEntries(Object.keys(values).map(key=>[key,p[key]])))
     })
 })
 function dockSettings(){
@@ -116,25 +103,6 @@ function dockSettings(){
         ${ib('ArrowUp','Move up','dock-up',key,'',16,disabled(!i))}${ib('ArrowDown','Move down','dock-down',key,'',16,disabled(i===list.length-1))}
         ${ib('PinOff','Remove from dock','dock-pin',key)}</div>`).join(''):setting('No other agents yet','Press + on the dock to add one.')),'each workspace has its own',ib('Plus','Add an agent to dock','dock-add'))
 }
-function notchSettings(){
-  const p=s.ws.personal
-  const preview=`<div class="notch-previews">${['A Mac with a notch','A Mac without one'].map((text,i)=>`<div><span class="screen"><span class="capsule" style="width:${p.notchWidth}%;height:${22*p.notchHeight/100}px;border-radius:${i?'20px':'0 0 9px 9px'}">${face(lead(),14)}${icon('Ellipsis',16)}</span></span><small>${text}</small></div>`).join('')}</div>`
-  return block('Notch',setting('Show the notch','Within this window. Hover or use Option-Space.',toggle('notch','Show the notch'))+preview+
-    setting('Width','',range('notchWidth','Width',80,130,5))+setting('Height','',range('notchHeight','Height',100,125,5))+
-    setting('Reset size','',open('Reset','reset-notch')))+
-    block('Behaviour',setting('Live in the notch','Show work in progress.',toggle('live','Live in the notch'))+
-      setting('Show answers as cards','Include recent results and waiting questions.',toggle('cards','Show answers as cards'))+
-      setting('At rest','When nothing is running.',choicesPref('rest','At rest',['Agently','Linus']))+
-      setting('Haptic feedback','Requires a Mac trackpad and a native host.',muted('Unavailable')))+
-    block('Cards',setting('Activity','Open to review current local work.',open('Preview','notch-preview')))
-}
-on('reset-notch',()=>change('personal',{notchWidth:100,notchHeight:100}))
-on('notch-preview',async()=>{
-  if(!s.ws.personal.notch)await preference('personal',{notch:true})
-  s.notch=true
-  draw()
-})
-
 function runDefaults(){
   const w=s.ws.workspace, admin=s.ws.admin
   return block('Every new agent',
@@ -150,76 +118,12 @@ function runDefaults(){
     block('Schedules',setting('In your calendar','Download a read-only copy of the next 60 days.',
       `<a class="btn" href="/api/${path()}/schedules.ics" download>Export .ics</a>`))
 }
-function notificationSettings(){
-  const p=s.ws.personal, overrides=s.ws.member.notifyAgents
-  const paused=p.pause>Date.now()
-  const levels=['Everything','Needs you','Nothing']
-  return block('Pause notifications',
-    setting('Pause notifications','Work continues while notifications are paused.',button((paused?'Until '+clock(p.pause):'Not paused')+icon('ChevronDown',12),'pause','','btn'))+
-    setting('The notch','Cards and display preferences.',open('Open','go','settings/notch',true)))+
-    block('Outside the notch',
-      setting('Mac banners','Use in-app notices on this computer.',muted('System banners unavailable'))+
-      setting('Say what it’s about','Include a preview in an in-app notification.',toggle('detailed','Say what it’s about'))+
-      setting('Quiet hours','Keep the activity count visible.',selectPref('quiet','Quiet hours',[['Off','Off'],['22-08','10 pm to 8 am'],['19-09','7 pm to 9 am'],['Custom','Custom']]))+
-      (p.quiet==='Custom'?setting('Start and end','Local time.',`<div class="flex">${['quietStart','quietEnd'].map(k=>`<input type="time" value="${p[k]}" aria-label="${k==='quietStart'?'Start':'End'}" data-preference="personal|${k}">`).join('')}</div>`):'')+
-      setting('Count on the app title','How many things need you.',toggle('count','Show count')))+
-    block('From your agents',setting('Every agent','Unless you pick otherwise for one below.',choicesPref('notify','Every agent',levels))+
-      Object.keys(overrides).filter(k=>get(k)).map(id=>setting(get(id).name,'',`<div class="flex"><select aria-label="Notifications for ${h(get(id).name)}" data-notify="${id}">${choices(levels,overrides[id])}</select>${ib('X','Remove override','drop-notify',id)}</div>`)).join('')+
-      setting('Pick for another agent','',open('Pick','pick-notify')))+
-    block('Sounds',setting('When an agent finishes','Use Play to hear the selected sound.',`<div class="flex">${button('Play','play','','quiet')}${selectPref('finishSound','Finish sound',['Off','Soft','Bright'])}</div>`)+
-      setting('When you send or approve','A short sound when a request goes through.',toggle('sentSound','When you send or approve')))
-}
-on('pause',(_,el)=>menu(el,[['Resume',0],['For 30 minutes',30],['For 1 hour',60],['For 8 hours',480],['For a day',1440]].map(([label,n])=>row('',label,'setting','personal|pause|'+(n?Date.now()+60000*n:0))).join(''),{align:'end'}))
-on('pick-notify',(_,el)=>menu(el,agents().map(a=>row('Bot',a.name,'add-notify',a.id)).join(''),{align:'end'}))
-function override(id,level){
-  const notifyAgents={...s.ws.member.notifyAgents}
-  if(level)notifyAgents[id]=level
-  else delete notifyAgents[id]
-  return preference('member',{notifyAgents})
-}
-on('drop-notify',id=>override(id,null))
-on('add-notify',id=>override(id,s.ws.personal.notify))
-document.addEventListener('change',guard(e=>{if(e.target.dataset.notify) return override(e.target.dataset.notify,e.target.value)}))
-function chime(kind){
-  if(!kind||kind==='Off'||!window.AudioContext)return
-  const context=new AudioContext(), wave=context.createOscillator(), volume=context.createGain()
-  wave.frequency.value=kind==='Bright'?880:520
-  volume.gain.setValueAtTime(.035,context.currentTime)
-  volume.gain.exponentialRampToValueAtTime(.0001,context.currentTime+.32)
-  wave.connect(volume).connect(context.destination)
-  wave.start()
-  wave.stop(context.currentTime+.33)
-  wave.onended=()=>context.close()
-}
-on('play',()=>chime(s.ws.personal.finishSound))
-document.addEventListener('sent',()=>{if(s.ws.personal.sentSound)chime('Soft')})
-function mutedNow(p){
-  if(p.pause>Date.now()) return true
-  if(p.quiet==='Off')return false
-  const [from,to]=p.quiet==='Custom'?[p.quietStart,p.quietEnd]:p.quiet.split('-').map(h=>h+':00')
-  const time=new Date().toTimeString().slice(0,5)
-  return from>to?(time>=from||time<to):(time>=from&&time<to)
-}
-document.addEventListener('job-state',event=>{
-  const job=event.detail, p=s.ws.personal
-  const level=s.ws.member.notifyAgents[job.agent]||p.notify
-  if(mutedNow(p)||level==='Nothing'||!mine(job))return
-  if(['waiting','failed'].includes(job.status)||level==='Everything'&&job.status==='completed'){
-    toast(job.agentName+' · '+(job.wait||job.status)+(p.detailed?' · '+job.prompt.slice(0,64):''))
-    if(job.ended)chime(p.finishSound)
-  }
-})
-afterDraw(()=>{
-  if(!s.ws)return
-  const n=all('job').filter(j=>j.status==='waiting').length
-  document.title=(s.ws.personal.count&&n?'('+n+') ':'')+s.ws.name+' · Agently Local'
-})
 function privacy(){
   const policies=agents().filter(a=>a.permission==='Just do it'&&mine(a))
   return block('Always allowed',
     (policies.length?policies.map(a=>setting(a.name,'Private local writes',open('Ask me first','agent-permission',a.id+'|Ask me first'))).join(''):
       setting('Nothing yet','No automatic local saves enabled. This build has no standing connected-app grants.')))+
-    block('Agent browsers',agents().map(a=>setting(a.name,'No website cookies are kept.',open('Clear history','browser-clear',a.id))).join(''))+
+    block('Agent browsers',agents().map(a=>setting(a.name,'No website cookies are kept.',open('Clear history','browser-clear',a.id),'','Globe')).join(''))+
     block('Your data',setting('Export data','Download your records from this workspace as JSON. Download original binaries separately from Artifacts.',open('Export','export-data'))+
       setting('Analytics cookies','No tracking cookies in this build.',muted('Off'))+setting('Usage analytics','Nothing sent to an analytics provider.',muted('Off')))+
     block('Danger zone',setting('Delete your account','There is no external account. Owners can remove a local workspace from its settings.',open('Workspace','go','settings/workspace',true)))
@@ -231,7 +135,13 @@ function devices(){
   return block('This computer',setting('Open when you log in','Requires a native app.',muted('Unavailable'))+
     setting('Keep this computer awake','The server cannot override sleep.',muted('Off'))+
     setting('Ask before quitting','Warn before leaving this page while jobs are active.',toggle('quitWarning','Ask before quitting')))+
-    block('Permissions',['Accessibility','Microphone','Screen Recording','Use files outside uploads','System notifications'].map(key=>setting(key,'',muted('No app access'))).join('')+
+    block('Permissions',[
+      ['MousePointerClick','Accessibility','Point to elements in other apps.'],
+      ['Mic','Microphone','Talk to Linus using a connected dictation service.'],
+      ['Monitor','Screen Recording','Share a screen with an agent.'],
+      ['HardDrive','Use files outside uploads','Only files you add are available. There is no automatic access to other files, passwords or applications on this computer.'],
+      ['Bell','System notifications','For notices outside this window.']
+    ].map(([glyph,key,detail])=>setting(key,detail,muted(glyph==='Bell'?bannerStatus():'No app access'),'',glyph)).join('')+
       setting('Local service','Check the connection to the local workspace.',open('Check again','check-service')))+
     block('Updates',setting('Local build','Update manually from the Git project.',muted('No automatic downloads')))+
     block('Storage on this computer',setting('Your files',items.length+' items · '+(size/1000000).toFixed(2)+' MB',open('Open','go','artifacts',true)))+
@@ -250,13 +160,14 @@ function linus(){
       setting('Work and decisions','See activity in the notch.',open('Notch','go','settings/notch',true)))
 }
 const pages={profile,appearance,notifications:notificationSettings,privacy,run:runDefaults,devices,linus,notch:notchSettings,dock:dockSettings,workspace:workspaceSettings,plans,connected,connections,billing}
+registerSettings(pages)
 export function settingsPage(){
   const id=Object.hasOwn(pages,s.id)?s.id:'profile'
   const title=Object.values(settingsMap).find(group=>group[id])[id]
   const content=pages[id]()
-  const matches=[...content.matchAll(/<div class="block-title"><h3>(.*?)<\/h3>/g)]
-  const anchors=matches.length>=4?`<div class="flex wrap jump">${matches.map(([_,heading],i)=>button(heading,'jump',i,'quiet')).join('')}</div>`:''
-  return frame(sidebar(id),`<div class="setting-scroll" data-scroll="settings-${id}"><article class="settings-page">
-    <header><h1>${title}</h1><p>${h(description[id])}</p>${anchors}</header>${content}</article></div>`,'settings')
+  const matches=[...content.matchAll(/<section class="setting-block [^"]*">(?:<div class="block-title"><h3>(.*?)<\/h3>)?/g)]
+  const anchors=(matches.length>=4 && id!=='notch') || id==='connected'?
+    `<nav aria-label="Sections" class="flex jump">${matches.map(([,heading],i)=>heading?button(heading,'jump',i,'quiet'):'').join('')}</nav>`:''
+  return frame(sidebar(id),`<div class="setting-scroll" data-scroll="settings-${id}"><article class="settings-page" data-section="${id}">
+    <header><h1>${title}</h1><p>${h(description[id])}</p></header>${anchors}${content}</article></div>`,'settings')
 }
-on('jump',index=>$$('.setting-block')[index]?.scrollIntoView({behavior:'smooth',block:'start'}))

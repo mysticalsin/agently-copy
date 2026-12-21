@@ -1,6 +1,6 @@
-import {s,all,agents,get,mine,action,navigate,lead,mainThread,draw} from './state.js'
+import {s,all,agents,get,mine,action,navigate,lead,mainThread} from './state.js'
 import {icon,face} from './icons.js'
-import {$,$$,h,on,fire,button,ib,field,select,area,checkbox,choices,dialog,dismiss,footer,toast,rev,disabled} from './ui.js'
+import {$,$$,h,on,button,field,select,area,checkbox,choices,dialog,dismiss,footer,toast,rev,disabled} from './ui.js'
 import {appMeta} from './apps.js'
 import {scheduleEditor} from './schedules.js'
 
@@ -187,6 +187,8 @@ export function setupCard(a){
   const agent=s.catalog.agents.find(t=>t.name===a.template)
   if(!agent) return ''
   const next=(label,cls='btn')=>button(label,'setup-next',a.id,cls)
+  const checks=s.filters.tools?.[a.id]
+  const selected=checks?.version===a.version?checks.tools:a.tools
   const inner={
     apps:()=>`<h3>Apps</h3><p class="dialog-hint">These providers are disconnected. You can continue with local files and knowledge.</p>
       <div class="flex wrap">${appsList(agent.apps)}</div>
@@ -195,7 +197,7 @@ export function setupCard(a){
       <p class="dialog-hint">Set up a local schedule or start with a message.</p>
       <div class="flex end">${next('Not now','quiet')}${button('New schedule','setup-schedule',a.id,'btn')}</div>`,
     checks:()=>`<h3>What can I use?</h3><p class="dialog-hint">${h(a.permission)} · You can change these tools in agent settings.</p>
-      <div class="field-row">${a.tools.map(t=>checkbox('tools',h(t),true,t)).join('')}</div>
+      <div class="field-row">${a.tools.map(t=>checkbox('tools',h(t),selected.includes(t),t)).join('')}</div>
       <div class="flex end">${next('Finish setup','primary')}</div>`
   }
   return `<div class="setup-card request" data-setup="${a.id}">${inner[a.setup]()}</div>`
@@ -205,8 +207,16 @@ on('setup-schedule',key=>{
   scheduleEditor({thread:mainThread(key).id,name:a.name+' briefing',prompt:'/today',
     finish:()=>action('agent.setup',{...rev(a),stage:'schedule'})})
 })
+document.addEventListener('change',e=>{
+  const card=e.target.closest('.setup-card')
+  if(!card||e.target.name!=='tools')return
+  const id=card.dataset.setup
+  s.filters.tools ||= {}
+  s.filters.tools[id]={version:get(id).version,tools:$$('input:checked',card).map(i=>i.value)}
+})
 on('setup-next',async(key,el)=>{
   const a=get(key)
   const values=a.setup==='checks'?{tools:$$('input:checked',el.closest('.setup-card')).map(i=>i.value)}:{}
   await action('agent.setup',{...rev(a),stage:a.setup,...values})
+  if(s.filters.tools)delete s.filters.tools[key]
 })

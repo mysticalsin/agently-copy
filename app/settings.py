@@ -1,5 +1,7 @@
 """Validated personal, member-specific and administrator preferences."""
 
+import base64
+import binascii
 import json
 from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -10,11 +12,30 @@ from .actions import Input, action
 from .store import require, valid, stale
 
 
+def validate_image(value):
+    if not value:
+        return
+    from PIL.Image import DecompressionBombError
+    from .extract import read_image
+    from fastapi import HTTPException
+    error = "Choose a valid PNG, JPEG or WebP photo under 215 KB."
+    prefix, _, encoded = value.partition(",")
+    types = {f"data:image/{ext};base64": f"image/{ext}" for ext in ("png", "jpeg", "webp")}
+    valid(prefix in types, error)
+    try:
+        content = base64.b64decode(encoded, validate=True)
+        valid(0 < len(content) <= 215_000 and read_image(content) == types[prefix], error)
+    except HTTPException:
+        raise
+    except (ValueError, OSError, SyntaxError, binascii.Error, DecompressionBombError):
+        valid(False, error)
+
+
 class Personal(Input):
     nickname: str = Field("", max_length=60)
     title: str = Field("", max_length=80)
     photo: str = Field("", max_length=300000)
-    zone: str = "Automatic"
+    zone: str = Field("Automatic", min_length=1, max_length=120)
     look: Literal["Graphite", "Harbor", "Umber", "Dusk", "Light"] = "Graphite"
     accent: Literal["Default", "Iris", "Sky", "Lagoon", "Orchid", "Rose", "Steel"] = "Default"
     icon: Literal["Graphite", "Paper", "Harbor", "Umber", "Dusk", "Sage"] = "Graphite"
@@ -27,6 +48,7 @@ class Personal(Input):
     quiet: Literal["Off", "22-08", "19-09", "Custom"] = "Off"
     quietStart: str = Field("22:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     quietEnd: str = Field("08:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    banners: bool = False
     detailed: bool = False
     count: bool = True
     notify: Literal["Everything", "Needs you", "Nothing"] = "Needs you"
@@ -37,6 +59,9 @@ class Personal(Input):
     notchHeight: int = Field(100, ge=100, le=125)
     live: bool = True
     cards: bool = True
+    showIdle: bool = True
+    discreet: bool = False
+    dropCards: bool = True
     rest: Literal["Agently", "Linus"] = "Agently"
     dock: bool = True
     edge: Literal["Left", "Right"] = "Right"
@@ -123,10 +148,9 @@ def update(ctx, p):
         valid(isinstance(name, str) and 0 < len(name.strip()) <= 80, "Please enter a name.")
         prefs = Personal(**data)
         check_zone(prefs.zone)
-        if prefs.photo:
-            import re
-            valid(re.fullmatch(r"data:image/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+", prefs.photo),
-                  "Choose a PNG, JPEG or WebP photo.")
+        if prefs.photo != old.get("photo"):
+            validate_image(prefs.photo)
+        saved = dict(name=name.strip(), **prefs.model_dump())
         ctx.db.execute("UPDATE accounts SET name=?,prefs=?,revision=revision+1 WHERE address=?",
                        (name.strip(), prefs.model_dump_json(), ctx.actor))
         if old.get("name") != name.strip() or old.get("title") != prefs.title:
@@ -136,10 +160,9 @@ def update(ctx, p):
     elif p.group == "workspace":
         opts = WorkspaceOptions(**data)
         valid(opts.model in ctx.config["models"], "Select an available model.")
-        if opts.logo:
-            import re
-            valid(re.fullmatch(r"data:image/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+", opts.logo),
-                  "Choose a PNG, JPEG or WebP logo.")
+        if opts.logo != old.get("logo"):
+            validate_image(opts.logo)
+        saved = opts.model_dump()
         if opts.website != old.get("website"):
             from .updates import cancel_audits
             cancel_audits(ctx)
@@ -149,11 +172,14 @@ def update(ctx, p):
         ctx.db.execute("UPDATE workspaces SET options=? WHERE id=?", (opts.model_dump_json(), ctx.wid))
     else:
         prefs = MemberPrefs(**data)
+        saved = prefs.model_dump()
         valid(len(set(w.name for w in prefs.layout)) == len(prefs.layout), "Each widget can appear once.")
         valid(len(set(prefs.pins)) == len(prefs.pins), "An agent can only be pinned once.")
         for agent in set(prefs.pins) - set(ctx.prefs.get("pins", [])):
             valid(not ctx.get(agent, "agent")["lead"], "Linus is always pinned.")
+        for agent in set(prefs.notifyAgents) - set(ctx.prefs.get("notifyAgents", {})):
+            ctx.get(agent, "agent")
         ctx.db.execute("UPDATE members SET prefs=? WHERE workspace=? AND address=?",
                        (prefs.model_dump_json(), ctx.wid, ctx.actor))
     ctx.touch()
-    return dict(previous={k: old[k] for k in p.values})
+    return dict(previous={k: old[k] for k in p.values}, saved={k: saved[k] for k in p.values})

@@ -104,6 +104,7 @@ on('flow-plan',key=>{
 for(const accept of [true,false])on(accept?'flow-accept':'flow-decline',async id=>{
   const p=get(id)
   await action('workflow.decide',{...rev(p),accept})
+  if(accept) document.dispatchEvent(new CustomEvent('sent'))
   await fire('flows',p.room)
 })
 on('flow-request',room=>{

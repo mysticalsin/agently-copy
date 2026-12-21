@@ -1,3 +1,4 @@
+import {dayKey} from './time.js'
 import {chatLink} from './reader.js'
 import {signalDraft} from './companion.js'
 import {workCards} from './workflows.js'
@@ -14,9 +15,8 @@ export function targetAgent(target) {
 export const actorFor=thread=>targetAgent(get(thread?.target))
 const expanded=new Map()
 function dayLabel(stamp) {
-  const yesterday=new Date()
-  yesterday.setDate(yesterday.getDate()-1)
-  return date(stamp)===date(Date.now())?'Today':date(stamp)===date(yesterday)?'Yesterday':date(stamp,{month:'long',day:'numeric',year:'numeric'})
+  const diff=dayKey()-dayKey(stamp)
+  return diff===0?'Today':diff===86400000?'Yesterday':date(stamp,{month:'long',day:'numeric',year:'numeric'})
 }
 function inline(text) {
   // Escape prose and markup separately. URLs in code spans stay inert.
@@ -303,7 +303,7 @@ on('retry-job',id=>action('job.retry',{id}))
 on('approve',(id,el)=>{
   const j=get(id)
   el.disabled=true
-  return action('job.respond',{...rev(j),choice:'approve'}).catch(err=>{el.disabled=false;throw err})
+  return action('job.respond',{...rev(j),choice:'approve'}).then(()=>document.dispatchEvent(new CustomEvent('sent'))).catch(err=>{el.disabled=false;throw err})
 })
 on('deny',id=>action('job.respond',{...rev(get(id)),choice:'deny'}))
 on('edit-request',id=>{

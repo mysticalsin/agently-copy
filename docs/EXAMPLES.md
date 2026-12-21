@@ -122,3 +122,8 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-denied | [Declined draft, retry and feedback choices](examples/U-denied.png) |
 | U-feedback | [Room status with a private room’s saved feedback](examples/U-feedback.png) |
 | U-window | [Pinned agent in a separate Chromium Picture-in-Picture window](examples/U-window.png) |
+| T-pause | [Notification pause options in the profile time zone](examples/T-pause.png) |
+| T-sounds | [Per-agent overrides and local sound controls](examples/T-sounds.png) |
+| U-search-setting | [Search across accessible settings by control name](examples/U-search-setting.png) |
+| T-notch-on | [Responsive notch previews and active size sliders](examples/T-notch-on.png) |
+| U-notch-card | [Explicit local preview over the card preferences](examples/U-notch-card.png) |

@@ -1,9 +1,10 @@
-import {s,action,all,runs,get,agents,lead,mine,draw,preference,active} from './state.js'
+import {s,all,runs,waiting,get,agents,lead,draw,preference,active} from './state.js'
+import {dayKey,local,minutes} from './time.js'
 import {health} from './websites.js'
 import {scheduleState,when} from './schedules.js'
 import {working,frame} from './shell.js'
 import {face,icon} from './icons.js'
-import {$,$$,on,fire,guard,h,button,ib,row,empty,menu,dialog,dismiss,toast,selected,disabled,rev,clock,date,clamp,field,footer} from './ui.js'
+import {$,on,guard,h,button,ib,row,empty,menu,dialog,disabled,clock,clamp} from './ui.js'
 
 const defaults=[
   ['Needs you',5,2],['Working now',4,2],['Handled',3,1],['Site health',3,1],['Today',12,1],['Schedules',5,1],['Brain',7,1]
@@ -11,11 +12,10 @@ const defaults=[
 const timeline=()=>s.filters.timeline||'Day'
 const layout=()=>s.ws.member.layout
 const editing=()=>!!s.filters.customize
-const currentDay=ms=>new Date(ms).toDateString()===new Date().toDateString()
-const waiting=()=>[...runs().filter(j=>j.status==='waiting'),...all('workflowProposal').filter(p=>p.state==='pending')]
+const currentDay=ms=>dayKey(ms)===dayKey()
 const handled=()=>runs().filter(j=>!active(j)&&currentDay(j.ended)).reverse()
 function greetings(){
-  const hour=new Date().getHours()
+  const {hour}=local()
   const nickname=s.ws.personal.nickname||s.ws.personal.name.split(' ')[0]
   const n=waiting().length,w=working().length,t=handled().length
   return `<section class="greetings">
@@ -45,7 +45,7 @@ function site(){
 }
 function today(){
   const hour=new Date()
-  const pct=clamp(((hour.getHours()-8)*60+hour.getMinutes())/720*100,0,100)
+  const pct=clamp((minutes(hour)-480)/720*100,0,100)
   const day=timeline()==='Day'
   const list=runs().filter(j=>currentDay(j.created))
   const scheduled=all('schedule').filter(q=>q.enabled&&currentDay(q.next))
@@ -53,7 +53,7 @@ function today(){
   const people=agents().filter(a=>a.lead||items.some(i=>i.agent===a.id))
   function badge(item){
     const when=new Date(item.next||item.started||item.created)
-    const pos=clamp(((when.getHours()-8)*60+when.getMinutes())/720*100,0,94)
+    const pos=clamp((minutes(when)-480)/720*100,0,94)
     return button(h((item.name||item.prompt).slice(0,24)),item.kind==='schedule'?'schedule':'job',item.id,'timeline-item',`style="left:${pos}%" data-tip="${h(item.name||item.prompt)}"`)
   }
   const left=`<div class="axis-names"><small>Team and calendar</small>

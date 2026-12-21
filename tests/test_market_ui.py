@@ -27,6 +27,10 @@ class Marketplace(BrowserCase):
         p.reload()
         self.click("Not now")
         p.locator(".setup-card input[value=Drafts]").uncheck()
+        # An unrelated write triggers a live refresh before committing the choices.
+        self.server.act(self.wid, "settings", group="personal", values={"look": "Umber"})
+        expect(p.locator("html")).to_have_attribute("data-look", "Umber")
+        expect(p.locator(".setup-card input[value=Drafts]")).not_to_be_checked()
         self.click("Finish setup")
         expect(p.locator(".setup-card")).to_have_count(0)
         hired = self.entries("agent")[-1]
@@ -38,7 +42,7 @@ class Marketplace(BrowserCase):
         self.submit()
         self.click("Restore")
         self.submit()
-        expect(p.locator(".yours-card").last).to_contain_text("Archive")
+        expect(p.locator(".yours-card").get_by_role("button", name="Archive…", exact=True)).to_be_visible()
         self.assertFalse(self.entries("agent")[-1]["archived"])
 
     def test_propose_team_review_before_hire_and_local_schedules(self):

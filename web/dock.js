@@ -1,10 +1,11 @@
-import {s,all,runs,agents,lead,current,get,mainThread,action,draw,preference,navigate,mine,afterDraw} from './state.js'
+import {notch} from './notch.js'
+import {s,all,waiting as needsYou,agents,lead,get,mainThread,action,draw,preference,afterDraw} from './state.js'
 import {host,supported} from './companion.js'
 import {messages,composer,focusComposer} from './conversation.js'
-import {icon,face,mark} from './icons.js'
-import {$,$$,on,fire,guard,h,ib,button,menu,row,dialog,dismiss,selected,rev,toast,empty,clamp} from './ui.js'
+import {face} from './icons.js'
+import {$,$$,on,fire,guard,h,ib,button,menu,row,dialog,dismiss,selected,clamp} from './ui.js'
 
-let hover, drag, wasDragged=false
+let drag, wasDragged=false
 
 export function pins() {
   return s.ws.member.pins.filter(key=>get(key) && !get(key).archived && !get(key).lead)
@@ -36,28 +37,12 @@ function floating(a) {
     <header>${face(a,20)}<strong class="clip fill">${h(a.name)}</strong>${ib('Ellipsis','Conversation menu','dock-menu',a.id,'',16)}${ib('X','Close floating chat','float-close',a.id,'',16)}</header>
     ${messages(t,'float')}${composer(t,'float')}</section>`
 }
-function notch(){
-  const p=s.ws.personal
-  if(!p.notch||host) return ''
-  const waiting=all('job').filter(j=>j.status==='waiting')
-  const working=runs().filter(j=>['queued','running'].includes(j.status))
-  const done=runs().filter(j=>j.ended>Date.now()-(j.status==='failed'?60000:12000)&&!s.ws.member.dismissed.includes(j.id)).reverse()
-  const visible=[...(p.cards?waiting:[]),...(p.live?working:[]),...(p.cards?done:[])]
-  const resting=p.rest==='Linus'?face(lead(),17):mark(16)
-  const content=visible.length?visible.map(j=>`<div class="notch-row">
-    ${face(get(j.agent),24)}<div class="fill"><strong>${h(j.agentName)}</strong><small>${h(j.wait||j.status)} · ${h(j.prompt.slice(0,56))}</small></div>
-    ${button(j.wait?'Review':'Open','job',j.id,'btn')}
-    ${j.ended?ib('X','Dismiss update','dismiss-update',j.id):''}</div>`).join(''):'<p>No current activity</p>'
-  return `<div class="notch ${s.notch?'open':''}" style="--nw:${284*p.notchWidth/100}px;--nh:${33*p.notchHeight/100}px">
-    ${button(`${visible.length?face(get(visible[0].agent),18):resting}<span class="fill"></span>${waiting.length||icon('Ellipsis',18)}`,'notch','','notch-trigger',`aria-label="Agent activity" aria-expanded="${s.notch}"`)}
-    ${s.notch?`<div class="notch-content" data-scroll="notch">${content}<div class="line">${button('Canvas','go','canvas','quiet')}${button('Notch settings','go','settings/notch','quiet')}</div></div>`:''}</div>`
-}
 export function dock(){
   const p=s.ws.personal
   if(!p.dock||s.detached) return notch()
   const list=pins()
   const temporary=p.transient?agents().filter(a=>!a.lead && !list.includes(a.id) && (s.float===a.id || unseen(a))):[]
-  const waiting=all('job').some(j=>j.status==='waiting' && mine(j))
+  const waiting=needsYou().length>0
   const a=get(s.float)||(host?lead():null)
   return notch()+`<div class="dock-assembly ${p.edge.toLowerCase()} ${p.hideDock&&!a?'auto-hide':''} ${p.strip?'strip':''} ${waiting?'waiting':''}" style="--mag:${p.dockSize/100};--dy:${p.dockY}%">
     <nav class="agent-dock" aria-label="Agent dock" data-scroll="dock">
@@ -141,8 +126,6 @@ function move(id,by){
 }
 on('dock-up',id=>move(id,-1))
 on('dock-down',id=>move(id,1))
-on('dismiss-update',id=>preference('member',{dismissed:[...s.ws.member.dismissed,id].slice(-200)}))
-on('notch',()=>{s.notch=!s.notch;draw()})
 document.addEventListener('contextmenu',e=>{
   const el=e.target.closest('.dock-face')
   if(!el)return
@@ -161,12 +144,6 @@ document.addEventListener('pointerdown',e=>{
     $('.float-chat')?.remove()
     $('.dock-assembly')?.classList.toggle('auto-hide',s.ws.personal.hideDock)
     for(const btn of $$('.dock-face')){btn.classList.remove('active');btn.setAttribute('aria-pressed','false')}
-  }
-  if(s.notch&&!e.target.closest('.notch,#popover,dialog')) {
-    s.notch=false
-    $('.notch-content')?.remove()
-    $('.notch')?.classList.remove('open')
-    $('.notch-trigger')?.setAttribute('aria-expanded','false')
   }
 })
 document.addEventListener('pointermove',e=>{
@@ -187,26 +164,16 @@ document.addEventListener('pointerup',()=>{
 })
 document.addEventListener('keydown',e=>{
   if(e.defaultPrevented||$('#dialog[open]'))return
-  if(!host&&e.altKey&&e.code==='Space'&&s.ws?.personal.notch){
-    e.preventDefault()
-    guard(fire)('notch')
-  }
   if(e.key==='Escape' && s.float) guard(fire)('float-close',s.float)
-  if(e.key==='Escape' && s.notch) guard(fire)('notch')
   if((e.key==='F10'&&e.shiftKey)||e.key==='ContextMenu'){
     const el=e.target.closest('.dock-face')
     if(el){e.preventDefault();guard(fire)('dock-menu',el.dataset.key,el)}
   }
-})
-document.addEventListener('pointerover',e=>{
-  if(!e.target.closest('.notch') || s.notch) return
-  clearTimeout(hover)
-  hover=setTimeout(()=>{if($('.notch:hover')&&!s.notch){s.notch=true;draw()}},260)
 })
 document.addEventListener('job-state',e=>{
   const j=e.detail
   if(!j.room && ['completed','failed','waiting'].includes(j.status)){
     if(j.agent===s.float && get(j.agent)) guard(markSeen)(get(j.agent))
   }
-  if(j.ended && s.ws.personal.notch) setTimeout(()=>{if(s.ws && s.ws.personal.notch)draw()},j.status==='failed'?60100:12100)
+
 })

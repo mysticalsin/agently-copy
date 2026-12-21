@@ -1,5 +1,6 @@
-import {api, root} from './api.js'
-import {$, $$, announce, closeMenu, dismiss, fail, guard, on, toast} from './ui.js'
+import {useZone} from './time.js'
+import {api,root} from './api.js'
+import {$,$$,announce,dismiss,fail,on,toast} from './ui.js'
 
 export const s={
   session:null, catalog:null, ws:null, objects:new Map(), page:'agents', id:'', sub:'',
@@ -14,6 +15,13 @@ export const mine=obj=>obj?.owner===s.ws.actor
 export const agents=()=>all('agent').filter(a=>!a.archived)
 export const mainThread=id=>all('thread').find(t=>t.type==='main' && t.target===id)
 export const runs=()=>all('job').filter(j=>!j.parentJob)
+// A shared run can be visible to many people. Only the current decision maker
+// sees it in their attention count. The conversation still explains who can act.
+export function needsAction(item){
+  if(item.kind==='workflowProposal')return item.state==='pending' && mine(get(item.room))
+  return item.status==='waiting' && (item.wait==='room'?item.roomApprover===s.ws.actor:mine(item))
+}
+export const waiting=()=>[...runs().filter(needsAction),...all('workflowProposal').filter(needsAction)]
 export const jobs=id=>runs().filter(j=>j.thread===id)
 export const active=j=>['queued','running','waiting'].includes(j?.status)
 export const taskTarget=j=>get(j?.thread)?.target || j?.agent
@@ -74,17 +82,23 @@ async function install(wid, reset=false) {
   if(previous && (previous.id!==wid || previous.revision>data.revision ||
      (previous.revision===data.revision && previous.userRevision>data.userRevision)))return
   s.ws=data
+  useZone(data.personal.zone)
   s.objects=new Map(data.entries.map(o=>[o.id,o]))
   s.offline=false
   s.error=''
   if (previous && previous.id===wid) {
-    const old=new Map(previous.entries.filter(o=>o.kind==='job').map(o=>[o.id,o.status]))
-    const changed=all('job').filter(j=>j.status!==old.get(j.id))
+    const old=new Map(previous.entries.map(o=>[o.id,o]))
+    const changed=all('job').filter(j=>j.status!==old.get(j.id)?.status || j.wait!==old.get(j.id)?.wait)
     for (const j of changed) {
       announce(j.agentName+' '+(j.wait||j.status))
       document.dispatchEvent(new CustomEvent('job-state',{detail:j}))
     }
+    for(const p of all('workflowProposal'))if(!old.has(p.id)&&needsAction(p)){
+      announce('Workflow proposal needs you')
+      document.dispatchEvent(new CustomEvent('job-state',{detail:p}))
+    }
   }
+  if(!s.ws.personal.notch)s.notch=false
   if (s.float && (!get(s.float) || get(s.float).archived || !s.ws.personal.dock)) s.float=''
   if(window.agentlyCompanion && !s.ws.personal.dock) {
     window.agentlyCompanion.close()
@@ -208,8 +222,13 @@ async function checkWelcome(generation) {
   }
   offline(false)
 }
+let nextHiddenCheck=0
 async function check() {
-  if (settingUp || checking || document.hidden) return
+  if(settingUp||checking)return
+  if(document.hidden){
+    if(!s.ws?.personal.banners || performance.now()<nextHiddenCheck)return
+    nextHiddenCheck=performance.now()+4500
+  }
   checking=true
   const generation=epoch
   try {

@@ -1,5 +1,5 @@
 // Only declarative data blocks are interpreted. Files never provide executable markup.
-import {all,afterDraw} from './state.js'
+import {all,runs,waiting,afterDraw} from './state.js'
 import {$,$$,h,button,ib,empty} from './ui.js'
 import {icon} from './icons.js'
 import {prose} from './conversation.js'
@@ -35,9 +35,9 @@ function diagram(text) {
   return entries.map(row=>`<ol class="page-diagram">${row.split(/\s*->\s*/).map(label=>`<li>${h(label)}</li>`).join(icon('ArrowRight',18))}</ol>`).join('')
 }
 function dashboard(){
-  const jobs=all('job')
+  const jobs=runs()
   const data=[
-    ['Needs you',jobs.filter(j=>j.status==='waiting').length,'canvas'],
+    ['Needs you',waiting().length,'canvas'],
     ['Working now',jobs.filter(j=>['queued','running'].includes(j.status)).length,'canvas'],
     ['Completed',jobs.filter(j=>j.status==='completed').length,'canvas'],
     ['Brain',all('knowledge').filter(k=>k.state==='approved').length,'brain']

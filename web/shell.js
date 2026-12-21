@@ -1,6 +1,6 @@
 import {api,download} from './api.js'
-import {s,action,all,runs,agents,lead,get,active,draw,mainThread,navigate,switchWorkspace,refresh,preference,openJob} from './state.js'
-import {$,$$,dialog,dismiss,footer,h,button,ib,field,area,row,menu,guard,on,fire,toast,searchField,selected,empty,confirmAction} from './ui.js'
+import {s,action,all,runs,waiting,agents,lead,get,mainThread,navigate,switchWorkspace,preference} from './state.js'
+import {$,$$,dialog,dismiss,footer,h,button,ib,field,area,row,menu,guard,on,fire,searchField,selected,empty} from './ui.js'
 import {icon,mark,face} from './icons.js'
 
 export const accents={Default:'#f5f5f4',Iris:'#b4aaf9',Sky:'#98c1fa',Lagoon:'#88cae5',Orchid:'#d3a6ea',Rose:'#e7a9c1',Steel:'#b1bdd4'}
@@ -55,7 +55,7 @@ export function working() {
   return runs().filter(j=>['running','queued'].includes(j.status))
 }
 function statusBar() {
-  const work=working(), wait=[...all('job').filter(j=>j.status==='waiting'),...all('workflowProposal').filter(x=>x.state==='pending')]
+  const work=working(), wait=waiting()
   return `<footer class="statusbar">${button(`<i class="dot ${work.length?'busy':''}"></i>${work.length} working`,'status','','quiet')}${wait.length?button(wait.length+' need you','go','canvas','quiet'):''}<span class="fill"></span>${s.detached?button('Return dock','attach-dock','','quiet'):''}</footer>`
 }
 export const frame=(list,main,cls='')=>`${list?`<aside class="side-list ${cls}-list">${list}</aside>`:''}<main class="frame ${cls}" tabindex="-1" id="page">${main}</main>`

@@ -9,8 +9,7 @@ export const rev = item=>({id:item.id,version:item.version})
 export const selected = truth=>truth?' active':''
 export const disabled = truth=>truth?'disabled':''
 export const checked = truth=>truth?'checked':''
-export const date = (stamp,opts={month:'long',day:'numeric'})=> new Date(stamp).toLocaleDateString('en-US',opts)
-export const clock = stamp=>new Date(stamp).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}).toLowerCase()
+export {date,clock} from './time.js'
 export function relative(stamp) {
   const min=Math.floor((Date.now()-stamp)/60000)
   if (min<1) return 'now'

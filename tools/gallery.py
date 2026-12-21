@@ -172,6 +172,28 @@ class Studio:
             expect(p.locator("main h1").first).to_have_text(title)
             key = ("W-" if title == "Workspace" else "T-") + title.lower().replace(" ", "-")
             self.shot(key, "Settings · " + title)
+            if title == "Notifications":
+                self.click("Not paused")
+                self.shot("T-pause", "Notification pause options in the profile time zone")
+                self.esc()
+                p.locator(".setting-scroll").evaluate("el=>el.scrollTop=el.scrollHeight")
+                self.shot("T-sounds", "Per-agent overrides and local sound controls")
+            elif title == "Privacy":
+                p.keyboard.press("/")
+                p.get_by_role("searchbox", name="Search settings").fill("Show steps")
+                p.locator(".setting-results button").first.wait_for()
+                self.shot("U-search-setting", "Search across accessible settings by control name")
+                self.esc()
+            elif title == "Notch":
+                self.bar(True)
+                expect(p.locator(".notch-trigger")).to_be_visible()
+                self.shot("T-notch-on", "Responsive notch previews and active size sliders")
+                self.click("Send a test")
+                expect(p.locator(".notch-content")).to_contain_text("Test notification")
+                self.shot("U-notch-card", "Explicit local preview over the card preferences")
+                self.esc()
+                self.bar(False)
+                expect(p.locator(".notch-trigger")).to_have_count(0)
         self.click("Invite")
         self.shot("W-invite", "Local invitation form with a role selector")
         self.esc()
@@ -461,6 +483,8 @@ def index(captures):
     ]
     rows += [f"| {key} | [{caption}](examples/{key}.png) |" for key, caption in captures]
     (EXAMPLES.parent / "EXAMPLES.md").write_text("\n".join(rows) + "\n")
+    readme = ROOT / "README.md"
+    readme.write_text(re.sub(r"\[\d+ example screenshots\]", f"[{len(captures)} example screenshots]", readme.read_text()))
 
 
 def main():
