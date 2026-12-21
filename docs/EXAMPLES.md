@@ -127,3 +127,4 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-search-setting | [Search across accessible settings by control name](examples/U-search-setting.png) |
 | T-notch-on | [Responsive notch previews and active size sliders](examples/T-notch-on.png) |
 | U-notch-card | [Explicit local preview over the card preferences](examples/U-notch-card.png) |
+| N-empty | [Empty Rooms page with New room action](examples/N-empty.png) |

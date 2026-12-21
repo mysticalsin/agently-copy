@@ -28,7 +28,9 @@
 .market-title small {display:block;font-size:.86rem}
 .market-title .symbol {width:48px;height:48px;border-radius:12px}
 .market-title:hover b {text-decoration:underline;text-underline-offset:3px}
-.specialist {min-height:214px}
+.specialist {min-height:194px}
+.specialist:not(:has(.market-use)) {min-height:214px}
+.specialist:has(.market-use) p {margin-bottom:14px}
 .specialist p,.app-card p,.market-skill p,.yours-card p {margin-top:12px}
 .market-use {margin-top:auto;line-height:20px;min-height:20px;color:var(--muted);font-size:.93rem}
 .market-use>.ico {color:var(--good)}

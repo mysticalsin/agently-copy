@@ -146,9 +146,10 @@ class Studio:
         self.esc()
         self.navigate("marketplace", ".ready-team")
         p.locator(".ready-team").first.evaluate(
-            "e => document.querySelector('.market-scroll').scrollTop += e.getBoundingClientRect().top - 114")
+            "e => document.querySelector('.market-scroll').scrollTop += e.getBoundingClientRect().top - 194")
         self.shot("M-browse", "Marketplace · team and specialist rows")
-        p.locator(".specialist").last.scroll_into_view_if_needed()
+        p.locator(".specialist").filter(has_text="Launch desk").first.evaluate(
+            "e => document.querySelector('.market-scroll').scrollTop += e.getBoundingClientRect().top - 106")
         self.shot("M-specialists", "Marketplace · more specialists")
         for title in ("Teams", "Agents", "Skills", "Apps", "Yours"):
             self.click(title, ".market-toolbar")
@@ -206,9 +207,14 @@ class Studio:
                       "Your Google AI plan", "Your Grok plan"):
             p.get_by_text(title, exact=True).first.click()
             name = title.split()[0] if title.startswith("OpenCode") else title.split()[1]
+            if name == "OpenCode":
+                expect(p.locator(".model-state")).to_have_attribute("aria-busy", "false")
             self.shot("P-" + name.lower(), "Provider sheet · " + title)
             if name == "OpenCode":
-                self.click("Add key", "dialog")
+                key_row = p.locator(".key-row").filter(has_text="OpenAI")
+                key_row.evaluate(
+                    "e=>document.querySelector('.provider-scroll').scrollTop += e.getBoundingClientRect().top - 141")
+                key_row.get_by_role("button", name="Add key").click()
                 self.shot("P-key", "Key storage unavailable, no credential entered")
             self.esc()
         self.bar(False)
@@ -218,15 +224,20 @@ class Studio:
         self.p.set_viewport_size(MAC_BAR if visible else WIDE)
 
     def creation(self):
-        self.chat("Company writer")
-        self.click("New room")
+        self.chat()
+        self.run("/today")
+        self.p.clock.set_fixed_time(datetime.now(timezone.utc) + timedelta(minutes=6))
+        self.click("Rooms")
+        self.p.wait_for_selector(".rooms-empty")
+        self.shot("N-empty", "Empty Rooms page with New room action")
+        self.click("New room", ".rooms-empty")
         self.shot("N-room", "Room name and available participants")
-        self.p.locator("dialog .participant").last.click()
+        self.p.locator("dialog .participant").filter(has_text="Research partner").click()
         self.shot("N-participants", "Selected participants before room creation")
         self.esc()
         self.click("Hire an agent")
         self.shot("N-hire", "Agent job prompt and six presets")
-        self.click("Chase late invoices")
+        self.click("Draft this week’s posts")
         self.shot("N-preset", "Selected preset and enabled Draft action")
         self.esc()
         self.click("Add an outside agent")
@@ -503,19 +514,21 @@ def main():
         parser.error("Use --help to list available scenes")
     if not args.private_only:
         EXAMPLES.mkdir(parents=True, exist_ok=True)
-    with ExitStack() as stack:
-        studio = Studio(stack, args.native, not args.private_only)
-        for method in args.scenes or SCENES:
+    captures = {}
+    previous = EXAMPLES.parent / "EXAMPLES.md"
+    if not args.private_only and args.scenes and previous.exists():
+        captures.update(re.findall(r"^\| ([A-Za-z0-9-]+) \| \[(.+?)\]\(examples/", previous.read_text(), re.M))
+    # Never carry workflow, clock, search or scroll history across groups.
+    # A selected group must have the same preconditions as a full run.
+    for method in args.scenes or SCENES:
+        with ExitStack() as stack:
+            studio = Studio(stack, args.native, not args.private_only)
             getattr(studio, method)()
-        if studio.errors:
-            raise RuntimeError(studio.errors)
-        if not args.private_only:
-            captures = {}
-            previous = EXAMPLES.parent / "EXAMPLES.md"
-            if args.scenes and previous.exists():
-                captures.update(re.findall(r"^\| ([A-Za-z0-9-]+) \| \[(.+?)\]\(examples/", previous.read_text(), re.M))
+            if studio.errors:
+                raise RuntimeError(studio.errors)
             captures.update(studio.captures)
-            index(captures.items())
+    if not args.private_only:
+        index(captures.items())
 
 
 if __name__ == "__main__":

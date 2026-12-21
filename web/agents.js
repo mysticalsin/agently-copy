@@ -1,21 +1,28 @@
 import {icon,face} from './icons.js'
-import {s,all,agents,lead,current,action,get,mine,jobs,active,mainThread,draw,preference,navigate,afterDraw,draft} from './state.js'
-import {$,$$,on,fire,h,ib,button,menu,row,dialog,dismiss,field,area,footer,date,clock,checked,disabled,rev,guard,toast,relative,selected,empty,confirmAction,select,checkbox} from './ui.js'
+import {s,all,agents,lead,needsAction,current,action,get,mine,jobs,active,mainThread,draw,preference,navigate,afterDraw} from './state.js'
+import {$,$$,on,fire,h,ib,button,menu,row,dialog,dismiss,field,area,footer,checked,disabled,rev,guard,toast,relative,selected,empty,confirmAction,select,checkbox} from './ui.js'
 import {frame} from './shell.js'
-import {messages,composer,targetAgent,focusComposer} from './conversation.js'
+import {messages,composer,targetAgent} from './conversation.js'
 import './rooms.js'
 import {rail,canEditThread} from './rail.js'
 
 function listRow(a){
   const history=all('job').filter(j=>a.kind==='room'?j.room===a.id:j.agent===a.id)
   const latest=history.at(-1)
-  const status=history.find(active)?.status
-  const caption={waiting:'Needs you',running:'Replying',queued:'Queued'}[status] || (a.kind==='room'?a.agents.length+' agents':a.title)
+  const running=history.find(needsAction)||history.find(active)
+  const status=running?.status||latest?.status
+  const caption={waiting:running&&needsAction(running)?'Needs you':'Waiting',running:'Replying',queued:'Queued',completed:'Done',failed:'Failed',cancelled:'Cancelled'}[status] || (a.kind==='room'?a.agents.length+' agents':a.title)
   return button(`${a.kind==='room'?icon('UsersRound',22):face(a,28)}<span class="roster-names"><span class="clip">${h(a.name)}</span><small class="clip">${h(caption)}</small></span><small>${relative(latest?.updated||a.created)}</small>`,'agent',a.id,'roster-row'+selected(current().id===a.id),`draggable="true" aria-current="${current().id===a.id}"`)
+}
+// Keep the initial roster order until there is an actual conversation.
+function byActivity(){
+  const latest=new Map()
+  for(const job of all('job'))latest.set(job.agent,Math.max(latest.get(job.agent)||0,job.updated))
+  return agents().sort((a,b)=>Number(b.lead)-Number(a.lead)||(latest.get(b.id)||0)-(latest.get(a.id)||0))
 }
 function roster(){
   const t=lead()
-  let list=agents().filter(a=>!a.lead)
+  let list=byActivity().filter(a=>!a.lead)
   if (s.filters.agents==='Mine') list=list.filter(mine)
   if (s.filters.agents==='Workspace') list=list.filter(a=>a.scope==='workspace')
   if (s.filters.agents==='A–Z') list.sort((a,b)=>a.name.localeCompare(b.name))
@@ -27,12 +34,15 @@ function roster(){
     ${list.map(listRow).join('')}
     <div class="list-head outside">Outside agents ${ib('Plus','Add an outside agent','outside-menu','','',14)}</div>
     ${all('outside').map(a=>row('Globe',a.name,'outside',a.id)).join('')}
-  </div><div class="resize-side" role="separator" aria-label="Resize sidebar" tabindex="0" aria-orientation="vertical" aria-valuemin="190" aria-valuemax="480" aria-valuenow="${s.ws.member.listWidth}" data-resize="listWidth"></div>`
+  </div><div class="resize-side" role="separator" aria-label="Resize sidebar" tabindex="0" aria-orientation="vertical" aria-valuemin="190" aria-valuemax="480" aria-valuenow="${s.ws.member.listWidth}" data-focus="resize-list" data-resize="listWidth"></div>`
 }
 function rooms(){
   const list=all('room')
-  return `<header class="chat-title">${ib('PanelLeft','Toggle sidebar','toggle-list')}<h3>Rooms</h3><div class="fill"></div>${list.length?button('New room','room-form','','btn'):''}</header>
-    <div class="rooms-page">${list.length?list.map(listRow).join(''):empty('UsersRound','No rooms yet','Bring agents and teammates into one conversation.',button(icon('Plus')+' New room','room-form','','btn'))}</div>`
+  if(!list.length)return `<div class="rooms-empty">
+    <p>Put agents and people in one room. Everyone in it reads the conversation. Use @ to ask one agent.</p>
+    ${button(icon('Plus',15)+' New room','room-form','','primary')}</div>`
+  return `<header class="chat-title">${ib('PanelLeft','Toggle sidebar','toggle-list')}<h3>Rooms</h3><div class="fill"></div>${button('New room','room-form','','btn')}</header>
+    <div class="rooms-page">${list.map(listRow).join('')}</div>`
 }
 export function activeThread(){
   const target=current()
@@ -116,7 +126,7 @@ on('room-details',id=>{
 on('room-form',key=>{
   const plan=key?.startsWith('plan|')?get(key.slice(5)):null
   const r=get(key), initial=r?.agents||[lead().id]
-  const agentsList=agents()
+  const agentsList=byActivity()
   const list=agentsList.map(a=>`<label class="participant">${face(a,28)}<span class="fill">${h(a.name)}<small>Agent</small></span><input type="checkbox" name="agents" value="${a.id}" ${checked(initial.includes(a.id))}></label>`).join('')
   const team=s.ws.members.filter(m=>m.address!==s.ws.actor)
   dialog(r?'Room settings':'New room',`<input type="text" name="name" required maxlength="100" value="${h(r?.name||plan?.roomPlan)}" aria-label="Room name" placeholder="What’s it for? e.g. Larkspur deal" autofocus>

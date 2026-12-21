@@ -22,7 +22,7 @@ const tags={
   'Inbox triage':'Your inbox sorted before you open it.',
   'Weekly numbers':'Revenue, customers and what moved, every Monday at 8.',
   'Bug triage':'New bugs sorted, deduplicated and owned.',
-  'Social':'The week’s posts planned, drafted and illustrated.'
+  'Social':'Plan, write and illustrate a week of posts.'
 }
 const tabs={browse:'Browse',teams:'Teams',agents:'Agents',skills:'Skills',apps:'Apps',yours:'Yours'}
 const tab=()=>Object.hasOwn(tabs,s.id)?s.id:'browse'
