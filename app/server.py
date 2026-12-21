@@ -64,7 +64,9 @@ def snapshot(ctx):
                        "ORDER BY m.rowid", ctx.wid)
     invitations = ctx.many("SELECT address,role,created,inviter FROM invitations WHERE workspace=?",
                            ctx.wid) if ctx.admin else []
-    return dict(id=ctx.wid, name=ctx.name, revision=ctx.revision, role=ctx.role, admin=ctx.admin,
+    user = ctx.one("SELECT revision FROM accounts WHERE address=?", ctx.actor)
+    return dict(id=ctx.wid, name=ctx.name, revision=ctx.revision, userRevision=user["revision"],
+                role=ctx.role, admin=ctx.admin,
                 actor=ctx.actor, entries=entries, members=members, invitations=invitations,
                 member=settings.MemberPrefs(**ctx.prefs).model_dump(), personal=settings.personal(ctx),
                 workspace=settings.WorkspaceOptions(**ctx.options).model_dump())

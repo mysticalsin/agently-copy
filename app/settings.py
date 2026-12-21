@@ -129,6 +129,10 @@ def update(ctx, p):
                   "Choose a PNG, JPEG or WebP photo.")
         ctx.db.execute("UPDATE accounts SET name=?,prefs=?,revision=revision+1 WHERE address=?",
                        (name.strip(), prefs.model_dump_json(), ctx.actor))
+        if old.get("name") != name.strip() or old.get("title") != prefs.title:
+            # Profile labels are present on each workspace's People page.
+            ctx.db.execute("UPDATE workspaces SET revision=revision+1 WHERE id<>? AND id IN "
+                           "(SELECT workspace FROM members WHERE address=?)", (ctx.wid, ctx.actor))
     elif p.group == "workspace":
         opts = WorkspaceOptions(**data)
         valid(opts.model in ctx.config["models"], "Select an available model.")

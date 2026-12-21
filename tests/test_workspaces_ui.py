@@ -136,3 +136,76 @@ class Workspaces(BrowserCase):
         expect(other.locator("#page")).to_contain_text("Conversation unavailable")
         self.assertEqual(actor.api.get(f"w/{self.wid}/files/{file_key}").status_code, 404)
         self.assertEqual([e["id"] for e in self.entries("agent") if e["name"] == "Editor"], [agent["id"]])
+
+    def test_invitation_arrives_after_open_and_team_form_follows_live_roster(self):
+        self.seed("settings/workspace")
+        member = self.launch(OTHER)
+        other = self.new_tab()
+        other.goto(member.url)
+        expect(other.locator(".welcome")).to_be_visible()
+        expect(other.get_by_role("button", name="View invitations")).to_have_count(0)
+        self.click("New team")
+        self.fill("name", "New hires")
+        boxes = self.dialog.locator('[name="people"]')
+        expect(boxes).to_have_count(1)
+        boxes.first.check()
+        self.server.act(self.wid, "people.invite", address=OTHER)
+        self.click("View invitations", other)
+        self.click("Join workspace", other)
+        expect(boxes).to_have_count(2)
+        expect(boxes.first).to_be_checked()
+        expect(boxes.first).to_be_focused()
+        expect(self.dialog.locator("[name=name]")).to_have_value("New hires")
+        boxes.last.check()
+        self.server.act(self.wid, "people.remove", address=OTHER)
+        expect(boxes).to_have_count(1)
+        expect(boxes.first).to_be_checked()
+        self.submit()
+        expect(self.p.locator("#page")).to_contain_text("New hires")
+        self.assertEqual(self.entries("group")[0]["people"], [self.server.actor])
+
+    def test_pending_poll_does_not_mask_new_branch_or_restore_stale_state(self):
+        self.seed()
+        page = self.p
+        # Delay the next workspace read after a remote mutation. A side-chat
+        # command and its refresh must be visible even if that read arrives last.
+        held = []
+        def suspend(route):
+            held.append((route, route.fetch()))
+
+        page.route(self.server.url + "api/w/" + self.wid, suspend, times=1)
+        self.server.act(self.wid, "workspace.rename", name="Forest", previous="Studio")
+        with page.expect_request(self.server.url + "api/w/" + self.wid):
+            page.wait_for_timeout(50)
+        expect(page.locator(".workspace")).to_contain_text("Studio")
+        self.click("Side chat")
+        self.click("Start a side chat")
+        field = page.locator(".panel .composer textarea")
+        field.fill("Save this text")
+        self.assertEqual(len(held), 1)
+        route, response = held[0]
+        route.fulfill(response=response)
+        page.wait_for_timeout(550)
+        expect(field).to_have_value("Save this text")
+        expect(field).to_be_focused()
+        expect(page.locator(".workspace")).to_have_text("Forest")
+        self.assertEqual(len(self.entries("thread")), 2)
+
+    def test_failed_open_retry_and_inaccessible_branch_links(self):
+        p = self.p
+        p.route(self.server.url + "api/catalog", lambda route: route.abort(), times=1)
+        p.goto(self.server.url)
+        expect(p.locator(".load")).to_contain_text("Couldn’t open the workspace")
+        self.click("Retry")
+        expect(p.locator(".welcome")).to_be_visible()
+        self.seed()
+        linus = self.entries("agent")[0]["id"]
+        p.goto(self.server.url + "#agents/" + linus + "/missing-thread")
+        expect(p.locator("#page")).to_contain_text("Thread unavailable")
+        expect(p.locator(".composer")).to_have_count(0)
+        self.click("Back to main chat")
+        expect(p.locator(".composer")).to_be_visible()
+        p.goto(self.server.url + "#agents/missing-agent")
+        expect(p.locator("#page")).to_contain_text("Conversation unavailable")
+        self.click("Back to Linus")
+        expect(p.locator(".composer")).to_be_visible()

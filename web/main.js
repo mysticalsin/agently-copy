@@ -12,6 +12,6 @@ import {chatPage} from './agents.js'
 const pages={marketplace:marketplacePage,brain:brainPage,artifacts:artifactPage,settings:settingsPage,canvas:canvasPage,agents:chatPage, rooms:chatPage}
 function render() {
   if(!s.ws || s.busy) return welcome()
-  return shell((pages[s.page] || chatPage)(),dock())
+  return shell((Object.hasOwn(pages,s.page)?pages[s.page]:chatPage)(),dock())
 }
 start(render)

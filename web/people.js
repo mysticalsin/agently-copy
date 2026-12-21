@@ -1,4 +1,4 @@
-import {s,action,all,get,mine,refresh,switchWorkspace} from './state.js'
+import {s,action,all,get,afterDraw,switchWorkspace} from './state.js'
 import {icon} from './icons.js'
 import {$,$$,h,on,fire,button,ib,row,menu,dialog,dismiss,field,area,select,checkbox,footer,confirmAction,toast,guard,rev,disabled} from './ui.js'
 import {block,setting,open,muted,imageInput} from './settings-ui.js'
@@ -71,10 +71,24 @@ on('change-role',key=>{
     'Make '+role,()=>action('people.role',{address,role},{session:true}))
 })
 on('remove-person',address=>confirmAction('Remove from workspace?',address+' will lose access. Their active jobs will stop.','Remove',()=>action('people.remove',{address}),true))
+const choicesForTeam=selected=>s.ws.members.map(m=>checkbox('people',
+  h(m.name)+' <small>'+h(m.address)+'</small>',selected.includes(m.address),m.address)).join('')
+const rosterKey=()=>JSON.stringify(s.ws.members.map(m=>[m.name,m.address]))
+afterDraw(()=>{
+  const el=$('#dialog[open] [data-team-roster]')
+  if(!el)return
+  if(!s.ws?.admin){dismiss();return}
+  if(el.dataset.teamRoster===rosterKey())return
+  const focused=el.contains(document.activeElement)?document.activeElement.value:null
+  const selected=$$('input:checked',el).map(input=>input.value)
+  el.dataset.teamRoster=rosterKey()
+  el.innerHTML=choicesForTeam(selected)
+  if(focused)($$('input',el).find(input=>input.value===focused)||$('input',el))?.focus({preventScroll:true})
+})
 on('group',id=>{
   const group=get(id)
   dialog(group?'Manage team':'New team',field('name','Name',group?.name,'required autofocus maxlength="80"')+
-    `<div class="stack">${s.ws.members.map(m=>checkbox('people',h(m.name)+' <small>'+h(m.address)+'</small>',group?.people.includes(m.address),m.address)).join('')}</div>
+    `<div class="stack" data-team-roster="${h(rosterKey())}">${choicesForTeam(group?.people||[])}</div>
     ${group?button('Delete team','group-delete',id,'quiet danger'):''}${footer()}`,{
       submit:({name},form)=>action('group.save',{name,people:new FormData(form).getAll('people'),...(group?rev(group):{})})
     })

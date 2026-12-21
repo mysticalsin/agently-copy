@@ -24,7 +24,7 @@ export const draft=id=>{
   if (!s.drafts.has(id)) s.drafts.set(id,{text:'',attachments:[],delegate:'',skill:'',handoff:''})
   return s.drafts.get(id)
 }
-let renderer, settingUp=false, requestId=0, checking=false, lastUser=0
+let renderer, settingUp=false, epoch=0, checking=false, lastUser=0, nextWelcomeCheck=0
 export function afterDraw(fn) {s.callbacks.push(fn)}
 export function draw(reset=false) {
   if (!renderer) return
@@ -65,10 +65,14 @@ function offline(state) {
   announce(state?'Offline. Your unsent text stays in this window.':'Reconnected')
 }
 async function install(wid, reset=false) {
-  const seq=++requestId
+  const generation=epoch
   const data=await api(root(wid))
-  if (seq!==requestId) return
+  // A poll and the refresh following a command can overlap. A pending poll
+  // must never suppress the command result before it reaches the UI.
+  if(generation!==epoch)return
   const previous=s.ws
+  if(previous && (previous.id!==wid || previous.revision>data.revision ||
+     (previous.revision===data.revision && previous.userRevision>data.userRevision)))return
   s.ws=data
   s.objects=new Map(data.entries.map(o=>[o.id,o]))
   s.offline=false
@@ -85,20 +89,26 @@ async function install(wid, reset=false) {
   draw(reset)
 }
 export async function refresh(includeSession=false) {
-  const wid=s.ws?.id
+  const wid=s.ws?.id, generation=epoch
   if (includeSession) {
-    s.session=await api('session')
-    lastUser=s.session.user.revision
+    const session=await api('session')
+    if(generation!==epoch)return
+    if(session.user.revision>=lastUser){
+      s.session=session
+      lastUser=session.user.revision
+    }
   }
   if (wid && wid===s.ws?.id) await install(wid)
 }
 export async function action(op, data, {nonce,session=false,reload=true}={}) {
-  const wid=s.ws.id
+  const wid=s.ws.id, generation=epoch
   try {
     const result=await api(path()+'/action/'+op,data,nonce)
+    if(generation!==epoch)return result
     if (reload && s.ws?.id===wid) await refresh(session)
     return result
   } catch (err) {
+    if(generation!==epoch)throw err
     if (err.status===409) await refresh()
     if (err.status===0) offline(true)
     throw err
@@ -145,42 +155,63 @@ export function openJob(job) {
 }
 export async function switchWorkspace(wid, preserve=false) {
   settingUp=true
-  requestId++
+  const generation=++epoch
   dismiss()
   Object.assign(s,{ws:null,objects:new Map(),busy:true,filters:{},extra:[],pane:null,
     float:'',branch:null,rail:'',notch:false,drafts:new Map(),error:''})
   if (!preserve) history.replaceState(null,'','#agents')
   applyRoute()
   try {
-    s.session=await api('session')
-    lastUser=s.session.user.revision
+    const session=await api('session')
+    if(generation!==epoch)return
+    s.session=session
+    lastUser=session.user.revision
     const key=[wid,localStorage.getItem(localKey())].find(id=>s.session.workspaces.some(w=>w.id===id))
       ||s.session.workspaces[0]?.id
     if (key) {
       localStorage.setItem(localKey(),key)
       await install(key,true)
     }
-    s.offline=false
+    if(generation===epoch)s.offline=false
   } catch (err) {
-    s.error=err.message
-    s.offline=err.status===0
+    if(generation===epoch){
+      s.error=err.message
+      s.offline=err.status===0
+    }
   } finally {
-    settingUp=false
-    s.busy=false
-    draw(true)
+    if(generation===epoch){
+      settingUp=false
+      s.busy=false
+      draw(true)
+    }
   }
 }
+async function checkWelcome(generation) {
+  if(!s.session || s.error || performance.now()<nextWelcomeCheck)return
+  nextWelcomeCheck=performance.now()+1500
+  const session=await api('session')
+  if(generation!==epoch)return
+  if(session.workspaces.length)return switchWorkspace()
+  const changed=JSON.stringify(s.session.invitations)!==JSON.stringify(session.invitations)
+  s.session=session
+  if(changed){
+    draw()
+    announce(session.invitations.length+' invitations')
+  }
+  offline(false)
+}
 async function check() {
-  if (settingUp || checking || !s.ws || document.hidden) return
+  if (settingUp || checking || document.hidden) return
   checking=true
-  const id=s.ws.id
+  const generation=epoch
   try {
+    if(!s.ws)return await checkWelcome(generation)
     const res=await api(path()+'/revision')
-    if (s.ws?.id!==id) return
+    if (generation!==epoch) return
     if (res.workspace!==s.ws.revision || res.user!==lastUser || s.offline) await refresh(true)
-    offline(false)
+    if(generation===epoch)offline(false)
   } catch (err) {
-    if (s.ws?.id!==id) return
+    if (generation!==epoch) return
     if (err.status===404) await switchWorkspace()
     else if (err.status===0) offline(true)
     else fail(err)

@@ -63,6 +63,7 @@ export function chatPage() {
   if (s.page==='rooms') return frame(list,rooms(),'rooms')
   const selectedAgent=current()
   if(!['agent','room'].includes(selectedAgent.kind) || (s.id&&!get(s.id))) return frame(list,empty('Lock','Conversation unavailable','Check the workspace and your access.',button('Back to Linus','go','agents','btn')),'chat')
+  if(s.sub && activeThread()?.id!==s.sub)return frame(list,empty('Lock','Thread unavailable','Check the thread link and your access.',button('Back to main chat','agent',selectedAgent.id,'btn')),'chat')
   const panes=[selectedAgent,...s.extra.map(get).filter(Boolean)]
   const content=`<div class="panes" data-count="${Math.min(panes.length,4)}">${panes.map((a,i)=>pane(a,i===0?activeThread():mainThread(a.id),i>0)).join('')}</div>${rail(selectedAgent,activeThread())}`
   return frame(list,content,'chat')
