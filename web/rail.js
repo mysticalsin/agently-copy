@@ -1,3 +1,4 @@
+import {skillRail} from './skills.js'
 import {s,all,get,mine,agents,current,action,mainThread,draft,draw,preference,afterDraw,navigate,path} from './state.js'
 import {api} from './api.js'
 import {$,$$,on,fire,h,ib,button,menu,row,dialog,dismiss,field,area,footer,date,clock,checked,disabled,rev,guard,toast,relative,selected,empty,confirmAction,clamp,fields,segment} from './ui.js'
@@ -81,7 +82,7 @@ function panelBody(target,t,a){
         empty('Brain','Nothing learned yet','What '+a.name+' learns about the work lands here.'))+add('Tell it something','subpanel','new')
     }
     case 'Skills':
-      return (a.skills.length?a.skills.map(k=>row('WandSparkles',get(k)?.name||k,'skill',k)).join(''):
+      return (skillRail(a)||
         empty('WandSparkles','No skills on yet','Turn one on in the Marketplace, or write one, and '+a.name+' can use it.'))+
         add('Add from Marketplace','skill-market',a.id)
     case 'Apps': return empty('LayoutGrid','No apps yet','Connect an app and '+a.name+' can work in it.')+

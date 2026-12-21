@@ -6,7 +6,7 @@ import {$,$$,on,fire,h,ib,button,menu,row,dialog,dismiss,field,area,footer,date,
 export const when=stamp=>stamp?date(stamp,{month:'short',day:'numeric'})+' · '+clock(stamp):'—'
 const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']
 export const scheduleState=item=>!item.enabled?'Off':item.reason?'Skipped':({queued:'Queued',running:'Working',failed:'Stuck',waiting:'Needs you'})[get(item.last)?.status]||'Scheduled'
-function scheduleEditor({existing,thread,prompt,name}={}) {
+export function scheduleEditor({existing,thread,prompt,name,finish}={}) {
   const t=thread&&get(thread)
   const target=t && get(t.target)
   const agent=existing?get(existing.agent):target?targetAgent(target):lead()
@@ -38,7 +38,8 @@ function scheduleEditor({existing,thread,prompt,name}={}) {
       const values={...data,agent:fixed?agent.id:data.agent,room:schedule.room,enabled:!!data.enabled,
         interval:+data.interval,days:new FormData(box).getAll('days').map(Number)}
       await action('schedule.save',{...values,...(existing?rev(existing):{})})
-      if (thread) {s.drafts.delete(thread);draw()}
+      if (thread && !finish) {s.drafts.delete(thread);draw()}
+      if(finish) await finish()
       toast(existing?'Schedule updated':'Schedule created')
     }
   })

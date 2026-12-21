@@ -1,3 +1,5 @@
+import {portrait,tones} from './portraits.js'
+
 // Original face shapes with Lucide symbols for the more literal job badges.
 export function icon(name, size=16, weight=1.7) {
   if (!/^[A-Za-z0-9]+$/.test(name)) return ''
@@ -15,7 +17,8 @@ export const faces = {
 export const mark = (size=20)=>`<span class="mark" aria-hidden="true" style="--size:${size}px"><svg viewBox="0 0 40 40"><path d="M7 18 31 8 18 33l-1-11 9-10-12 9Z M25 27l6-12v12Z" fill="currentColor"/></svg></span>`
 export function face(agent, size=26) {
   const key = (typeof agent === 'string' ? agent : agent?.face) || 'orbit'
-  const [tint,glyph] = faces[key] || faces.star
+  const [fallback,glyph] = faces[key] || faces.star
+  const tint=tones[key]||fallback
   const head = `<span aria-hidden="true" style="--size:${size}px;--tone:${tint}" class="face`
   if (key === 'orbit') return head+' orbit"><i></i></span>'
   const eyes = (x,y)=>`<ellipse fill="#201c25" cx="${x}" cy="${y}" rx="2.6" ry="3.9"/><ellipse fill="#201c25" cx="${x+10}" cy="${y}" rx="2.6" ry="3.9"/>`
@@ -25,5 +28,6 @@ export function face(agent, size=26) {
       : `<path d="M24 2C13 10 5 25 12 33l12 13 12-13C43 25 35 10 24 2Z" fill="currentColor"/><path d="M24 45V31" stroke="#311b35" stroke-opacity=".45" stroke-width="2"/><circle cx="24" cy="31" r="2" fill="#311b35" fill-opacity=".45"/>${eyes(19,21)}`
     return `${head}"><svg viewBox="0 0 50 50">${drawing}</svg></span>`
   }
+  if(tones[key]) return `${head}">${portrait(key)}</span>`
   return `${head} badge-face">${icon(glyph,Math.round(size*.66),2.2)}</span>`
 }

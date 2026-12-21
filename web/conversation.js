@@ -1,3 +1,5 @@
+import {proposalCard,setupCard} from './teams.js'
+import {activeSkill} from './skills.js'
 import {icon,face} from './icons.js'
 import {s,all,agents,action,get,mine,jobs,active,mainThread,draft,draw,afterDraw,navigate,path,refresh,preference} from './state.js'
 import {api,upload} from './api.js'
@@ -106,6 +108,7 @@ export function runCard(j,compact=false) {
       ${mine(j)?ib('Square','Stop','stop',j.id,'',13):''}</div>`:''}
     ${j.status==='waiting'?requestCard(j):''}
     ${j.result?`<div class="bubble response ${failed?'danger':''}">${prose(j.result)}</div>`:''}
+    ${j.teamProposal?proposalCard(j):''}
     ${j.output||j.citations.length?`<div class="flex wrap result-links">${outputLink(j)}${links(j)}</div>`:''}
     ${!running && !compact ?`<div class="run-actions flex">
       ${button(icon('ReceiptText',13)+' Receipt','receipt',j.id,'quiet')}
@@ -128,7 +131,7 @@ export function messages(thread,kind='main') {
   }).join('')
   const partial=kind!=='main'
   return `<div class="transcript" role="log" aria-label="${h(target.name)} conversation" data-scroll="${kind}-${thread.id}" data-bottom>
-    <div class="history">${partial?(history?'':`<div class="bubble">${h(kind==='side'?'What would you like to explore?':greeting(target))}</div>`):intro(target,thread)}${history}</div>
+    <div class="history">${partial?(history?'':`<div class="bubble">${h(kind==='side'?'What would you like to explore?':greeting(target))}</div>`):intro(target,thread)}${history}${!partial&&thread.type==='main'?setupCard(target):''}</div>
   </div>`
 }
 function commands(thread) {
@@ -258,7 +261,7 @@ on('compose-plus',(id,el)=>{
   const a=actorFor(get(id))
   menu(el,`${row('Paperclip','Attach files','attach',id)}${row('Folder','From Artifacts','from-library',id)}
   ${row('UsersRound','Delegate','delegate',id)}
-  ${a.skills.length?row('WandSparkles','Use a skill','use-skill',id):''}
+  ${a.skills.some(activeSkill)?row('WandSparkles','Use a skill','use-skill',id):''}
   <hr><small>Local tools</small>${[['Search','Search Brain','search'],['FileText','Prepare a page','page'],['Mail','Write a draft','draft'],['File','Create text file','file'],['Brain','Suggest a memory','remember'],['BookOpen','Sourced brief','brief'],['List','Summarize','summary'],['ListChecks','Extract action items','actions'],['CalendarDays','Brief me on today','today'],['CircleHelp','List commands','help']].map(([glyph,name,tool])=>row(glyph,name,'prefill',id+'|'+tool)).join('')}`,{above:true,width:240})
 })
 on('prefill',key=>{const [id,tool]=key.split('|');focusComposer(id,'main','/'+tool+' ')})
@@ -274,7 +277,7 @@ on('delegate',id=>{
 })
 on('use-skill',id=>{
   const a=actorFor(get(id))
-  dialog('Use a skill',a.skills.map(key=>row('WandSparkles',get(key)?.name||key,'pick-chip',id+'|skill|'+key)).join(''),{form:false})
+  dialog('Use a skill',a.skills.filter(activeSkill).map(key=>row('WandSparkles',get(key)?.name||key,'pick-chip',id+'|skill|'+key)).join(''),{form:false})
 })
 on('from-library',id=>{
   const t=get(id)

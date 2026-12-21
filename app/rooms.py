@@ -3,7 +3,7 @@
 from pydantic import Field
 
 from .actions import Edit, Input, action
-from .agents import available, from_template, main, stop_dependent
+from .agents import Hire, available, from_template, main, make_agent, stop_dependent
 from .catalog import TEAMS
 from .store import valid, require
 
@@ -71,8 +71,16 @@ def delete(ctx, p):
     ctx.remove(room)
 
 
+class CustomRole(Input):
+    name: str = Field(min_length=1, max_length=64)
+    purpose: str = Field(min_length=1, max_length=1800)
+    face: str = "star"
+
+
 class Team(Input):
     template: str
+    custom: list[CustomRole] = Field(default_factory=list, max_length=12)
+    goal: str = Field("", max_length=1800)
     name: str = Field(min_length=1, max_length=100)
     shared: bool = False
     choices: dict[str, str] = Field(default_factory=dict)
@@ -88,6 +96,11 @@ class Team(Input):
 @action("team.hire", Team)
 def hire_team(ctx, p):
     team = next((t for t in TEAMS if t["name"] == p.template), None)
+    if p.custom:
+        valid(not p.proposal and not p.template and p.goal, "Describe the team’s goal.")
+        valid(len(set(r.name.casefold() for r in p.custom)) == len(p.custom),
+              "Choose different names for each role.")
+        team = dict(agents=[r.model_dump() for r in p.custom], schedules=[], purpose=p.goal)
     valid(team, "Choose a team from the catalog.")
     from .agents import Change, change
     from .schedules import Schedule, save
@@ -110,7 +123,9 @@ def hire_team(ctx, p):
         if choice == "skip":
             continue
         if choice == "new":
-            agent = from_template(ctx, spec, "workspace" if p.shared else "private")
+            scope = "workspace" if p.shared else "private"
+            agent = (make_agent(ctx, Hire(**spec, title=label, scope=scope)) if p.custom
+                     else from_template(ctx, spec, scope))
             if label in p.names or label in p.tools:
                 changes = {"name": p.names.get(label, label), "tools": p.tools.get(label, agent["tools"])}
                 agent = change(ctx, Change(id=agent["id"], version=agent["version"], changes=changes))
