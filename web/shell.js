@@ -157,6 +157,12 @@ on('search',()=>{
   }
   input.oninput=match
   box.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){
+      e.preventDefault()
+      e.stopPropagation()
+      dismiss()
+      return
+    }
     const options=$$('button',list), i=options.indexOf(document.activeElement)
     if(e.key==='Enter' && i===-1){e.preventDefault();options[0]?.click()}
     if(['ArrowDown','ArrowUp'].includes(e.key)){
@@ -175,7 +181,7 @@ on('ask-search',async ()=>{
   navigate('agents/'+agent.id)
 })
 document.addEventListener('keydown',e=>{
-  if ($('#dialog[open]') || e.defaultPrevented) return
+  if (!s.ws || s.busy || $('#dialog[open]') || e.defaultPrevented) return
   const mod=e.metaKey || e.ctrlKey
   if (!mod || e.altKey) return
   const key=e.key.toLowerCase()

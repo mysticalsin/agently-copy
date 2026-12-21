@@ -140,6 +140,7 @@ dialog::backdrop {background:#0007}
 #tip {position:fixed;background:#30302f;border-radius:9px;border:1px solid #ffffff12;color:#eee;line-height:18px;font-weight:500;padding:5px 10px;font-size:.86rem;box-shadow:var(--shadow);z-index:120;pointer-events:none;max-width:300px}
 #alerts {position:fixed;display:flex;gap:6px;flex-direction:column;bottom:40px;left:50%;transform:translateX(-50%);z-index:150;pointer-events:none}
 .toast {border:1px solid var(--border);background:var(--pop);padding:10px 16px;border-radius:12px;box-shadow:var(--shadow);font-size:.94rem;animation:pop .15s ease-out}
+.toast :is(button,a) {pointer-events:auto}
 .toast.error {color:var(--danger)}
 @keyframes pop {from{opacity:0;transform:translateY(2px) scale(.985)}}
 @keyframes slide-in {from{opacity:0;transform:translateX(16px)}}
