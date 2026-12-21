@@ -267,6 +267,23 @@ class Runs(RunCase):
         self.assertEqual([a["text"] for a in self.items("artifact")], ["existing"])
         self.assertEqual(self.advance(self.send("/check-file docs/sample.txt | hello"))["status"], "failed")
 
+    def test_file_review_needs_unchanged_configuration_and_current_permission(self):
+        plan = self.advance(self.send('/check-file Field.txt | First line'))
+        limited = self.act("agent.change", **rev(self.lead), changes={"permission": "Read only"})
+        self.restart()
+        self.assertIn("permissions", self.advance(self.send("Yes"))["result"])
+        with self.denied(422):
+            self.act("job.review-file", id=plan["id"])
+        for changes in ({"permission": "Read only"}, {"permission": "Ask me first", "tools": ["Brain"]}):
+            limited = self.act("agent.change", **rev(limited), changes=changes)
+            idea = self.advance(self.send('Create a file named Handout.txt with "Just text."'))
+            self.assertEqual(idea["status"], "completed")
+            self.assertIn("cannot create files", idea["result"])
+            self.assertIn("permissions", self.advance(self.send("Yes, please."))["result"])
+            with self.denied(422):
+                self.act("job.review-file", id=idea["id"])
+        self.assertFalse(self.items("artifact"))
+
     def test_room_plan_is_read_only_and_private_until_created(self):
         plan = self.advance(self.send("Set up a room called River"))
         self.assertEqual(plan["roomPlan"], "River")

@@ -1115,17 +1115,22 @@ class Studio:
         self.prior_day_agents()
         self.bar(True)
         self.chat()
-        self.run("Please create a new text file named Field.txt in my private Artifacts containing "
-                 "only “The lake is green. The trail opens at noon.” Ask for my approval before writing it. Do not change any other file.")
-        self.shot("X-chat", "Text-only discussion of a proposed local file")
-        reply = self.run("Yes, only if it does not exist. Do not overwrite any file.", 1)
+        first = self.run("Please plan a text file called Visitor notes.txt containing only “Stop by the "
+                         "information desk for a paper map and ask which paths are safe after the rain.” Ask me before saving.")
+        second = self.run("Please create a new text file named Field.txt in my private Artifacts containing "
+                          "only “The lake is green. The trail opens at noon. Meet at the south gate.” "
+                          "Ask for my approval before writing it. Do not change any other file.")
+        assert all(plan.get("filePlan") and not plan["proposal"] for plan in (first, second))
+        self.shot("X-chat", "Two ordinary requests, each with a proposed local file")
+        reply = self.run("Yes, if the name is free. Leave all existing files exactly as they are.", 1)
         self.shot("X-thinking", "Conditional reply, Thinking, queue composer and stop")
         self.advance(reply["id"], 1)
         assert not self.items("artifact")
         self.shot("X-followup", "Local tool explains the separate decision, no write")
-        self.click("Review file")
-        self.p.locator(".turn").last.wait_for()
-        review = self.items("job")[-1]["id"]
+        with self.p.expect_response(lambda res: res.url.endswith("/action/job.review-file")) as started:
+            self.click("Review file", f'[data-job="{second["id"]}"]')
+        assert started.value.json()["plan"] == second["id"]
+        review = started.value.json()["id"]
         self.advance(review, 2)
         self.shot("U-approval", "Local approval card, reference outcome unknown")
         with self.p.expect_response(lambda res: res.url.endswith("/action/job.respond")):

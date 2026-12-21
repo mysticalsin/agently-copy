@@ -39,6 +39,7 @@
 .intro p {color:var(--soft);line-height:1.43;margin:2px 0 3px;font-size:.99rem;text-wrap:wrap;letter-spacing:-.004em;overflow-wrap:anywhere}
 .intro small {font-size:.86rem}
 .day {color:var(--quiet);text-align:center;font-size:.82rem;margin:28px 0 16px;line-height:18px}
+.history>:is(.bubble,.turn)+.day {margin-top:36px}
 .bubble {white-space:pre-wrap;overflow-wrap:anywhere;max-width:min(580px,94%);align-self:flex-start;background:var(--raised);border-radius:16px;line-height:1.45;font-size:.974rem;padding:8px 13px}
 .sent {align-self:flex-end;background:var(--bubble);max-width:min(460px,85%)}
 .turn {display:flex;flex-direction:column;gap:8px;outline-offset:3px}
@@ -49,7 +50,7 @@
 .turn .thinking {min-height:20px;margin-bottom:2px}
 .handoff,.thinking {color:var(--muted);font-size:.92rem;margin:2px 0}
 .thinking span {animation:busy 1.3s alternate infinite}
-.thinking .ib {opacity:0}
+.thinking .ib {opacity:0;margin-block:-4px}
 .thinking:hover .ib,.thinking .ib:focus-visible {opacity:1}
 .steps {color:var(--muted)}
 .steps button {padding:1px 4px;min-height:20px;color:var(--muted);gap:4px}
@@ -158,6 +159,7 @@
 .file-plan .response>.btn:hover {background:var(--selected)}
 .file-plan .response p:last-of-type {display:inline}
 .file-plan .response p:last-of-type+.btn {margin-left:.4em}
+.plan-status {display:block;margin-top:8px;color:var(--muted)}
 @media (hover:hover) and (min-width:960px) {
   .conversation:not(.compact) .file-plan .run-actions {
     opacity:0;transition:opacity .12s;align-self:flex-start;position:relative;
@@ -188,7 +190,7 @@
   .compact .intro>svg {width:32px;height:32px}
   .compact .intro h2 {font-size:1.08rem;margin-top:5px}
   .compact .intro p {font-size:.92rem;line-height:1.35}
-  .compact .day {margin:10px 0}
+  .compact .history>.day {margin:10px 0}
   .compact .history>.bubble {font-size:.94rem;line-height:1.38;max-width:100%}
   .compact .chat-title>.ib {min-width:26px;max-width:28px}
   .compact .chat-title .heading-agent {max-width:55%}

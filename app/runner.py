@@ -180,7 +180,7 @@ def prepare(ctx, job):
     if tool == "room":
         return plans.room(ctx, job, agent, arg)
     if tool == "check-file":
-        return plans.file(ctx, job, arg)
+        return plans.file(ctx, job, agent, arg)
     if tool == "save":
         return folder_output.propose(ctx, job, agent, arg, docs)
     if tool == "chat" and job["model"] == "Local tools":
@@ -192,7 +192,7 @@ def prepare(ctx, job):
             if request:
                 tool, arg = request
                 if tool == "check-file":
-                    return plans.file(ctx, job, arg)
+                    return plans.file(ctx, job, agent, arg)
                 # Ordinary prose cannot opt into an automatic write.
                 if job["permission"] == "Just do it":
                     job["permission"] = "Ask me first"

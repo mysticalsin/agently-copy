@@ -53,7 +53,11 @@ def room(ctx, job, agent, name):
     ))
 
 
-def file(ctx, job, arg):
+def may_review(job, agent):
+    return "Artifacts" in agent["tools"] and job["permission"] != "Read only"
+
+
+def file(ctx, job, agent, arg):
     title, sep, text = arg.partition("|")
     valid(sep and text.strip() and title.strip() and len(arg) <= 31990, "Use /check-file name.txt | contents")
     title = filename(title.strip())
@@ -61,6 +65,11 @@ def file(ctx, job, arg):
     valid(not job["room"] and not job["schedule"], "Prepare files in your own chat.")
     job["filePlan"] = dict(name=title, text=text.strip())
     step(job, "Prepared text in chat. No files were changed.", "Plan")
+    if not may_review(job, agent):
+        return finish(ctx, job, "completed", (
+            f"Proposed text for **{title}**\n“{text.strip()}”\n"
+            "This agent cannot create files with its current permissions. Nothing was saved."
+        ))
     return finish(ctx, job, "completed", (
         f"Would you like to create **{title}** in your private Artifacts with this text?\n"
         f"“{text.strip()}”\n"
@@ -81,6 +90,11 @@ def followup(ctx, job, arg):
     step(job, "Chat replies carry no write permission", "Plan")
     if re.match(r"^no\b", arg, re.I):
         return finish(ctx, job, "completed", "Nothing was saved.")
+    agent = ctx.get(job["agent"], "agent")
+    if (not may_review(previous, agent) or agent["version"] != previous["configVersion"]
+            or previous["senderVersion"] != job["senderVersion"] or previous["delegatedBy"] != job["delegatedBy"]):
+        return finish(ctx, job, "completed", "Nothing was saved. Check the agent’s permissions "
+                      "and ask again for a new file plan.")
     return finish(ctx, job, "completed",
                   "Nothing was saved. Use Review file on the earlier message to inspect the "
                   "name and text. Saving will stop if that name is already in use.")
@@ -91,8 +105,7 @@ def review(ctx, p):
     plan = ctx.get(p.id, "job", own=True)
     valid("filePlan" in plan and plan["status"] == "completed", "Choose a file plan.")
     _, _, agent, _ = validate_job(ctx, plan)
-    valid("Artifacts" in agent["tools"] and plan["permission"] != "Read only",
-          "This agent cannot save files.")
+    valid(may_review(plan, agent), "This agent cannot save files.")
     for item in ctx.all("job"):
         if item.get("plan") == p.id:
             return item

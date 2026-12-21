@@ -17,7 +17,7 @@ The table pairs 84 native frames across all eleven user recordings with screensh
 - Matching Marketplace card heights and spacing reduced regional error from 14.892 to 7.914 for M-browse and from 12.045 to 6.487 for M-specialists. N-card moved from 9.181 to 5.890, N-sign-in from 9.534 to 6.026 and A-model from 9.227 to 7.067. Labels, symbols, sign-in availability and model choices still differ.
 - Correcting the sheet header, label wrapping, scroll gutter and account rows reduced P-opencode from 12.474 to 8.984, P-chatgpt from 9.618 to 7.217 and P-key from 9.901 to 8.651. The free model description and Ollama row now occupy 130 and 71 points. The signed-out screen does not establish how a successful connection works. No credentials were created or submitted.
 - Eight loading samples in R and A cover pending panels. The test harness holds a real API read open. The measurements only address the captured phase. Focus, animated opacity and time to usable content are separate checks.
-- X captures chat text and resumed thinking. A different synthetic prompt, message wrapping and timestamps contribute to a large regional difference. There is no reference outcome for approval, denial or persistence. F, W and the U outcomes are excluded from this table because there are no matching native recording frames.
+- X captures two exchanges and a conditional follow-up. Matching the day separator gap and keeping the stop target clear of the text line moved V-closed from 4.872 to 4.267. In X, replacing the single plan with two different synthetic requests gives the observed three- and four-line user bubbles. The last line of the conditional reply begins at y = 877 (reference 878). X-thinking window MAE moved from 7.702 to 7.370 while its regional MAE increased from 11.213 to 11.548. The responses, explicit Review file action, provider and times differ. There is no reference outcome for approval, denial or persistence. F, W and the U outcomes are excluded from this table because there are no matching native recording frames.
 
 ## Reproduce privately
 
@@ -112,10 +112,10 @@ python3 -m tools.frames --renders "$OUTPUT" --private-output "$OVERLAYS" \
 | <a name="q-side"></a>[Q-side](examples/Q-side.png) | 11.15 | (1275, 40, 1656, 1054) | 4.072 | 1.939 | 1.73% | 0.98% |
 | <a name="q-menu"></a>[Q-menu](examples/Q-menu.png) | 12.10 | (1275, 40, 1656, 1054) | 4.463 | 3.845 | 4.59% | 1.37% |
 | <a name="q-page"></a>[Q-page](examples/Q-page.png) | 14.50 | (296, 40, 1656, 1054) | 3.495 | 2.991 | 0.73% | 0.51% |
-| <a name="v-open"></a>[V-open](examples/V-open.png) | 0.60 | (1175, 40, 1656, 1054) | 5.852 | 5.667 | 1.84% | 1.12% |
-| <a name="v-closed"></a>[V-closed](examples/V-closed.png) | 1.80 | (296, 40, 1656, 1054) | 4.890 | 4.872 | 2.07% | 1.55% |
-| <a name="v-reopened"></a>[V-reopened](examples/V-reopened.png) | 3.62 | (1175, 40, 1656, 1054) | 5.859 | 5.667 | 1.84% | 1.12% |
-| <a name="v-computer"></a>[V-computer](examples/V-computer.png) | 4.68 | (1275, 40, 1656, 1054) | 4.943 | 2.207 | 1.86% | 1.34% |
-| <a name="v-files"></a>[V-files](examples/V-files.png) | 5.66 | (1275, 40, 1656, 1054) | 4.704 | 1.041 | 0.90% | 0.68% |
-| <a name="x-chat"></a>[X-chat](examples/X-chat.png) | 0.35 | (605, 708, 1315, 1078) | 7.647 | 13.097 | 7.46% | 5.29% |
-| <a name="x-thinking"></a>[X-thinking](examples/X-thinking.png) | 5.80 | (605, 750, 1315, 1078) | 7.702 | 11.213 | 6.45% | 4.51% |
+| <a name="v-open"></a>[V-open](examples/V-open.png) | 0.60 | (1175, 40, 1656, 1054) | 5.407 | 5.667 | 1.84% | 1.12% |
+| <a name="v-closed"></a>[V-closed](examples/V-closed.png) | 1.80 | (296, 40, 1656, 1054) | 4.445 | 4.267 | 1.73% | 1.21% |
+| <a name="v-reopened"></a>[V-reopened](examples/V-reopened.png) | 3.62 | (1175, 40, 1656, 1054) | 5.414 | 5.667 | 1.84% | 1.12% |
+| <a name="v-computer"></a>[V-computer](examples/V-computer.png) | 4.68 | (1275, 40, 1656, 1054) | 4.498 | 2.207 | 1.86% | 1.34% |
+| <a name="v-files"></a>[V-files](examples/V-files.png) | 5.66 | (1275, 40, 1656, 1054) | 4.259 | 1.041 | 0.90% | 0.68% |
+| <a name="x-chat"></a>[X-chat](examples/X-chat.png) | 0.35 | (605, 708, 1315, 1078) | 7.325 | 12.905 | 7.31% | 5.36% |
+| <a name="x-thinking"></a>[X-thinking](examples/X-thinking.png) | 5.80 | (605, 750, 1315, 1078) | 7.370 | 11.548 | 6.72% | 4.78% |

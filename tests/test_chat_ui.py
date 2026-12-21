@@ -209,6 +209,27 @@ class ChatUI(BrowserCase):
         expect(self.main.locator(".response").last).to_contain_text("Saved field.txt")
         self.assertEqual(self.content(self.entries("artifact")[0]), "Green lake")
 
+    def test_file_plans_are_literal_and_stale_controls_are_withdrawn(self):
+        self.seed()
+        text = "Leave **both stars** and https://example.invalid in the text.\n- Keep the dash."
+        self.send("/check-file Notes.txt | " + text)
+        response = self.main.locator(".file-plan .response")
+        expect(response.locator("p")).to_contain_text(text)
+        expect(response.locator("strong")).to_have_text("Notes.txt")
+        expect(response.locator("a,li")).to_have_count(0)
+        expect(response.get_by_role("button", name="Review file")).to_be_visible()
+        lead = self.entries("agent")[0]
+        self.server.act(self.wid, "agent.change", id=lead["id"], version=lead["version"],
+                        changes={"permission": "Read only"})
+        expect(response).to_contain_text("out of date")
+        self.send('/check-file About.txt | A second idea')
+        expect(response.last).to_contain_text("cannot create files")
+        for plan in (response.first, response.last):
+            expect(plan.get_by_role("button", name="Review file")).to_have_count(0)
+        self.send("Yes")
+        expect(self.main.locator(".response").last).to_contain_text("permissions")
+        self.assertFalse(self.entries("artifact"))
+
     def test_handoff_consent_chips_and_receipt_links(self):
         self.seed()
         self.server.act(self.wid, "agent.hire", name="Scout", purpose="Study trails.")

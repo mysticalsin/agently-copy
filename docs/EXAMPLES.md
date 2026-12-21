@@ -126,7 +126,7 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | V-computer | [Runner active · computer](examples/V-computer.png) | [V 4.68 s](FRAMES.md#v-computer) | [Transitions](PARITY.md#transitions) |
 | V-files | [Runner active · files](examples/V-files.png) | [V 5.66 s](FRAMES.md#v-files) | [Transitions](PARITY.md#transitions) |
 | U-draft-approval | [Local draft awaiting a separate decision](examples/U-draft-approval.png) | Local only | [Approval](PARITY.md#approval) |
-| X-chat | [Text-only discussion of a proposed local file](examples/X-chat.png) | [X 0.35 s](FRAMES.md#x-chat) | [PlainConfirmation](PARITY.md#plainconfirmation) |
+| X-chat | [Two ordinary requests, each with a proposed local file](examples/X-chat.png) | [X 0.35 s](FRAMES.md#x-chat) | [PlainConfirmation](PARITY.md#plainconfirmation) |
 | X-thinking | [Conditional reply, Thinking, queue composer and stop](examples/X-thinking.png) | [X 5.80 s](FRAMES.md#x-thinking) | [PlainConfirmation](PARITY.md#plainconfirmation) |
 | X-followup | [Local tool explains the separate decision, no write](examples/X-followup.png) | Local only | [PlainConfirmation](PARITY.md#plainconfirmation) |
 | U-approval | [Local approval card, reference outcome unknown](examples/U-approval.png) | Local only | [Approval](PARITY.md#approval) |

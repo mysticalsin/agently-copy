@@ -103,6 +103,11 @@ function planLink(j,compact){
   if(j.filePlan){
     const review=all('job').findLast(item=>item.plan===j.id)
     if(review)return button('Open review','job',review.id,'btn')
+    const agent=get(j.agent), sender=j.delegatedBy?get(j.delegatedBy):agent
+    if(!agent||!sender||agent.archived||sender.archived||get(j.thread)?.closed||
+       agent.version!==j.configVersion||sender.version!==j.senderVersion)
+      return '<small class="plan-status">This plan is out of date. Ask again to start a new review.</small>'
+    if(j.permission==='Read only'||!agent.tools.includes('Artifacts'))return ''
     return button('Review file','review-file',j.id,'btn')
   }
   if(j.roomPlan!==undefined && !compact){
@@ -135,6 +140,11 @@ function links(j) {
 }
 function responseText(j){
   const c=j.proposal
+  if(j.filePlan){
+    // The proposed bytes are plain text, even when they contain Markdown or URLs.
+    const name='**'+j.filePlan.name+'**'
+    return '<p>'+h(j.result).replace(h(name),()=>'<strong>'+h(j.filePlan.name)+'</strong>')+'</p>'
+  }
   if(j.toolCall)return `<span class="prewrap">${h(j.result)}</span>`
   if(c?.tool==='email'&&['replaced','denied','deferred'].includes(j.decision)){
     return `<details class="closed-draft"><summary>${h(c.name)} · ${h(j.result)}</summary>
