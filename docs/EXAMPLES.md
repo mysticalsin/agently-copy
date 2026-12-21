@@ -148,3 +148,8 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-schedule-question | [Scheduled question opened in place on Canvas](examples/U-schedule-question.png) | Local only | [ScheduleDecision](PARITY.md#scheduledecision) |
 | U-schedule-review | [Schedule decision with an expiry date](examples/U-schedule-review.png) | Local only | [ScheduleDecision](PARITY.md#scheduledecision) |
 | U-schedule-card | [Same question answered and write pending on the schedule](examples/U-schedule-card.png) | Local only | [ScheduleDecision](PARITY.md#scheduledecision) |
+| U-import | [Local file, folder, paste, history and outside connection options](examples/U-import.png) | Local only | [Import](PARITY.md#import) |
+| U-import-review | [Review marked lines and choose optional private material](examples/U-import-review.png) | Local only | [ImportReview](PARITY.md#importreview) |
+| U-import-hire | [Imported agent before local confirmation](examples/U-import-hire.png) | Local only | [ImportReview](PARITY.md#importreview) |
+| U-import-summary | [Private import summary with page and agent links](examples/U-import-summary.png) | Local only | [ImportReview](PARITY.md#importreview) |
+| U-copy | [Review the portable text fields before downloading a copy](examples/U-copy.png) | Local only | [AgentShare](PARITY.md#agentshare) |

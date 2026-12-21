@@ -461,6 +461,38 @@ class Studio:
         self.esc()
         self.bar(False)
 
+    def agent_import(self):
+        import io
+        from zipfile import ZipFile, ZIP_DEFLATED
+
+        p = self.p
+        self.navigate("marketplace", ".market-toolbar")
+        self.click("Import an agent")
+        self.shot("U-import", "Local file, folder, paste, history and outside connection options")
+        output = io.BytesIO()
+        with ZipFile(output, "w", compression=ZIP_DEFLATED) as bundle:
+            bundle.writestr("Trail/AGENTS.md",
+                            "---\nname: Trail planner\ndescription: Write a short checklist for each walk.\n---\n"
+                            "Read the destination notes.\nMake a list of places to stop.\n"
+                            "Use https://example.invalid only as a sample address.")
+            bundle.writestr("Trail/references/Gear.md", "Carry water, a jacket and a map.")
+            bundle.writestr("Trail/skills/Journal/SKILL.md", "# Journal\nSummarize yesterday’s walk.")
+            bundle.writestr("Trail/notes.py", "# Excluded")
+        p.locator('#dialog [name="source"]').set_input_files({
+            "name": "trail.zip", "mimeType": "application/zip", "buffer": output.getvalue()})
+        expect(p.locator("dialog")).to_contain_text("Review these lines")
+        p.get_by_role("checkbox", name="Gear.md").check()
+        p.get_by_role("checkbox", name="I’ve read this page").check()
+        self.shot("U-import-review", "Review marked lines and choose optional private material")
+        self.click("Bring it over")
+        self.shot("U-import-hire", "Imported agent before local confirmation")
+        self.click("Hire", "#dialog")
+        expect(p.locator("#dialog")).to_contain_text("Import summary")
+        self.shot("U-import-summary", "Private import summary with page and agent links")
+        self.click("How it works")
+        self.click("Share a copy")
+        self.shot("U-copy", "Review the portable text fields before downloading a copy")
+
     def decisions(self):
         p = self.p
         self.chat("Company writer")
@@ -587,7 +619,7 @@ class Studio:
 
 
 SCENES = ("reference", "catalogs", "creation", "panels", "loading", "agent_settings", "settings",
-          "floating", "transition", "conversation", "workflows", "companion", "decisions")
+          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import")
 
 
 def index(captures):
