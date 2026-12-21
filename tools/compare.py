@@ -37,10 +37,10 @@ def regular_dir(directory):
     return path
 
 
-def image(path):
+def image(path, size=SIZE):
     with Image.open(path) as original:
-        if original.size != SIZE:
-            raise ValueError(f"Expected {SIZE}, received {original.size}. Match the actual viewport and scale.")
+        if original.size != size:
+            raise ValueError(f"Expected {size}, received {original.size}. Match the actual viewport and scale.")
         return original.convert("RGB")
 
 
@@ -51,7 +51,14 @@ def pixels(box):
 
 def compare(key, original, rendered, output=None):
     a, b = image(original), image(rendered)
-    mask = np.ones((SIZE[1], SIZE[0]), dtype=bool)
+    regions = {"Window": (0, 0, 1728, 1084), "Top bar": (0, 0, 1728, 40), **REGIONS[key]}
+    return measure(key, a, b, regions, output)
+
+
+def measure(key, a, b, regions, output=None):
+    if a.size != b.size or a.mode != "RGB" or b.mode != "RGB":
+        raise ValueError("Inputs must be equal-sized RGB images.")
+    mask = np.ones((a.height, a.width), dtype=bool)
     for box in REDACTIONS.get(key, ()):
         mask[pixels(box)] = False
     diff = np.abs(np.asarray(a).astype(np.int16) - np.asarray(b)).astype(np.uint8)
@@ -62,10 +69,14 @@ def compare(key, original, rendered, output=None):
         Image.fromarray(diff).point(lambda v: min(255, v*4)).save(output / f"{key}-diff.png")
     peak = diff.max(axis=2)
     stats = []
-    for title, bounds in {"Window": (0, 0, 1728, 1084), "Top bar": (0, 0, 1728, 40),
-                          **REGIONS[key]}.items():
+    for title, bounds in regions.items():
+        x0, y0, x1, y1 = bounds
+        if not (0 <= x0 < x1 <= a.width // 2 and 0 <= y0 < y1 <= a.height // 2):
+            raise ValueError("Region outside the logical viewport.")
         region = pixels(bounds)
         visible = mask[region]
+        if not visible.any():
+            raise ValueError("Cannot compare a fully redacted region.")
         errors = peak[region][visible]
         stats.append((title, len(errors), float(diff[region][visible].mean()),
                       float(100*(errors >= 16).mean()), float(100*(errors >= 64).mean())))
