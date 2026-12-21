@@ -1,6 +1,9 @@
 from datetime import datetime
 from threading import Event
 from zoneinfo import ZoneInfo
+from unittest.mock import patch
+
+from app.worker import local_model
 
 from app import schedules
 from app.store import now
@@ -9,6 +12,17 @@ from tests.jobs_base import RunCase
 
 
 class Runs(RunCase):
+    def test_local_accounting_omits_unreported_or_malformed_counts(self):
+        with patch("app.worker.httpx.Client") as client:
+            response = client.return_value.__enter__.return_value.post.return_value
+            for partial in ({}, {"eval_count": -2}, {"eval_count": "87"}, {"eval_count": True},
+                            {"prompt_eval_count": 3.2}, {"total_duration": {"invalid": True}}):
+                response.json.return_value = dict(message={"content": "Ready."}, **partial)
+                self.assertEqual(local_model({}), ("Ready.", {}))
+            counts = dict(prompt_eval_count=0, eval_count=56)
+            response.json.return_value = dict(message={"content": "Ready."}, **counts)
+            self.assertEqual(local_model({}), ("Ready.", counts))
+
     def test_catalog_setup_and_atomic_team_hire(self):
         spec = dict(template="Meeting prep")
         agent = self.act("catalog.hire", **spec)

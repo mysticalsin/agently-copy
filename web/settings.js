@@ -15,6 +15,8 @@ import {connected,connections,billing} from './connections.js'
 import {browserData} from './reader.js'
 import {devices} from './devices.js'
 import {notificationSettings} from './notifications.js'
+import {activityBlock} from './activity.js'
+import {shortcutSettings} from './shortcuts.js'
 import {notchSettings} from './notch.js'
 
 const settingIcons={profile:'UserRound',appearance:'Palette',notifications:'Bell',devices:'Monitor',privacy:'Shield',linus:'Mic',notch:'Monitor',plans:'Sparkles',run:'SlidersHorizontal',connected:'Plug',dock:'Laptop',workspace:'Building2',billing:'CreditCard',connections:'Plug'}
@@ -35,7 +37,7 @@ const description={
   connections:'The apps your agents work in, and the AI tools that read your Brain.'
 }
 const hints={
-  profile:'name timezone account photo title', appearance:'look graphite harbor umber dusk light colour accent text icon language size',
+  profile:'name timezone account photo title tokens streak active days keyboard shortcuts', appearance:'look graphite harbor umber dusk light colour accent text icon language size',
   notifications:'sounds quiet pause banner count', devices:'permissions storage accessibility microphone screen recording startup update',
   privacy:'cookies analytics export browser delete account', notch:'width height cards feedback', linus:'voice chief',
   plans:'api key claude codex opencode ollama google grok', run:'concurrency thinking effort chat enter steps links schedules calendar models',
@@ -74,9 +76,10 @@ function profile(){
     setting('Photo','PNG, JPEG or WebP up to 215 KB.',`<div class="flex">${p.photo?`<img class="avatar" src="${h(p.photo)}" alt="">${ib('Trash2','Remove photo','setting','personal|photo|')}`:''}${button('Choose photo','photo','','btn')}</div>`)+
     setting('Name',name,open('Edit','profile-form'))+setting('What to call you',p.nickname||'Use your first name',open('Edit','profile-form'))+
     setting('Role',p.title||'Add a title',open('Edit','profile-form'))+setting('Time zone',p.zone,open('Edit','profile-form')))+
+    activityBlock()+
     block('Account',setting('Local identity',s.ws.actor,muted('Set by the server'))+
       setting('Access','Only the current host identity can use this local session.',open('Privacy','go','settings/privacy',true)))+
-    block('Shortcuts',setting('Keyboard shortcuts','Get around without a mouse.',open('View','shortcuts')))
+    shortcutSettings()
 }
 on('photo',()=>imageInput('photo'))
 on('profile-form',()=>{

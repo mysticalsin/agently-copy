@@ -234,7 +234,7 @@ def respond(ctx, p):
         return finish(ctx, job, "denied", "Declined. No changes were made.")
     if job["wait"] == "question":
         valid(p.choice == "answer" and p.text, "Answer the question before continuing.")
-        job.update(answer=p.text, asked=job["question"], phase="plan")
+        job.update(answer=p.text, answerAt=now(), asked=job["question"], phase="plan")
         step(job, "Answer received")
     else:
         forget = (job.get("proposal") or {}).get("tool") == "forget"

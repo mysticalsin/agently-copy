@@ -292,3 +292,9 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-mail-restore | [Set aside unsent in every window until explicitly restored](examples/U-mail-restore.png) | Local only | [MailCanvas](PARITY.md#mailcanvas) |
 | U-inbox-order | [A draft moved to first place with keyboard-accessible controls](examples/U-inbox-order.png) | Local only | [NeedsOrder](PARITY.md#needsorder) |
 | U-inbox-ranked | [Personal row order saved to Canvas for the next day](examples/U-inbox-ranked.png) | Local only | [NeedsOrder](PARITY.md#needsorder) |
+| U-activity | [Profile activity from two chat requests](examples/U-activity.png) | Local only | [ProfileActivity](PARITY.md#profileactivity) |
+| U-activity-day | [Open either message from its calendar day](examples/U-activity-day.png) | Local only | [ProfileActivity](PARITY.md#profileactivity) |
+| U-keys | [Keyboard shortcuts with the notch enabled](examples/U-keys.png) | Local only | [Shortcuts](PARITY.md#shortcuts) |
+| U-blocked-key | [Reserved workspace key, save disabled](examples/U-blocked-key.png) | Local only | [NotchShortcut](PARITY.md#notchshortcut) |
+| U-notch-key | [Review the new key combination before saving](examples/U-notch-key.png) | Local only | [NotchShortcut](PARITY.md#notchshortcut) |
+| U-hotkey | [Open the activity capsule with a saved shortcut](examples/U-hotkey.png) | Local only | [NotchShortcut](PARITY.md#notchshortcut) |

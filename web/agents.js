@@ -1,7 +1,8 @@
 import {suggestion} from './discovery-view.js'
+import {byActivity,visibleAgents} from './roster.js'
 import {paneThread} from './panes.js'
 import {icon,face} from './icons.js'
-import {s,all,agents,lead,needsAction,waiting,current,action,get,mine,jobs,active,mainThread,draw,preference,navigate,afterDraw} from './state.js'
+import {s,all,lead,needsAction,waiting,current,action,get,mine,jobs,active,mainThread,draw,preference,navigate,afterDraw} from './state.js'
 import {$,$$,on,fire,h,ib,button,menu,row,dialog,field,area,footer,checked,disabled,rev,guard,relative,selected,empty,confirmAction,select,checkbox} from './ui.js'
 import {frame} from './shell.js'
 import {messages,composer,targetAgent} from './conversation.js'
@@ -16,18 +17,8 @@ function listRow(a){
   const caption={waiting:running&&needsAction(running)?'Needs you':'Waiting',running:'Replying',queued:'Queued',completed:'Done',failed:'Failed',cancelled:(latest?.decision==='deferred'?'Not sent':'Cancelled')}[status] || (a.kind==='room'?a.agents.length+' agents':a.title)
   return button(`${a.kind==='room'?icon('UsersRound',22):face(a,28)}<span class="roster-names"><span class="clip">${h(a.name)}</span><small class="clip">${h(caption)}</small></span><small>${relative(latest?.updated||a.created)}</small>`,'agent',a.id,'roster-row'+selected(current().id===a.id),`draggable="true" aria-current="${current().id===a.id}"`)
 }
-// Keep the initial roster order until there is an actual conversation.
-function byActivity(){
-  const latest=new Map()
-  for(const job of all('job'))latest.set(job.agent,Math.max(latest.get(job.agent)||0,job.updated))
-  return agents().sort((a,b)=>Number(b.lead)-Number(a.lead)||(latest.get(b.id)||0)-(latest.get(a.id)||0))
-}
 function roster(){
-  const t=lead(),attention=waiting()
-  let list=byActivity().filter(a=>!a.lead)
-  if (s.filters.agents==='Mine') list=list.filter(mine)
-  if (s.filters.agents==='Workspace') list=list.filter(a=>a.scope==='workspace')
-  if (s.filters.agents==='A–Z') list.sort((a,b)=>a.name.localeCompare(b.name))
+  const t=lead(),attention=waiting(),list=visibleAgents()
   return `<div class="roster" data-scroll="roster">
     ${button(`${face(t,30)}<strong>Linus</strong><small>Chief of staff</small>`,'agent',t.id,'lead-card','draggable="true"')}
     <div class="list-head">${button('Rooms','go','rooms')}${ib('Plus','New room','room-form','','',14)}</div>

@@ -150,7 +150,8 @@ function progress(j){
     capacity:'Waiting for a local task to finish.'
   })[j.queuedFor]||'Queued…'
 }
-export function runCard(j,compact=false) {
+function runCard(j,kind) {
+  const compact=kind!=='main'&&kind!=='page'
   const running=['queued','running'].includes(j.status)
   const failed=j.status==='failed'
   const plan=!!(j.filePlan && j.status==='completed' && !compact)
@@ -158,7 +159,7 @@ export function runCard(j,compact=false) {
   const thread=get(j.thread)
   const canReply=thread?.type==='main' && !get(thread.target)?.archived
   const response=j.result?`<div class="bubble response ${failed?'danger':''}">${responseText(j)}${plan?planLink(j,compact):''}</div>`:''
-  return `<article class="turn${plan?' file-plan':''}" data-job="${j.id}" tabindex="-1" aria-label="${h(j.agentName)} · ${j.status}">
+  return `<article class="turn${plan?' file-plan':''}" data-job="${j.id}" data-focus="turn-${kind}-${j.id}" tabindex="-1" aria-label="${h(j.agentName)} · ${j.status}">
     ${j.schedule?`<small>${icon('Repeat',13)} ${h(get(j.schedule)?.name||'Scheduled run')}</small>`:''}
     ${j.room?`<small class="sender">${h(mine(j)?'You':j.owner)}</small>`:''}
     <div class="bubble sent" title="${h(clock(j.created))}">${h(j.prompt)}</div>
@@ -198,7 +199,7 @@ export function messages(thread,kind='main') {
     const now=dayLabel(j.created)
     const separator=last!==now?`<div class="day">${now}</div>`:''
     last=now
-    return separator+runCard(j,kind!=='main'&&kind!=='page')
+    return separator+runCard(j,kind)
   }).join('')
   const partial=kind!=='main'
   const source=kind==='page'&&get(thread.fork?.[0])
@@ -323,7 +324,7 @@ on('receipt',id=>{
     ${j.steps.map(st=>`<div class="flex"><small>${clock(st.at)}</small> ${h(st.tool)} ${h(st.text)}</div>`).join('')}
     ${j.proposal?`<details><summary>${h(j.proposal.name)} · ${h(j.decision||'pending')}</summary>${j.proposal.to?`<p>To · ${h(j.proposal.to.join(', '))}</p>${j.proposal.cc.length?`<p>Cc · ${h(j.proposal.cc.join(', '))}</p>`:''}`:''}<pre>${h(j.proposal.text)}</pre></details>`:''}
     ${j.fileResult?`<small>Created · ${h(j.folderTarget.name)} / ${h(j.fileResult.name)} · ${j.fileResult.bytes} bytes · ${clock(j.fileResult.at)}</small>`:''}
-    ${j.usage?`<small>Prompt tokens ${h(j.usage.prompt_eval_count)} · Reply tokens ${h(j.usage.eval_count)}</small>`:''}
+    ${j.usage?`<small>Prompt tokens ${h(j.usage.prompt_eval_count??'unreported')} · Reply tokens ${h(j.usage.eval_count??'unreported')}</small>`:''}
     ${browserReceipt(j)}${workCards(j)}<div>${responseText(j)}</div>${outputLink(j)}${links(j)}
     ${j.handoff && get(j.handoff)?button('Handed-off result','receipt',j.handoff,'btn'):''}
     ${j.historyIds?.length?`<details><summary>Earlier messages · ${j.historyIds.length}</summary>${j.historyIds.filter(get).map(key=>row('MessageCircle',get(key).prompt.slice(0,90),'receipt',key)).join('')}</details>`:''}

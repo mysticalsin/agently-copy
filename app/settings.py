@@ -55,6 +55,9 @@ class Personal(Input):
     finishSound: Literal["Off", "Soft", "Bright"] = "Soft"
     sentSound: bool = False
     notch: bool = False
+    notchShortcut: bool = True
+    notchKey: str = Field("Alt+Space",
+                          pattern=r"^(Control\+)?(Alt\+)?(Meta\+)?(Shift\+)?(Space|[A-Z0-9])$")
     notchWidth: int = Field(100, ge=80, le=130)
     notchHeight: int = Field(100, ge=100, le=125)
     live: bool = True
@@ -149,6 +152,10 @@ def update(ctx, p):
         valid(isinstance(name, str) and 0 < len(name.strip()) <= 80, "Please enter a name.")
         prefs = Personal(**data)
         check_zone(prefs.zone)
+        key = prefs.notchKey
+        valid(key.startswith(("Control+", "Alt+", "Meta+")), "Hold Control, Option or Command.")
+        valid(key not in {f"{mod}+{button}" for mod in ("Control", "Meta") for button in "KN123456789"},
+              "That key already opens a workspace command.")
         valid(not old["setup"] or prefs.setup, "This person has already finished setup.")
         if prefs.photo != old.get("photo"):
             validate_image(prefs.photo)

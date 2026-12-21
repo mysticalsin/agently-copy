@@ -23,6 +23,15 @@ class Preferences(Case):
         with self.open() as ctx:
             return personal(ctx)
 
+    def test_notch_key_requires_canonical_nonconflicting_modifier(self):
+        for key in ("A", "Shift+B", "Alt+Tab", "Control+K", "Meta+1", "Control+N", "Alt+Alt+A",
+                    "Control+Enter", "Control+Shift", "Control+Alt+Shift+1+2", "Meta+ B"):
+            with self.subTest(key=key), self.denied(422):
+                self.act("settings", group="personal", values=dict(notchKey=key))
+        for key in ("Control+Shift+N", "Alt+Space", "Meta+Shift+5", "Alt+Meta+U"):
+            self.act("settings", group="personal", values=dict(notchKey=key))
+            self.assertEqual(self.profile()["notchKey"], key)
+
     def test_zone_name_and_local_today(self):
         for zone in ["Invalid", "", "X" * 140, "../relative"]:
             with self.denied(422):

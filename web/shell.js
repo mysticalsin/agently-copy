@@ -1,4 +1,5 @@
 import {reading,discoveryStatus} from './discovery.js'
+import {atPosition} from './roster.js'
 import {api,download} from './api.js'
 import {s,action,all,runs,waiting,agents,lead,get,mainThread,navigate,switchWorkspace} from './state.js'
 import {$,$$,dialog,dismiss,footer,h,button,ib,field,area,row,menu,guard,on,fire,searchField,selected,empty} from './ui.js'
@@ -111,10 +112,6 @@ on('profile',(_,el)=>menu(el,`<small>${h(s.ws.actor)}</small>${row('UserRound','
 on('support',()=>{
   dialog('Report a bug',`<p class="dialog-hint">Support is disconnected. Download a local report for review. No files or diagnostics will be sent.</p>${field('subject','What went wrong?','','required')}${area('summary','Steps to reproduce','','required rows="5"')}${footer('Download report')}`,{submit:({subject,summary})=>download('local-report.txt',subject+'\n\n'+summary)})
 })
-on('shortcuts',()=>{
-  const keys=[['Search or ask Linus','⌘ K'],['Hire an agent','⌘ N'],['Linus','⌘ 1'],['Specialists','⌘ 2 – 9'],['Hide or show sidebar','⌘ \\'],['Settings','⌘ ,'],['Shortcuts','⌘ /'],['Notch','⌥ Space'],['New line','⇧ Enter'],['Confirm a focused proposal','⌘ Enter'],['Decline a focused request','Esc'],['Close','Esc']]
-  dialog('Keyboard shortcuts',`<div class="stack">${keys.map(([label,key])=>`<div class="line">${h(label)}<kbd>${h(key)}</kbd></div>`).join('')}</div><small>Use Ctrl for ⌘ outside macOS. Some shortcuts are reserved by browsers.</small>`,{form:false})
-})
 function searchable() {
   const targets=[
     ...destinations.map((v,i)=>[v,'go',v.toLowerCase(),nav[i][0]]),
@@ -171,10 +168,10 @@ on('ask-search',async ()=>{
 document.addEventListener('keydown',e=>{
   if (!s.ws || s.busy || $('#dialog[open]') || e.defaultPrevented) return
   const mod=e.metaKey || e.ctrlKey
-  if (!mod || e.altKey) return
+  if (!mod || e.altKey || e.shiftKey || (e.metaKey && e.ctrlKey) || e.isComposing) return
   const key=e.key.toLowerCase()
   const match={k:['search'],n:['hire'],',':['go','settings/profile'],'/':['shortcuts'],'\\':['toggle-list']}[key]
-  const agent=agents()[Number(key)-1]
+  const agent=/^[1-9]$/.test(key) && atPosition(Number(key))
   if (match || agent) {
     e.preventDefault()
     guard(fire)(...(match || ['agent',agent.id]))

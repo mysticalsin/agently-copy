@@ -627,6 +627,36 @@ class Studio:
         expect(self.p.locator("dialog")).to_contain_text("Approved knowledge · 1")
         self.shot("U-shared-brain", "Preview the scope of the local read-only Brain client")
 
+    def profile(self):
+        p = self.p
+        self.chat("Linus")
+        self.run("/today")
+        self.run("/search walking routes")
+        self.click("Settings")
+        expect(p.locator(".activity-summary strong").first).to_have_text("2")
+        p.locator(".profile-activity").evaluate("el=>el.scrollIntoView({block:'center'})")
+        self.shot("U-activity", "Profile activity from two chat requests", "button.day-dot[data-level='2']")
+        p.locator("button.day-dot[data-level='2']").first.click()
+        expect(p.locator(".activity-event")).to_have_count(2)
+        self.shot("U-activity-day", "Open either message from its calendar day")
+        self.esc()
+        self.prefs(notch=True)
+        p.locator(".notch-trigger").wait_for()
+        p.locator(".setting-scroll").evaluate("el=>el.scrollTop=el.scrollHeight")
+        p.keyboard.press("Control+/")
+        self.shot("U-keys", "Keyboard shortcuts with the notch enabled")
+        self.esc()
+        self.click("Change", ".key-settings")
+        p.keyboard.press("Control+k")
+        self.shot("U-blocked-key", "Reserved workspace key, save disabled")
+        p.keyboard.press("Alt+Shift+u")
+        self.shot("U-notch-key", "Review the new key combination before saving")
+        self.click("Save shortcut", "#dialog")
+        expect(p.locator(".notch-trigger")).to_have_attribute("aria-keyshortcuts", "Alt+Shift+U")
+        p.keyboard.press("Alt+Shift+u")
+        expect(p.locator(".notch-trigger")).to_have_attribute("aria-expanded", "true")
+        self.shot("U-hotkey", "Open the activity capsule with a saved shortcut")
+
     def settings(self):
         self.chat()
         self.click("Browser")
@@ -1480,7 +1510,7 @@ class Studio:
         self.esc()
 
 
-SCENES = ("reference", "catalogs", "creation", "panels", "loading", "agent_settings", "settings",
+SCENES = ("reference", "catalogs", "creation", "panels", "loading", "agent_settings", "settings", "profile",
           "floating", "dock_activity", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "account_removal", "queue", "attention", "schedules", "review", "corrections", "note_chat", "page_chat", "web_sources", "agent_browser", "onboarding", "find_agents", "documents", "text_reader", "folders", "folder_output")
 
 

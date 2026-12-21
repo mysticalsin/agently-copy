@@ -24,7 +24,11 @@ def local_model(payload):
         reply = data["message"]["content"]
         if not isinstance(reply, str) or not reply.strip():
             raise ValueError("Missing response")
-        return reply[:100000], {k: data.get(k, 0) for k in ("prompt_eval_count", "eval_count", "total_duration")}
+        # Optional accounting fields may be absent on a compatible local API.
+        # Never fill gaps with zero or pass arbitrary response objects to the UI.
+        counts = {key: value for key in ("prompt_eval_count", "eval_count", "total_duration")
+                  if type(value := data.get(key)) is int and 0 <= value < 2**53}
+        return reply[:100000], counts
 
 
 class Worker:
@@ -210,7 +214,7 @@ class Worker:
             reply, usage = future.result()
         except Exception:
             valid(False, "No response from the selected local model. Check the connection and retry.")
-        job.update(usage=usage)
+        job.update(usage=usage, usageAt=now())
         jobs.step(job, "Received a reply", "Local model")
         if job.get("modelRevision"):
             from .page_chats import propose

@@ -2,6 +2,7 @@ import {s,lead,get,runs,waiting,draw,preference,needsAction} from './state.js'
 import {icon,face,mark} from './icons.js'
 import {$,on,fire,guard,h,ib,button,disabled} from './ui.js'
 import {block,setting,open,toggle,range,choicesPref,change,muted} from './settings-ui.js'
+import {describeKey,matchesNotch} from './shortcuts.js'
 import {paused,shouldNotify} from './notifications.js'
 
 function illustration(p){
@@ -14,18 +15,19 @@ function illustration(p){
 }
 export function notchSettings(){
   const p=s.ws.personal
+  const hotkey=p.notchShortcut?(p.notchKey==='Alt+Space'?'Option-Space':describeKey(p.notchKey)):''
   const settings=block('',illustration(p)+
     setting('Width','',range('notchWidth','Width',80,130,5))+setting('Height','',range('notchHeight','Height',100,125,5))+
     `<div class="flex end">${open('Reset','reset-notch')}</div>`,'','','notch-size')+
     block('Behaviour',setting('Live in the notch','Show work in progress. Questions and approval requests still appear when this is off.',toggle('live','Live in the notch'))+
       setting('Show answers as cards','Include recent local results in the activity list. Spoken answers require a voice integration, which is unavailable.',toggle('cards','Show answers as cards'))+
       setting('At rest','Choose what to show when nothing is running. In this build the notch stays at the top of the app window.',choicesPref('rest','At rest',['Agently','Linus']))+
-      setting('On displays without a notch','Keep the capsule visible at rest. Off, it appears only when there is activity or you press Option-Space in this window.',toggle('showIdle','On displays without a notch'))+
+      setting('On displays without a notch',`Keep the capsule visible at rest. Off, it appears only when there is activity${hotkey?' or you press '+hotkey+' in this window':''}.`,toggle('showIdle','On displays without a notch'))+
       setting('Haptic feedback','Requires a Mac trackpad and a native host.',muted('Unavailable')))+
     block('Cards',setting('Cards in the notch','Open an activity card while this window is in the background.',
       `<div class="flex">${open('Send a test','notch-preview')}${toggle('dropCards','Cards in the notch')}</div>`)+
       setting('Hide details','Hide the count, names and content in the notch before you share your screen. This build can’t detect system screen sharing.',toggle('discreet','Hide details')),'while Agently isn’t in front')
-  return block('',setting('Show the notch','Within this window. Hover or press Option-Space to see activity. With the notch off, requests still appear in chat and on Canvas.',toggle('notch','Show the notch')))+
+  return block('',setting('Show the notch',`Within this window. Hover${hotkey?' or press '+hotkey:''} to see activity. With the notch off, requests still appear in chat and on Canvas.`,toggle('notch','Show the notch')))+
     `<fieldset class="notch-adjust" aria-label="Notch options" ${disabled(!p.notch)}>${settings}</fieldset>`
 }
 on('reset-notch',()=>change('personal',{notchWidth:100,notchHeight:100}))
@@ -88,7 +90,7 @@ export function notch(){
   const content=hidden?`<p>${hidden}</p>`:visible.length?visible.map(j=>card(j)).join(''):'<p>No current activity</p>'
   const drop=!s.notch && temporary && (temporary==='preview'||!compact)
   return `<div class="notch ${s.notch||drop?'open':''}" style="--nw:${284*p.notchWidth/100}px;--nh:${33*p.notchHeight/100}px">
-    ${button(`${first&&!compact?face(get(first.agent||first.lead),18):resting}<span class="fill"></span>${compact?(work.length?'Working':icon('Ellipsis',18)):pending.length||icon('Ellipsis',18)}`,'notch','','notch-trigger',`aria-label="Agent activity" aria-expanded="${s.notch}" aria-keyshortcuts="Alt+Space"`)}
+    ${button(`${first&&!compact?face(get(first.agent||first.lead),18):resting}<span class="fill"></span>${compact?(work.length?'Working':icon('Ellipsis',18)):pending.length||icon('Ellipsis',18)}`,'notch','','notch-trigger',`aria-label="Agent activity" aria-expanded="${s.notch}" ${p.notchShortcut?'aria-keyshortcuts="'+h(p.notchKey)+'"':''}`)}
     ${s.notch?`<div class="notch-content" data-scroll="notch">${content}<div class="line">${button('Canvas','go','canvas','quiet')}${button('Notch settings','go','settings/notch','quiet')}</div></div>`:
       drop?`<div class="notch-content" role="status">${card(temporary,true)}</div>`:''}</div>`
 }
@@ -104,7 +106,7 @@ on('notch',()=>{
 })
 document.addEventListener('keydown',e=>{
   if(e.defaultPrevented||$('#dialog[open]')||window.agentlyCompanion||!s.ws?.personal.notch)return
-  if((e.altKey&&e.code==='Space'&&!e.repeat)||(e.key==='Escape'&&s.notch)){
+  if(matchesNotch(e,s.ws.personal)||(e.key==='Escape'&&s.notch)){
     e.preventDefault()
     guard(fire)('notch')
   }else if(e.key==='Escape'&&temporary){

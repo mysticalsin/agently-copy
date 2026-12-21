@@ -180,10 +180,11 @@ export function openJob(job) {
   if(job?.parentJob)job=get(job.parentJob)
   if(!job) return toast('This conversation is unavailable.',true)
   const t=get(job.thread)
+  if (!t) return toast('This conversation is unavailable.',true)
   navigate(t.type==='page'&&get(t.page)?'pages/'+t.page:'agents/'+t.target+'/'+t.id)
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
     const card=$('[data-job="'+job.id+'"]')
-    card?.scrollIntoView({block:'center',behavior:'smooth'})
+    card?.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'})
     card?.focus({preventScroll:true})
   }))
 }

@@ -237,3 +237,10 @@ button.setting-row {width:100%;border-radius:0}
 .storage-list .line {font-variant-numeric:tabular-nums;line-height:1.7}
 .storage-list .line span+span {white-space:nowrap}
 .storage-list p {color:var(--muted);margin-top:10px;line-height:1.5}
+
+.key-settings {justify-content:flex-end;flex-wrap:wrap}
+.key-settings kbd {white-space:nowrap}
+.record-key {padding:24px 12px;text-align:center;border:1px dashed var(--edge);border-radius:12px;font-size:1.2rem;background:var(--card)}
+@container preferences (max-width:460px) {
+  .setting-row:has(.key-settings) {flex-wrap:wrap}
+}
