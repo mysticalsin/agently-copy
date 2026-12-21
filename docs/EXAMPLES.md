@@ -201,3 +201,12 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-note-proposal | [A versioned replacement waits for approval in the same chat](examples/U-note-proposal.png) | Local only | [NoteSingle](PARITY.md#notesingle) |
 | U-note-removal | [An independent request to forget the new revision](examples/U-note-removal.png) | Local only | [NoteForget](PARITY.md#noteforget) |
 | U-note-confirm | [Separate permanent deletion decision with the option to keep the note](examples/U-note-confirm.png) | Local only | [NoteForget](PARITY.md#noteforget) |
+| U-page-open | [An authored board brief with a local chart and its originating conversation](examples/U-page-open.png) | Local only | [PagePrivate](PARITY.md#pageprivate) |
+| U-page-chat | [Page and private discussion with the maker and original request](examples/U-page-chat.png) | Local only | [PagePrivate](PARITY.md#pageprivate) |
+| U-page-tools | [Available local edits and disconnected rewrite](examples/U-page-tools.png) | Local only | [PageEdit](PARITY.md#pageedit) |
+| U-page-review | [Review the proposed revision beside the page](examples/U-page-review.png) | Local only | [PageEdit](PARITY.md#pageedit) |
+| U-page-full | [Read the full proposed replacement before saving](examples/U-page-full.png) | Local only | [PageEdit](PARITY.md#pageedit) |
+| U-page-revised | [A new revision on the original page with editor attribution and Undo](examples/U-page-revised.png) | Local only | [PageUndo](PARITY.md#pageundo) |
+| U-page-history | [The earlier board brief remains available to restore](examples/U-page-history.png) | Local only | [PageUndo](PARITY.md#pageundo) |
+| U-page-undo | [Review the restore and retain the edit in history](examples/U-page-undo.png) | Local only | [PageUndo](PARITY.md#pageundo) |
+| U-page-share | [Review workspace access without sharing the chat](examples/U-page-share.png) | Local only | [PageScope](PARITY.md#pagescope) |

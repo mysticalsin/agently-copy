@@ -60,13 +60,14 @@ function pane(target,thread,split=false) {
       ${side?'':`<span class="slash">/</span>${button(`<span class="clip">${h(thread?.name||'Main chat')}</span>${icon('ChevronDown',13)}`,'threads',target.id,'thread-name')}`}
       <div class="fill"></div>
       ${compact?ib('Maximize2','Open on its own','open-alone',target.id)+ib('X','Close pane','close-pane',target.id):''}
-      ${thread && thread.type!=='main'?ib('Ellipsis','Chat options','thread-actions',thread.id):''}
+      ${thread && !['main','page'].includes(thread.type)?ib('Ellipsis','Chat options','thread-actions',thread.id):''}
       ${side?ib('X','Back to main chat','back-main',target.id):''}
       ${room && !split?ib('Activity','Status','room-status',target.id)+ib('UsersRound','Members','room-details',target.id)+ib('ListChecks','Workflows','flows',target.id):''}
       ${!split?ib('PanelRight','Toggle panel','toggle-panel','',selected(s.rail),16):''}
     </div>
     ${thread?messages(thread):'<div class="load" role="status">Opening chat…</div>'}
-    ${thread && a && !a.archived && !thread.closed?composer(thread):thread?`<div class="chat-notice">${thread.closed?'This chat is closed.':'This agent is unavailable.'}${thread.closed?(canEditThread(thread)?button('Reopen','reopen',thread.id,'link'):''):button('Manage','go','marketplace/yours','link')}</div>`:''}
+    ${thread?.type==='page'?get(thread.page)?button('Continue in Page chat','open-page',thread.page,'btn'):'<div class="chat-notice">This page is no longer available.</div>':
+      thread && a && !a.archived && !thread.closed?composer(thread):thread?`<div class="chat-notice">${thread.closed?'This chat is closed.':'This agent is unavailable.'}${thread.closed?(canEditThread(thread)?button('Reopen','reopen',thread.id,'link'):''):button('Manage','go','marketplace/yours','link')}</div>`:''}
   </section>`
 }
 export function chatPage() {

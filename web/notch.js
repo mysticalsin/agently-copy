@@ -79,6 +79,7 @@ export function notch(){
   const work=runs().filter(j=>['queued','running'].includes(j.status))
   const visible=[...pending,...(p.live?work:[]),...(p.cards?recent:[])]
   if(temporary && temporary!=='preview' && (!p.dropCards||!get(temporary.id)||!shouldNotify(get(temporary.id))))clearCard()
+  if(temporary && temporary!=='preview')temporary=get(temporary.id)
   if(!s.notch&&!temporary&&!p.showIdle&&(!visible.length||paused()))return ''
   const compact=p.discreet||paused()
   const resting=p.rest==='Linus'?face(lead(),17):mark(16)

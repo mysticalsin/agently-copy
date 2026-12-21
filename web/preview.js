@@ -33,11 +33,14 @@ function previewBody(f) {
   }
 }
 const saveLink=(f,fmt,label)=>`<a class="btn" download href="${resource(s.ws.id,f.id,fmt,false)}">${icon('Download',15)}${label}</a>`
-function toolbar(f){
+export function toolbar(f){
   const edit=mine(f)
   const page=f.type==='Pages'
   const scope=edit&&page&&!f.room?button(icon(f.scope==='workspace'?'UsersRound':'Lock',14)+h(scopeLabel(f))+icon('ChevronDown',13),'file-sharing',f.id,'btn'):`<span class="pill">${h(scopeLabel(f))}</span>`
-  return `<div class="flex wrap file-tools">${scope}
+  const agent=get(f.lastEdit?.agent)
+  const edited=edit&&page&&f.lastEdit?`<span class="page-edited flex">Edited by ${h(agent?.name||get(f.lastEdit.job)?.agentName||'agent')}
+    ${button('Undo','undo-page',[f.id,f.version,f.lastEdit.revision].join('|'),'link')}</span>`:''
+  return `<div class="flex wrap file-tools">${scope}${edited}
     ${edit?button(icon('Pencil',14)+(f.uploaded?'Rename':'Edit'),'file-editor',f.id,'btn'):`<span class="pill">Read-only</span>`}
     ${edit&&f.type==='Drafts'?button(f.mail?'Copy body to a page':'Save as page','file-promote',f.id,'btn'):''}
     ${edit?button('Earlier versions','history',f.id,'quiet'):''}
@@ -66,7 +69,8 @@ function renderPreview(f){
       <div class="fill"></div>
       ${f.uploaded && mine(f) && !['Video','Audio'].includes(f.type)?button('Add to Brain','source-file',f.id,'quiet'):''}
       ${thread && job?button(icon('MessageCircle')+'From '+h(maker),'job',job.id,'btn'):''}
-      ${ask?button('Ask '+h(assistant.name),'ask-file',f.id,'btn'):''}
+      ${f.type==='Pages'&&mine(f)&&!f.room?button(icon('MessagesSquare')+'Page chat','open-page',f.id,'btn'):
+        ask?button('Ask '+h(assistant.name),'ask-file',f.id,'btn'):''}
     </footer>`,{form:false,width:996,cls:'file-preview'})
   const media=$('video,audio,img',box)
   if(media) {
@@ -137,13 +141,14 @@ on('file-share',value=>{
   if(scope===f.scope) return
   confirmAction('Change access?',scope==='workspace'?'Everyone in the workspace can read and export this page. Private conversations stay private.':'Other members will lose access to this page. Copies already downloaded will remain.','Change access',async()=>{
     await action('artifact.share',{...rev(f),scope})
-    await fire('preview',key)
+    if(s.page!=='pages'||s.id!==key)await fire('preview',key)
   })
 })
 on('delete-file',key=>{
   const f=get(key)
   confirmAction('Delete '+f.name+'?', 'This removes the file and its saved versions for everyone who has access.','Delete',async()=>{
     await action('artifact.delete',rev(f))
+    if(s.page==='pages'&&s.id===key)navigate('artifacts')
     toast('Deleted')
   },true)
 })
@@ -164,7 +169,7 @@ function editor(f,type){
     cls:'file-editor',width:786,init:wireAudience,submit:async vals=>{
       const values={name:vals.name,text:vals.text,working:!!vals.working}
       const updated=existing?await action('artifact.edit',{...values,...rev(f)}):await action('artifact.create',{...values,...readAudience(vals),type})
-      await fire('preview',updated.id)
+      if(s.page!=='pages'||s.id!==updated.id)await fire('preview',updated.id)
     }})
 }
 on('file-editor',key=>get(key)?readRecord(key,f=>editor(f,f.type)):editor({},key||'Pages'))

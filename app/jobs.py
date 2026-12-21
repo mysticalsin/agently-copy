@@ -57,6 +57,7 @@ class Send(Input):
     attachments: list[str] = Field(default_factory=list, max_length=20)
     skill: str = ""
     handoff: str = ""
+    pageVersion: int | None = Field(None, ge=1)
 
 
 def permission(original, agent, shared, room=None):
@@ -129,6 +130,11 @@ def submit(ctx, p, *, retry="", schedule="", child_of=""):
                phase="plan", status="queued", steps=[], citations=[], wait="", question="",
                started=0, ended=0, answer="", result="", output="", proposal=None, decision="",
                retryOf=retry, handoff=p.handoff, schedule=schedule)
+    if thread["type"] == "page":
+        from .page_chats import attach
+        attach(ctx, job, thread, agent, p.pageVersion)
+    else:
+        valid(p.pageVersion is None, "Use the page chat for this request.")
     if p.handoff:
         history.handoff(ctx, job, prior, agent, room)
     if child_of:
@@ -177,6 +183,11 @@ def retry(ctx, p):
     if schedule:
         schedules.mark_job(ctx, schedule, attempt, now(), "Retry")
         ctx.save(schedule)
+    if job.get("pageTarget"):
+        from .page_chats import check
+        check(ctx, job)
+        attempt["pageTarget"] = job["pageTarget"]
+        return ctx.save(attempt)
     if job.get("noteTarget"):
         # Even after a denial, never reinterpret "that" as a different note.
         attempt["noteTarget"] = job["noteTarget"]
@@ -225,6 +236,12 @@ def respond(ctx, p):
         allowed = ("forget",) if forget else ("approve", "edit")
         valid(job["wait"] in ("approval", "draft") and p.choice in allowed,
               "Use the approval controls to decide.")
+        if job.get("pageTarget"):
+            validate_job(ctx, job)
+            if p.choice == "edit":
+                from .page_chats import check
+                page = check(ctx, job)
+                valid(p.name == page["name"] and p.text != page["text"], "Only change the page contents.")
         if job.get("noteTarget"):
             from .note_requests import check
             validate_job(ctx, job)
@@ -244,8 +261,11 @@ def respond(ctx, p):
             check_call(ctx, ToolCall.model_validate(job["toolCall"]))
         if p.choice == "edit":
             valid(p.text and p.name, "Review the title and contents.")
-            job["proposal"].update(name=filename(p.name), text=p.text)
-            if job["proposal"]["tool"] not in ("remember", "correct"):
+            if job.get("pageTarget"):
+                job["proposal"]["text"] = p.text
+            else:
+                job["proposal"].update(name=filename(p.name), text=p.text)
+            if job["proposal"]["tool"] not in ("remember", "correct", "revise"):
                 job["question"] = f"Save {job['proposal']['name']}?"
             job["edited"] = True
             step(job, "Proposal edited. Awaiting a new decision.")
@@ -274,6 +294,8 @@ def redirect(ctx, p):
     # transaction rolls back, leaving the original card available.
     follow = submit(ctx, Send(thread=job["thread"], prompt=p.text, delegate=job["agent"]))
     follow["revises"] = job["id"]
+    if job.get("pageTarget"):
+        follow["pageTarget"] = job["pageTarget"]
     if follow["permission"] == "Just do it":
         follow["permission"] = "Ask me first"
     ctx.save(follow)
@@ -305,6 +327,9 @@ def validate_job(ctx, job):
         item = ctx.get(citation["id"], "knowledge")
         valid(item["version"] == citation["version"] and permitted(ctx, item, agent["id"], room),
               "A source changed or was withdrawn. Review the latest source before retrying.")
+    if job.get("pageTarget"):
+        from .page_chats import check
+        check(ctx, job)
     if job.get("workflow"):
         from .workflows import validate_team
         validate_team(ctx, job)

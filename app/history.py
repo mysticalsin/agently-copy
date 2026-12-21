@@ -13,6 +13,15 @@ MAX_TURNS = 7
 MAX_REFERENCES = 200
 
 
+def previous(ctx, job):
+    """Return the immediate previous turn, even if it failed or is still running."""
+    prior = unpack(ctx.one(
+        "SELECT * FROM entries WHERE workspace=? AND kind='job' AND json_extract(data,'$.thread')=? "
+        "AND rowid<(SELECT rowid FROM entries WHERE id=? AND workspace=?) ORDER BY rowid DESC LIMIT 1",
+        ctx.wid, job["thread"], job["id"], ctx.wid))
+    return prior if ctx.visible(prior) else None
+
+
 def recent(ctx, thread_id, before="", cutoff=None):
     # rowid gives an ordering even if two actions share a millisecond. New
     # branches pin exact completed IDs. The time cutoff is for earlier databases.
@@ -36,6 +45,9 @@ def references(job):
     refs = dict(job.get("evidence", {}))
     refs.update(job.get("fileVersions", {}))
     refs.update({c["id"]: c["version"] for c in job["citations"]})
+    if job.get("pageTarget"):
+        target = job["pageTarget"]
+        refs[target["id"]] = target["version"]
     return refs
 
 
@@ -62,7 +74,7 @@ def allowed(ctx, refs, agent, room):
 def inherit(ctx, job, prior, agent, room):
     # Suggestions may contain unreviewed or superseded text even if the
     # ultimate memory was accepted. Retrieve the approved entry via Brain.
-    if (prior.get("proposal") or {}).get("tool") in ("remember", "MCP", "email", "correct", "forget") or prior.get("parentJob"):
+    if (prior.get("proposal") or {}).get("tool") in ("remember", "MCP", "email", "correct", "forget", "revise") or prior.get("parentJob"):
         return False
     refs = references(prior)
     combined = {**job.get("evidence", {}), **refs}
@@ -75,7 +87,7 @@ def inherit(ctx, job, prior, agent, room):
 
 def handoff(ctx, job, prior, agent, room):
     valid(prior["thread"] == job["thread"] and prior["status"] == "completed"
-          and inherit(ctx, job, prior, agent, room),
+          and not prior.get("pageTarget") and inherit(ctx, job, prior, agent, room),
           "The result or its sources are unavailable to this agent. Review their access.")
 
 

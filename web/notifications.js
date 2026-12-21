@@ -109,6 +109,7 @@ export function shouldNotify(job){
   }
   return job.status==='failed'||(job.status==='completed' && level==='Everything')
 }
+const noticeTarget=job=>job.kind==='workflowProposal'?'flow-plan':job.kind==='noteCheck'?'note-check':'job'
 const notices=new Map()
 function closeNotice(id){
   const entry=notices.get(id)
@@ -130,7 +131,7 @@ function banner(job,message){
     notice.onclick=guard(async()=>{
       if(s.ws?.id===wid&&get(job.id)){
         window.focus()
-        await fire(job.kind==='workflowProposal'?'flow-plan':'job',job.id)
+        await fire(noticeTarget(job),job.id)
       }
       notice.close()
     })
@@ -147,7 +148,7 @@ document.addEventListener('job-state',e=>{
   if(!shouldNotify(job)||quietNow(p))return
   const decision=needsAction(job)
   const plan=get(job.schedule)
-  const subject=job.kind==='workflowProposal'?job.spec.name:plan?plan.name+' · '+(job.result||job.question):job.prompt
+  const subject=job.kind==='noteCheck'?'Out-of-date note':job.kind==='workflowProposal'?job.spec.name:plan?plan.name+' · '+(job.result||job.question):job.prompt
   const title=decision?'A decision needs your attention':job.status==='failed'?'An agent needs help':'An agent finished'
   const text=p.detailed?title+' · '+subject.slice(0,64):title
   if(!document.hasFocus()){
@@ -156,7 +157,9 @@ document.addEventListener('job-state',e=>{
   }
   const item=document.createElement('div')
   item.className='toast flex agent-notice'
-  item.innerHTML=h(text)+' '+button(decision?'Review':'Open',job.kind==='workflowProposal'?'flow-plan':'job',job.id,'link')
+  item.dataset.notice=job.id
+  item.dataset.outcome=decision?'waiting':job.status
+  item.innerHTML=h(text)+' '+button(decision?'Review':'Open',noticeTarget(job),job.id,'link')
   item.onclick=()=>item.remove()
   document.querySelector('#alerts').append(item)
   setTimeout(()=>item.remove(),4200)
@@ -169,5 +172,11 @@ afterDraw(()=>{
   const n=waiting().length,p=s.ws.personal
   document.title=(p.count&&n?'('+n+') ':'')+s.ws.name+' · Agently Local'
   for(const id of notices.keys())if(!get(id)||!shouldNotify(get(id))||!p.banners)closeNotice(id)
+  // An action may advance to queued, completed, or revoked before 4.2s.
+  // A stale Review link must not obscure the current outcome.
+  for(const el of document.querySelectorAll('.agent-notice')){
+    const item=get(el.dataset.notice)
+    if(!item||!shouldNotify(item)||el.dataset.outcome!==(needsAction(item)?'waiting':item.status))el.remove()
+  }
   if(paused() && p.pause!==forever)expiry=setTimeout(()=>draw(),Math.min(2147483647,p.pause-Date.now()+1))
 })

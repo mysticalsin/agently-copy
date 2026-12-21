@@ -76,7 +76,14 @@ def share(ctx, p):
     valid(not ctx.one("SELECT 1 FROM entries WHERE workspace=? AND kind='source' AND "
                       "json_extract(data,'$.artifact')=?", ctx.wid, item["id"]),
           "This page is a Brain source. Make a separate copy to change its audience.")
-    item["scope"] = p.scope
+    if item["scope"] == p.scope:
+        return item
+    item.update(scope=p.scope, sharingChanged=True)
+    item.pop("lastEdit", None)
+    for thread in ctx.all("thread"):
+        if thread.get("page") == item["id"] and thread["owner"] == ctx.actor:
+            thread.update(parent="", fork=[])
+            ctx.save(thread)
     # A page can keep provenance without granting access to its private conversation.
     return ctx.save(item)
 
@@ -101,6 +108,7 @@ class Revise(Edit):
 def edit(ctx, p):
     item = ctx.get(p.id, "artifact", own=True, version=p.version)
     item.update(name=filename(p.name), working=p.working)
+    item.pop("lastEdit", None)
     if p.text is not None:
         valid(not item["uploaded"], "Create an editable copy first.")
         item.update(text=p.text, size=len(p.text.encode()))
@@ -148,6 +156,19 @@ def delete(ctx, p):
     ctx.remove(item)
 
 
+def present(ctx, item):
+    """Strip private edit and conversation pointers from a workspace reader."""
+    if item["owner"] == ctx.actor or item["scope"] != "workspace":
+        return item
+    item = item.copy()
+    item.pop("lastEdit", None)
+    item.pop("sharingChanged", None)
+    for key in ("job", "thread", "maker", "agent"):
+        if item.get(key) and not ctx.visible(ctx._load(item[key])):
+            item[key] = ""
+    return item
+
+
 def versions(ctx, key):
     item = ctx.get(key, own=True)
     valid(item["kind"] in ("agent", "artifact", "knowledge", "skill", "source"), "No revisions.")
@@ -183,6 +204,8 @@ def restore(ctx, p):
         if item["inferred"]:
             item.update(state="pending", reviewed=0, reviewer="")
     item.update({k: values[k] for k in fields[item["kind"]]})
+    if item["kind"] == "artifact":
+        item.pop("lastEdit", None)
     return ctx.save(item, history=True)
 
 

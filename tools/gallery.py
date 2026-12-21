@@ -710,6 +710,51 @@ class Studio:
         p.locator('[data-widget="Schedules"] .ticket').click()
         self.shot("U-schedule-card", "Same question answered and write pending on the schedule")
 
+    def page_chat(self):
+        self.chat("Company writer")
+        body = ("# October board brief\n\n## Team\n\nFour people joined the studio. Onboarding runs on Fridays."
+                "\n\n## Revenue\n\nOrders grew 12%. Renewals held steady."
+                "\n\n\x60\x60\x60chart\nRenewals | 84\nNew customers | 32\n\x60\x60\x60"
+                "\n\n## Next steps\n\n1. Review pricing.\n2. Book the board meeting.")
+        p = self.p
+        first = self.run("/page Board brief | " + body)
+        if p.locator('.conversation [data-cmd=show-request]:visible').count():
+            self.click("Show all", ".conversation")
+            p.locator("#dialog pre").press("End")
+        with p.expect_response(lambda res: res.url.endswith("/action/job.respond")):
+            self.click("Save page")
+        self.advance(first["id"], 2)
+        self.click("Board brief", ".conversation .result-links")
+        self.shot("U-page-open", "An authored board brief with a local chart and its originating conversation")
+        self.click("Page chat", "#dialog")
+        p.wait_for_selector(".page-paper")
+        self.shot("U-page-chat", "Page and private discussion with the maker and original request")
+        self.click("Edit with Company writer")
+        self.shot("U-page-tools", "Available local edits and disconnected rewrite")
+        self.esc()
+        edit = self.run("Shorter, and put revenue first", surface=".page-discussion")
+        self.shot("U-page-review", "Review the proposed revision beside the page")
+        if p.locator('.page-discussion [data-cmd=show-request]:visible').count():
+            self.click("Show all", ".page-discussion")
+            p.locator("#dialog pre").press("End")
+            self.shot("U-page-full", "Read the full proposed replacement before saving")
+        with p.expect_response(lambda res: res.url.endswith("/action/job.respond")):
+            self.click("Update page")
+        self.advance(edit["id"], 2, ".page-discussion")
+        expect(p.locator(".page-paper h3").first).to_have_text("Revenue")
+        self.shot("U-page-revised", "A new revision on the original page with editor attribution and Undo")
+        self.click("Earlier versions")
+        p.locator("#dialog .revision summary").first.click()
+        self.shot("U-page-history", "The earlier board brief remains available to restore")
+        self.esc()
+        self.click("Undo")
+        self.shot("U-page-undo", "Review the restore and retain the edit in history")
+        self.click("Undo edit", "#dialog")
+        expect(p.locator(".page-paper h3").first).to_have_text("Team")
+        self.click("Just me")
+        p.get_by_role("menuitem", name="Everyone in the workspace").click()
+        self.shot("U-page-share", "Review workspace access without sharing the chat")
+
     def note_chat(self):
         self.act("brain.add", title="Venue", text="The Cedar Fair is in the south hall.")
         self.prefs(dock=True, notch=False, transient=False, dockY=52)
@@ -917,7 +962,7 @@ class Studio:
 
 
 SCENES = ("reference", "catalogs", "creation", "panels", "loading", "agent_settings", "settings",
-          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "attention", "schedules", "review", "corrections", "note_chat")
+          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "attention", "schedules", "review", "corrections", "note_chat", "page_chat")
 
 
 def index(captures):

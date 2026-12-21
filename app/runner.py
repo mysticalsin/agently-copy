@@ -8,7 +8,7 @@ import re
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from . import brain, history, note_requests, plans, schedule_review, skills, workflows
+from . import brain, history, note_requests, page_chats, page_edits, plans, schedule_review, skills, workflows
 from .catalog import TEAMS
 from .extract import filename
 from .jobs import finish, step, validate_job
@@ -128,6 +128,17 @@ def prepare(ctx, job):
         return workflows.run_card(ctx, job)
     thread, room, agent, files = validate_job(ctx, job)
     tool, arg = parse(job["prompt"], agent)
+    if tool == "chat" and not job["skill"]:
+        edit = page_edits.literal(arg)
+        if edit:
+            # A terse instruction in an unrelated conversation still belongs
+            # to its chat model. Only an actual page reply can imply an edit.
+            previous = history.previous(ctx, job)
+            if "pageTarget" in job or previous and (previous.get("proposal") or {}).get("tool") in (
+                    "page", "brief", "revise"):
+                tool, arg = edit
+    if "pageTarget" in job or tool in page_edits.TOOLS:
+        return page_chats.plan(ctx, job, thread, agent, tool, arg)
     docs = []
     if files:
         docs = [f"{f['name']}\n{f['text']}" for f in files if f["text"]]
@@ -190,7 +201,7 @@ def prepare(ctx, job):
     if tool == "help":
         return finish(ctx, job, "completed",
                       "Local tools\n/search topic\n/today\n/summary\n/actions\n/brief topic\n"
-                      "/page title | body\n/draft title | body\n/file name.txt | contents\n"
+                      "/page title | body\n/replace exact text | new text (after a page)\n/draft title | body\n/file name.txt | contents\n"
                       "/check-file new.txt | contents\n/room name (Linus)\n/work card (room)\n"
                       "/remember text\n/correct note title | full replacement (Linus)\n"
                       "/forget note title (Linus)\nUse + to attach files or delegate to an agent.")
@@ -256,6 +267,8 @@ def apply(ctx, job):
     tool = change["tool"]
     if tool in note_requests.TOOLS:
         return note_requests.apply(ctx, job)
+    if tool == "revise":
+        return page_chats.apply(ctx, job)
     if tool == "email":
         from .mail import keep
         return keep(ctx, job)
@@ -270,5 +283,5 @@ def apply(ctx, job):
         item = author(ctx, Page(**scope, name=change["name"], text=change["text"], type=kind), job)
         result = f"Saved {item['name']} in {kind}."
         step(job, f"Created {item['name']}", kind)
-    job.update(output=item["id"])
+    job.update(output=item["id"], outputVersion=item["version"])
     return finish(ctx, job, "completed", result)

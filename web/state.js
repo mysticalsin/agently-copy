@@ -102,6 +102,10 @@ async function install(wid, reset=false, background=false) {
       announce(j.agentName+' '+(j.wait||j.status))
       document.dispatchEvent(new CustomEvent('job-state',{detail:j}))
     }
+    for(const check of all('noteCheck'))if(!old.has(check.id)){
+      announce('Out-of-date note')
+      document.dispatchEvent(new CustomEvent('job-state',{detail:check}))
+    }
     for(const p of all('workflowProposal'))if(!old.has(p.id)&&needsAction(p)){
       announce('Workflow proposal needs you')
       document.dispatchEvent(new CustomEvent('job-state',{detail:p}))
@@ -175,7 +179,7 @@ export function openJob(job) {
   if(job?.parentJob)job=get(job.parentJob)
   if(!job) return toast('This conversation is unavailable.',true)
   const t=get(job.thread)
-  navigate('agents/'+t.target+'/'+t.id)
+  navigate(t.type==='page'&&get(t.page)?'pages/'+t.page:'agents/'+t.target+'/'+t.id)
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
     const card=$('[data-job="'+job.id+'"]')
     card?.scrollIntoView({block:'center',behavior:'smooth'})

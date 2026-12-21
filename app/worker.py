@@ -198,4 +198,7 @@ class Worker:
             valid(False, "No response from the selected local model. Check the connection and retry.")
         job.update(usage=usage)
         jobs.step(job, "Received a reply", "Local model")
+        if job.get("modelRevision"):
+            from .page_chats import propose
+            return propose(ctx, job, reply)
         jobs.finish(ctx, job, "completed", reply)

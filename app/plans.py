@@ -2,6 +2,7 @@
 
 import re
 
+from . import history
 from .actions import Target, action
 from .extract import filename
 from .jobs import Send, finish, step, submit, validate_job
@@ -73,12 +74,7 @@ def followup(ctx, job, arg):
         return False
     if not re.match(r"^(yes|no|ok|okay|confirm|go ahead)\b", arg, re.I):
         return False
-    previous = None
-    for turn in ctx.all("job"):
-        if turn["id"] == job["id"]:
-            break
-        if turn["thread"] == job["thread"]:
-            previous = turn
+    previous = history.previous(ctx, job)
     if not previous or "filePlan" not in previous or previous["agent"] != job["agent"]:
         return False
     job["replyTo"] = previous["id"]

@@ -58,11 +58,11 @@ on('history',key=>readRecord(key,history=>{
 on('restore-version',value=>{
   const [id,version,revision]=value.split('|')
   const item=get(id)
-  confirmAction('Restore this version?',item.inferred?'This will require another review before use.':'Your current version will remain in history.','Restore',async()=>{
+  confirmAction('Restore this version?',item.inferred?'This will require another review before use.':item.kind==='artifact'&&item.scope==='workspace'?'Everyone in the workspace will see this version. The current one stays in history.':'Your current version will remain in history.','Restore',async()=>{
     await action('restore',{id,version:+version,revision:+revision})
     dismiss()
     toast('Version restored')
-    if(item.kind==='artifact') await fire('preview',id)
+    if(item.kind==='artifact'&&(s.page!=='pages'||s.id!==id)) await fire('preview',id)
     if(item.kind==='knowledge') await fire('knowledge',id)
   })
 })

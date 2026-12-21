@@ -113,7 +113,7 @@ def check_call(ctx, p):
     server, spec = current(ctx, p)
     valid(p.name in server["enabled"], "Turn on this read tool in Connections first.")
     thread = ctx.get(p.thread, "thread", own=True)
-    valid(thread["scope"] == "private" and not thread["room"] and not thread["closed"],
+    valid(thread["scope"] == "private" and thread["type"] != "page" and not thread["room"] and not thread["closed"],
           "Use your own open chat outside a room.")
     agent = ctx.get(thread["target"], "agent", own=True)
     valid(agent["permission"] != "Read only", "This agent cannot use a local server in Read only mode.")

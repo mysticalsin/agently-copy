@@ -49,7 +49,7 @@ def proposal(p):
 def begin(ctx, p, *, retry=""):
     spec = proposal(p)
     thread = ctx.get(p.thread, "thread", own=True)
-    valid(thread["scope"] == "private" and not thread["room"], "Use a personal chat for email drafts.")
+    valid(thread["scope"] == "private" and thread["type"] != "page" and not thread["room"], "Use a personal chat for email drafts.")
     agent = ctx.get(thread["target"], "agent", own=True)
     valid("Drafts" in agent["tools"], "Drafts are off for this agent.")
     valid(agent["permission"] != "Read only", "Read only prevents draft creation.")

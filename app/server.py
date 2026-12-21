@@ -65,6 +65,7 @@ def snapshot(ctx):
     for index, item in enumerate(entries):
         if item["kind"] == "artifact":
             item.pop("text")
+            entries[index] = library.present(ctx, item)
         if item["kind"] == "source":
             item.pop("original")
         if item["kind"] == "schedule":
@@ -260,6 +261,8 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
             obj = ctx.get(key)
             if obj["kind"] == "schedule":
                 return schedules.present(ctx, obj)
+            if obj["kind"] == "artifact":
+                return library.present(ctx, obj)
             obj.pop("claim", None)
             return obj
 

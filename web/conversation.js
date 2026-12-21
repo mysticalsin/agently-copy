@@ -67,6 +67,13 @@ function greeting(a) {
   return `Hi, I’m ${a.name}. What would you like to work on first?`
 }
 function intro(target,thread) {
+  if (thread.type==='page') {
+    const page=get(thread.page), origin=get(thread.fork?.[0])
+    return `<div class="intro branch-intro">${icon('FileText',28)}<h2>${h(page?.name||'Page removed')}</h2>
+      <p>${page?'This chat is private. Review each change before saving.':'This earlier chat remains available to read.'}</p>
+      ${page?button('Open page chat','open-page',page.id,'link'):''}</div>
+      ${origin?`<div class="bubble sent">${h(origin.prompt)}</div>`:''}`
+  }
   if (thread.type!=='main') {
     const prior=get(thread.job)
     return `<div class="intro branch-intro">${icon('MessagesSquare',32)}<h2>${h(thread.name)}</h2>
@@ -152,7 +159,7 @@ export function runCard(j,compact=false) {
     ${!running && !compact ?`<div class="run-actions flex">
       ${button(icon('ReceiptText',13)+' Receipt','receipt',j.id,'quiet')}
       ${canReply?button('Thread','job-thread',j.id,'quiet'):''}
-      ${j.status==='completed' && canReply && !j.toolCall && !['remember','email','correct','forget'].includes(j.proposal?.tool)?button('Hand off','handoff',j.id,'quiet'):''}
+      ${j.status==='completed' && canReply && !j.toolCall && !j.pageTarget && !['remember','email','correct','forget'].includes(j.proposal?.tool)?button('Hand off','handoff',j.id,'quiet'):''}
       ${j.status==='waiting' && mine(j)?button('Stop','stop',j.id,'quiet'):''}
       ${!j.replacedBy && ['failed','denied','cancelled'].includes(j.status) && mine(j)?
         (j.toolCall&&get(j.toolCall.id)?.version!==j.toolCall.version?button('Review connections','go','settings/connections','quiet'):
@@ -171,11 +178,13 @@ export function messages(thread,kind='main') {
     const now=dayLabel(j.created)
     const separator=last!==now?`<div class="day">${now}</div>`:''
     last=now
-    return separator+runCard(j,kind!=='main')
+    return separator+runCard(j,kind!=='main'&&kind!=='page')
   }).join('')
   const partial=kind!=='main'
+  const source=kind==='page'&&get(thread.fork?.[0])
+  const first=source?`<div class="page-origin"><small>From your original request</small><p>${h(source.prompt)}</p>${button('Open original chat','job',source.id,'link')}</div>`:''
   return `<div class="transcript" role="log" aria-label="${h(target.name)} conversation" data-scroll="${kind}-${thread.id}" data-bottom>
-    <div class="history">${partial?(history?'':`<div class="bubble">${h(kind==='side'?'What would you like to explore?':greeting(target))}</div>`):intro(target,thread)}${history}${!partial&&thread.type==='main'?setupCard(target):''}</div>
+    <div class="history">${kind==='page'?first:partial?(history?'':`<div class="bubble">${h(kind==='side'?'What would you like to explore?':greeting(target))}</div>`):intro(target,thread)}${history}${!partial&&thread.type==='main'?setupCard(target):''}</div>
   </div>`
 }
 function commands(thread) {
@@ -189,8 +198,9 @@ function commands(thread) {
 export function composer(thread,kind='main'){
   const d=draft(thread.id)
   const target=get(thread.target)
+  const page=thread.type==='page'
   const running=jobs(thread.id).find(j=>mine(j) && ['running','queued'].includes(j.status))
-  const hint=running?`Queue a message for when ${running.agentName} finishes`:`Message ${target.name}`
+  const hint=page?'Ask about this page or propose a change':running?`Queue a message for when ${running.agentName} finishes`:`Message ${target.name}`
   const chips=[...d.attachments.map(id=>['file',id,get(id)?.name||'Unavailable']),['delegate',d.delegate,get(d.delegate)?.name||'Unavailable agent'],
     ['handoff',d.handoff,'Previous result'],['skill',d.skill,get(d.skill)?.name||d.skill]].filter(([,id])=>id)
   return `<div class="compose-wrap">
@@ -252,7 +262,7 @@ document.addEventListener('submit',guard(async e=>{
     if(j) await fire('stop',j.id)
     return
   }
-  if(isScheduledAsk(d.text)){
+  if(get(id)?.type!=='page'&&isScheduledAsk(d.text)){
     if(d.attachments?.length||d.delegate||d.skill||d.handoff)
       return toast('Remove the attachments, skill or delegation before preparing a schedule.',true)
     return fire('schedule-prompt',id)
@@ -264,7 +274,8 @@ document.addEventListener('submit',guard(async e=>{
   signalDraft(id)
   $('.send',form).disabled=true
   try {
-    await action('job.send',{thread:id,prompt:text,delegate:d.delegate,attachments:d.attachments,skill:d.skill,handoff:d.handoff},{nonce})
+    const pageVersion=get(get(id)?.page)?.version
+    await action('job.send',{thread:id,pageVersion,prompt:text,delegate:d.delegate,attachments:d.attachments,skill:d.skill,handoff:d.handoff},{nonce})
     if(s.ws?.id!==wid)return
     if(d.nonce===nonce) s.drafts.delete(id)
     d.sending=false

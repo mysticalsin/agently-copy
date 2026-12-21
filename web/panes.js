@@ -26,6 +26,7 @@ export function paneThread(id) {
 }
 export function showThread(thread){
   if(!thread)return toast('This conversation is unavailable.',true)
+  if(thread.type==='page'&&get(thread.page))return navigate('pages/'+thread.page)
   if(s.page==='agents'&&s.extra.includes(thread.target)){
     dismiss()
     s.paneThreads[thread.target]=thread.id

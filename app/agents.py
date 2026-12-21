@@ -197,6 +197,9 @@ def branch(ctx, p):
 @action("thread.change", Change)
 def change_thread(ctx, p):
     item = ctx.get(p.id, "thread", version=p.version)
+    if item["type"] == "page":
+        require(item["owner"] == ctx.actor)
+        valid(set(p.changes) == {"model"}, "A page keeps its conversation.")
     if item["room"]:
         require(ctx.get(item["room"], "room")["owner"] == ctx.actor or
                 (item["type"] != "main" and item["owner"] == ctx.actor))

@@ -42,7 +42,7 @@ function navigation() {
   return `<nav class="nav-rail" aria-label="Main">
     ${nav.map(([glyph,name])=>{
       const key=name.toLowerCase()
-      const chosen=s.page===key || (key==='agents' && s.page==='rooms')
+      const chosen=s.page===key || (key==='artifacts'&&s.page==='pages') || (key==='agents' && s.page==='rooms')
       return ib(glyph,name,'go',key,selected(chosen),18,chosen?'aria-current="page"':'')
     }).join('')}
     <div class="fill"></div>
@@ -134,7 +134,7 @@ function searchable() {
     ['New room','room-form','','Plus'],['Hire an agent','hire','','Plus'],['Add knowledge','brain-new','','Brain'],
     ...agents().map(a=>[a.name,'agent',a.id,'Bot',a.title]),
     ...all('room').map(r=>[r.name,'agent',r.id,'UsersRound']),
-    ...all('thread').filter(t=>t.type!=='main').map(t=>[t.name,'go','agents/'+t.target+'/'+t.id,'MessageCircle']),
+    ...all('thread').filter(t=>t.type!=='main').map(t=>[t.type==='page'?'Page chat · '+(get(t.page)?.name||t.name):t.name,'show-thread',t.id,'MessageCircle']),
     ...all('artifact').map(a=>[a.name,'preview',a.id,'File',a.type]),
     ...all('knowledge').filter(k=>k.state==='approved' && get(k.source)?.enabled).map(k=>[k.title,'knowledge',k.id,'Brain',k.text]),
     ...all('schedule').map(a=>[a.name,'schedule',a.id,'Repeat',a.prompt]),

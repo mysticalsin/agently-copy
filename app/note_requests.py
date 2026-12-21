@@ -7,10 +7,10 @@ a retry or a natural-language "yes" cannot retarget or approve a correction.
 
 import re
 
-from . import brain
+from . import brain, history
 from .actions import Edit
 from .jobs import finish, step
-from .store import unpack, valid
+from .store import valid
 
 TOOLS = ("correct", "forget")
 HINT = ("Choose one approved personal note with its exact title. "
@@ -29,10 +29,7 @@ def literal(text):
 
 def previous(ctx, job):
     """Only the immediately preceding reply from Linus with one direct citation."""
-    prior = unpack(ctx.one(
-        "SELECT * FROM entries WHERE workspace=? AND kind='job' AND json_extract(data,'$.thread')=? "
-        "AND rowid<(SELECT rowid FROM entries WHERE id=? AND workspace=?) ORDER BY rowid DESC LIMIT 1",
-        ctx.wid, job["thread"], job["id"], ctx.wid))
+    prior = history.previous(ctx, job)
     valid(ctx.visible(prior) and prior["status"] == "completed" and prior["owner"] == ctx.actor
           and prior["agent"] == job["agent"] and prior["ended"] <= job["created"]
           and not prior["delegatedBy"] and not prior["handoff"] and not prior["attachments"]
