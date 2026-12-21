@@ -272,3 +272,12 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-browse-receipt | [Receipt with addresses, timing and the change of page](examples/U-browse-receipt.png) | Local only | [BrowserRun](PARITY.md#browserrun) |
 | U-browse-refusal | [A real HTTP refusal while the panel is closed](examples/U-browse-refusal.png) | Local only | [BrowserBlock](PARITY.md#browserblock) |
 | U-browse-partial | [Completed with an explicit omission and the remaining public page](examples/U-browse-partial.png) | Local only | [BrowserBlock](PARITY.md#browserblock) |
+| U-dock-pick | [Pin menu with the remaining workspace agents](examples/U-dock-pick.png) | Local only | [DockKeys](PARITY.md#dockkeys) |
+| U-notch-run | [Live run in the activity strip and Canvas](examples/U-notch-run.png) | Local only | [Notch](PARITY.md#notch) |
+| U-dock-unread | [A temporary agent, unread indicator and a pending review](examples/U-dock-unread.png) | Local only | [DockUnread](PARITY.md#dockunread) |
+| U-dock-keep | [Keyboard menu for a temporary agent](examples/U-dock-keep.png) | Local only | [DockUnread](PARITY.md#dockunread) |
+| U-dock-reviewed | [Opening the floating chat clears the dot and leaves the decision pending](examples/U-dock-reviewed.png) | Local only | [DockUnread](PARITY.md#dockunread) |
+| U-dock-order | [Pinned agent moved one place with the keyboard, Linus stays first](examples/U-dock-order.png) | Local only | [DockKeys](PARITY.md#dockkeys) |
+| U-notch-hidden | [Notch content hidden while the workspace remains visible](examples/U-notch-hidden.png) | Local only | [Notch](PARITY.md#notch) |
+| U-dock-left | [Larger left dock, vertical position and chat clamped to the lower edge](examples/U-dock-left.png) | Local only | [DockDrag](PARITY.md#dockdrag) |
+| U-dock-strip | [A strip remains at the right edge when the dock hides](examples/U-dock-strip.png) | Local only | [DockDrag](PARITY.md#dockdrag) |

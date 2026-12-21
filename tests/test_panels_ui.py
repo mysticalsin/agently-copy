@@ -219,6 +219,7 @@ class Panels(BrowserCase):
         with p.expect_response(lambda r: r.url.endswith("/action/settings") and r.ok):
             p.mouse.up()
         expect(chat).to_be_visible()
+        expect(dock).to_have_attribute("aria-busy", "false")
         self.assertGreaterEqual(chat.bounding_box()["y"], 9)
         p.reload()
         expect(dock).to_be_visible()

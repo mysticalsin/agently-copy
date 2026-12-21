@@ -813,6 +813,64 @@ class Studio:
         expect(turn).to_have_attribute("aria-label", updated["agentName"] + " · " + updated["status"])
         return updated
 
+    def dock_activity(self):
+        p = self.p
+        self.prefs(dock=True, dots=True, transient=True, notch=True)
+        p.set_viewport_size(MAC_BAR)
+        self.navigate("canvas", ".agent-dock")
+        self.click("Pin an agent")
+        self.shot("U-dock-pick", "Pin menu with the remaining workspace agents")
+        p.get_by_role("menuitem", name="Research partner").click()
+        pin = p.get_by_role("button", name="Chat with Research partner")
+        expect(pin).to_be_visible()
+        writer = self.agents["Company writer"]
+        thread = next(t for t in self.items("thread") if t["target"] == writer)
+        key = self.act("job.send", thread=thread["id"],
+                       prompt="/page Project notes | Bring a notebook to the north trail.")["id"]
+        self.worker.tick()
+        expect(p.locator(".statusbar")).to_contain_text("1 working")
+        p.keyboard.press("Alt+Space")
+        expect(p.locator(".notch-content")).to_contain_text("Company writer")
+        self.shot("U-notch-run", "Live run in the activity strip and Canvas")
+        self.worker.tick()
+        expect(p.locator(".ticket")).to_contain_text("Company writer")
+        expect(p.locator(".new-dot")).to_have_count(1)
+        self.shot("U-dock-unread", "A temporary agent, unread indicator and a pending review")
+        self.esc()
+        temp = p.get_by_role("button", name="Chat with Company writer")
+        temp.press("Shift+F10")
+        self.shot("U-dock-keep", "Keyboard menu for a temporary agent")
+        self.esc()
+        temp.press("Enter")
+        expect(p.locator(".new-dot")).to_have_count(0)
+        self.shot("U-dock-reviewed", "Opening the floating chat clears the dot and leaves the decision pending")
+        self.click("Conversation menu", ".float-chat")
+        p.get_by_role("menuitem", name="Keep on the dock").click()
+        expect(p.locator(".dock-face.temporary")).to_have_count(0)
+        self.click("Close floating chat")
+        temp.press("Alt+ArrowUp")
+        expect(p.locator(".dock-face").nth(1)).to_have_accessible_name("Chat with Company writer")
+        temp.press("Shift+F10")
+        self.shot("U-dock-order", "Pinned agent moved one place with the keyboard, Linus stays first")
+        self.esc()
+        self.prefs(edge="Left", dockY=76, dockSize=120, discreet=True)
+        expect(p.locator(".dock-assembly.left")).to_be_visible()
+        p.keyboard.press("Alt+Space")
+        expect(p.locator(".notch-content")).to_contain_text("Details are hidden")
+        self.shot("U-notch-hidden", "Notch content hidden while the workspace remains visible")
+        self.esc()
+        temp.press("Enter")
+        expect(p.locator(".float-chat")).to_be_visible()
+        self.shot("U-dock-left", "Larger left dock, vertical position and chat clamped to the lower edge")
+        self.click("No", ".float-chat")
+        expect(p.locator(".float-chat .turn")).to_have_attribute("aria-label", "Company writer · denied")
+        self.click("Close floating chat")
+        self.prefs(edge="Right", hideDock=True, strip=True, discreet=False, dockY=50, dockSize=100)
+        expect(p.locator(".dock-assembly.auto-hide.right")).to_be_visible()
+        p.locator("#page").focus()
+        self.shot("U-dock-strip", "A strip remains at the right edge when the dock hides")
+        assert self.items("job")[-1]["id"] == key and not self.items("artifact")
+
     def floating(self):
         self.prefs(dock=True, notch=False, transient=False, dockY=52)
         self.navigate("artifacts", ".file-filter")
@@ -1348,7 +1406,7 @@ class Studio:
 
 
 SCENES = ("reference", "catalogs", "creation", "panels", "loading", "agent_settings", "settings",
-          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "attention", "schedules", "review", "corrections", "note_chat", "page_chat", "web_sources", "agent_browser", "onboarding", "find_agents", "documents", "text_reader", "folders", "folder_output")
+          "floating", "dock_activity", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "attention", "schedules", "review", "corrections", "note_chat", "page_chat", "web_sources", "agent_browser", "onboarding", "find_agents", "documents", "text_reader", "folders", "folder_output")
 
 
 def index(captures):
