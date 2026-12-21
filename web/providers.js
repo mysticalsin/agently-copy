@@ -13,7 +13,7 @@ const providers={
   'Your Grok plan':['Grok Build','X','Grok uses Grok Build with a Grok plan or xAI key. Neither is connected to this local server.']
 }
 const keys=['OpenCode Zen','OpenCode Go','OpenAI','Anthropic','Google Gemini','OpenRouter','xAI','Groq','DeepSeek','Mistral']
-const accountLimit='This local app does not sign into external accounts. Existing accounts in other apps are unaffected.'
+const accountLimit='This app does not sign into external accounts. Sign-in requires an authorized desktop integration and secure account storage. Existing sign-ins in other apps are unaffected.'
 const symbol=glyph=>`<span class="symbol">${icon(glyph,16)}</span>`
 const modelNames=()=>s.session.capabilities.models.slice(1)
 const ollamaDescription=()=>modelNames().length?
@@ -36,7 +36,7 @@ function report(data){
   const captions={
     ready:'All configured Ollama models were listed on this computer.',
     partial:'Some configured models were absent from the local server.',
-    disabled:'No Ollama models are enabled on this server.',
+    disabled:'No Ollama models are enabled.',
     missing:'None of the configured models were listed on the local server.',
     disconnected:'Could not reach the local Ollama service.',
     invalid:'The local service returned an unreadable model list.'
@@ -71,37 +71,50 @@ on('check-models',()=>inspect(dialog('Local models',checkRow()+
 
 function providerChoices(){
   return `<div class="setting-box">
-    ${setting('OpenCode free models','Hosted services may retain or use your prompts. This app has no connection to the OpenCode service. Use Local tools or a configured local model to keep work on this computer.',muted('Disconnected'))}
+    ${setting('OpenCode free models','Hosted models may use your prompts to improve their services. For private work, use Local tools or a model already running on your computer.',muted('Disconnected'))}
     ${checkRow()}
-    ${setting('GitHub Copilot','Requires browser sign-in.',button('Sign in','account-info','','btn'))}
+    ${setting('GitHub Copilot','Browser sign-in is unavailable on this server.',button('Sign in','account-info','','btn'))}
     ${keys.map(key=>`<section class="key-row"><div class="setting-row">
-      <div class="fill"><h4>${h(key)}</h4><p>Use a key from your provider account.</p></div>
+      <div class="fill"><h4>${h(key)}</h4><p>Requires a key from your provider.</p></div>
       ${button('Add key','key-info',key,'quiet','aria-expanded="false"')}</div>
       <div class="key-controls" hidden></div></section>`).join('')}
-    ${setting('LM Studio','This build only supports the Ollama service and local tools.',muted('Disconnected'))}
-    ${setting('Models',modelNames().join(', ')||'Local tools only. To enable existing Ollama models, list them in AGENTLY_OLLAMA_MODELS before starting this server.')}
+    ${setting('LM Studio','This host works with Local tools and Ollama. LM Studio is unavailable.',muted('Disconnected'))}
+    ${setting('Models',modelNames().join(', ')||'Local tools only. To enable existing Ollama models, list them in AGENTLY_OLLAMA_MODELS before starting this server. This does not install any model.')}
     ${setting('Agent browser','A read-only local reader is available on approved sites. It has no sign-in session.',muted('Local'))}</div>`
 }
 function hostSetup(cli,glyph){
-  return `<div class="setting-box">
+  const signedOut=cli==='Codex'
+  const hostInfo=signedOut?'This workspace has no Codex installation to manage or remove.':
+    'This computer needs a native host to install '+cli+', verify its source and manage updates. This server cannot manage software.'
+  return `<div class="setting-box host-setup" data-cli="${h(cli)}">
     ${setting(cli,'On this computer','','',glyph)}
     <p class="dialog-hint flex"><i class="dot"></i> Not set up</p>
     <div class="card">
-      ${setting(cli,'A native host is required to install, verify and manage this integration. This server will not download any software.')}
-      <button type="button" disabled class="btn">Install unavailable</button>
+      ${setting(cli,hostInfo)}
+      ${signedOut?'<div class="flex"><button type="button" disabled class="quiet">Remove</button><small>Unavailable on this host</small></div>':'<button type="button" disabled class="btn">Install unavailable</button>'}
       ${setting('Use another installation','Opening an existing executable would require a trusted desktop host.')}
       <button type="button" disabled class="quiet">Choose installation</button>
+      ${signedOut?setting('Not signed in','Sign-in requires an authorized desktop host that can store a session securely.',button('Sign in','account-info','','btn'),'plan-signin'):''}
     </div>
   </div>`
+}
+function accountControls(cli){
+  if(cli==='Grok Build')return ''
+  const chat=cli==='Codex'
+  return `<div class="setting-box">
+    ${chat?`<div class="plan-account"><h4>ChatGPT</h4>
+      <p class="dialog-hint">Signed out. This host has no connection to a ChatGPT account.</p>
+      <div class="flex">${muted('Default')}${button(icon('Ellipsis',15),'account-info','','ib','aria-label="Account details"')}</div>
+    </div>`:''}
+    ${button(icon('Plus',14)+' Add account','account-info','','quiet add-account')}
+    ${chat?setting('Disconnect','No account is connected here. Other apps keep their own sign-ins.',
+      '<button type="button" disabled class="quiet">Disconnect</button>','plan-disconnect'):''}</div>`
 }
 on('provider',name=>{
   const [cli,glyph,desc]=providers[name]
   const local=name===localPlan
-  const account=name==='Your Grok plan'?'':`<div class="setting-box">
-    ${cli==='Codex'?setting('ChatGPT',accountLimit,muted('Signed out')):''}
-    ${button(icon('Plus',14)+' Add account','account-info','','quiet add-account')}</div>`
-  const setup=`<div class="provider-scroll"><p class="dialog-hint">${h(desc)}</p>
-    ${local?providerChoices():account}${hostSetup(cli,glyph)}</div>`
+  const setup=`<div class="provider-scroll" data-provider="${h(cli)}"><p class="dialog-hint">${h(desc)}</p>
+    ${local?providerChoices():accountControls(cli)}${hostSetup(cli,glyph)}</div>`
   const body=dialog(name,setup,{form:false,cls:'side-sheet provider-sheet',width:450})
   if(local)return inspect(body)
 })

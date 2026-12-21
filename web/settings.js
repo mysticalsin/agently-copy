@@ -129,13 +129,13 @@ function privacy(){
   const policies=agents().filter(a=>a.permission==='Just do it'&&mine(a))
   return block('Always allowed',
     (policies.length?policies.map(a=>setting(a.name,'Private local writes',open('Ask me first','agent-permission',a.id+'|Ask me first'))).join(''):
-      setting('Nothing yet','No automatic local saves are enabled. Review each proposal to save a page, a file, a draft or a suggested memory. If you allow automatic saves for a private agent, you can return to Ask me first here. This build has no standing connected-app permissions.')),
+      setting('Nothing yet','No automatic local saves are enabled. Review each proposal to save a page, a file, a draft or a suggested memory. If you allow automatic saves for a private agent, you can return to Ask me first here. Local permission changes affect future runs. Connected tools require a separate review for each call. Website checks follow the settings you choose.')),
     'local writes in private chats')+
     block('Agent browsers',[...agents(),...all('room')].map(a=>setting(a.name,
       (a.kind==='room'?'Room · ':'')+'No website cookies are kept.',
       open('Clear history','browser-clear',a.id),'','Globe')).join(''),'each history stays separate in this window')+
     block('Your data',exportSetting()+
-      setting('Analytics cookies','No tracking cookies in this build.',muted('Off'))+setting('Usage analytics','Nothing sent to an analytics provider.',muted('Off')))+
+      setting('Analytics cookies','No tracking cookies in this build.',muted('Off'))+setting('Usage analytics','No analytics service is connected. Local records and the activity visible in your workspace stay on this server.',muted('Off')))+
     block('Danger zone',setting('Delete your account','There is no external account. Owners can remove a local workspace from its settings.',open('Workspace','go','settings/workspace',true)))
 }
 function devices(){

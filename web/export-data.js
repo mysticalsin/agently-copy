@@ -1,7 +1,7 @@
 import {s,draw,path} from './state.js'
 import {api,download} from './api.js'
 import {$,button,clock,confirmAction,date,dialog,h,on,toast} from './ui.js'
-import {setting,open} from './settings-ui.js'
+import {setting} from './settings-ui.js'
 
 const active=item=>['queued','preparing'].includes(item?.state)
 const size=bytes=>bytes>1048576?(bytes/1048576).toFixed(1)+' MiB':Math.max(1,Math.ceil(bytes/1024))+' KiB'
@@ -13,7 +13,7 @@ export function exportSetting(){
     item?.state==='failed'?'Retry':'Request export'
   const hint=item?.state==='ready'?`Your private ZIP is ready. Download by ${when(item.expires)}.`:
     active(item)?'Preparing your local archive…':'Your chats, notes, pages and uploaded files in one local ZIP. Available for seven days.'
-  return setting('Export everything',hint,open(label,'export-data'))
+  return setting('Export everything',hint,button(label,'export-data','','btn'))
 }
 function show(){
   const item=s.archive||{state:'none'}

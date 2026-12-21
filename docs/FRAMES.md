@@ -13,7 +13,7 @@ The table pairs 84 native frames across all eleven user recordings with screensh
 ## Findings
 
 - Matching Marketplace card heights and spacing reduced regional error from 14.892 to 7.914 for M-browse and from 12.045 to 6.487 for M-specialists. N-card moved from 9.181 to 5.890, N-sign-in from 9.534 to 6.026 and A-model from 9.227 to 7.067. Labels, symbols, sign-in availability and model choices still differ.
-- P-key went from 17.347 to 9.901. P-opencode grew from 10.989 to 12.474. The local sheet makes unsupported credential entry explicit. Matching the reference provider's successful sign-in state requires independent access and authorization. No credentials were created or submitted.
+- Correcting the sheet header, label wrapping, scroll gutter and account rows reduced P-opencode from 12.474 to 8.984, P-chatgpt from 9.618 to 7.217 and P-key from 9.901 to 8.651. The free model description and Ollama row now occupy 130 and 71 points. The signed-out screen does not establish how a successful connection works. No credentials were created or submitted.
 - Eight loading samples in R and A cover pending panels. The test harness holds a real API read open. The measurements only address the captured phase. Focus, animated opacity and time to usable content are separate checks.
 - X captures chat text and resumed thinking. A different synthetic prompt, message wrapping and timestamps contribute to a large regional difference. There is no reference outcome for approval, denial or persistence. F, W and the U outcomes are excluded from this table because there are no matching native recording frames.
 
@@ -62,20 +62,20 @@ python3 -m tools.frames --renders "$OUTPUT" --private-output "$OVERLAYS" \
 | <a name="n-card"></a>[N-card](examples/N-card.png) | 17.90 | (639, 205, 1089, 880) | 2.943 | 5.890 | 5.65% | 2.55% |
 | <a name="n-methods"></a>[N-methods](examples/N-methods.png) | 18.93 | (639, 602, 1089, 854) | 3.086 | 7.427 | 5.58% | 2.07% |
 | <a name="n-sign-in"></a>[N-sign-in](examples/N-sign-in.png) | 20.00 | (639, 205, 1089, 880) | 2.962 | 6.026 | 6.20% | 2.61% |
-| <a name="t-notifications"></a>[T-notifications](examples/T-notifications.png) | 2.40 | (668, 96, 1348, 1054) | 4.652 | 7.815 | 5.82% | 3.30% |
-| <a name="t-devices"></a>[T-devices](examples/T-devices.png) | 4.60 | (668, 96, 1348, 1054) | 5.036 | 8.915 | 7.21% | 4.20% |
-| <a name="t-privacy"></a>[T-privacy](examples/T-privacy.png) | 6.10 | (668, 96, 1348, 1054) | 5.384 | 9.919 | 7.74% | 4.56% |
-| <a name="t-plans-and-keys"></a>[T-plans-and-keys](examples/T-plans-and-keys.png) | 9.50 | (668, 96, 1348, 1054) | 4.884 | 8.476 | 6.67% | 3.93% |
-| <a name="t-how-agents-run"></a>[T-how-agents-run](examples/T-how-agents-run.png) | 10.60 | (668, 96, 1348, 1054) | 4.693 | 7.931 | 6.76% | 3.64% |
-| <a name="t-connected-agents"></a>[T-connected-agents](examples/T-connected-agents.png) | 12.18 | (668, 96, 1348, 1054) | 4.280 | 6.736 | 4.47% | 2.88% |
+| <a name="t-notifications"></a>[T-notifications](examples/T-notifications.png) | 2.40 | (668, 96, 1348, 1054) | 4.667 | 7.856 | 6.16% | 3.34% |
+| <a name="t-devices"></a>[T-devices](examples/T-devices.png) | 4.60 | (668, 96, 1348, 1054) | 5.030 | 8.897 | 7.32% | 4.24% |
+| <a name="t-privacy"></a>[T-privacy](examples/T-privacy.png) | 6.10 | (668, 96, 1348, 1054) | 5.376 | 9.895 | 7.60% | 4.42% |
+| <a name="t-plans-and-keys"></a>[T-plans-and-keys](examples/T-plans-and-keys.png) | 9.50 | (668, 96, 1348, 1054) | 4.743 | 8.070 | 5.93% | 3.70% |
+| <a name="t-how-agents-run"></a>[T-how-agents-run](examples/T-how-agents-run.png) | 10.60 | (668, 96, 1348, 1054) | 4.665 | 7.850 | 6.74% | 3.58% |
+| <a name="t-connected-agents"></a>[T-connected-agents](examples/T-connected-agents.png) | 12.18 | (668, 96, 1348, 1054) | 4.535 | 7.469 | 5.36% | 3.26% |
 | <a name="t-agent-dock"></a>[T-agent-dock](examples/T-agent-dock.png) | 13.00 | (668, 96, 1348, 1054) | 4.825 | 8.114 | 5.77% | 3.12% |
-| <a name="t-connections"></a>[T-connections](examples/T-connections.png) | 14.00 | (668, 96, 1348, 1054) | 4.953 | 8.678 | 7.23% | 4.19% |
-| <a name="p-opencode"></a>[P-opencode](examples/P-opencode.png) | 2.78 | (1268, 45, 1718, 1105) | 5.770 | 12.474 | 10.39% | 6.87% |
-| <a name="p-key"></a>[P-key](examples/P-key.png) | 5.07 | (1268, 45, 1718, 1105) | 5.120 | 9.901 | 8.10% | 5.02% |
-| <a name="p-chatgpt"></a>[P-chatgpt](examples/P-chatgpt.png) | 10.18 | (1268, 45, 1718, 1105) | 5.066 | 9.618 | 6.96% | 3.98% |
-| <a name="p-claude"></a>[P-claude](examples/P-claude.png) | 12.53 | (1268, 45, 1718, 1105) | 4.428 | 7.075 | 5.32% | 2.64% |
-| <a name="p-google"></a>[P-google](examples/P-google.png) | 14.68 | (1268, 45, 1718, 1105) | 4.458 | 7.174 | 5.37% | 2.68% |
-| <a name="p-grok"></a>[P-grok](examples/P-grok.png) | 16.46 | (1268, 45, 1718, 1105) | 4.434 | 7.060 | 4.95% | 2.62% |
+| <a name="t-connections"></a>[T-connections](examples/T-connections.png) | 14.00 | (668, 96, 1348, 1054) | 4.830 | 8.322 | 6.88% | 3.98% |
+| <a name="p-opencode"></a>[P-opencode](examples/P-opencode.png) | 2.78 | (1268, 45, 1718, 1105) | 4.857 | 8.984 | 7.22% | 4.56% |
+| <a name="p-key"></a>[P-key](examples/P-key.png) | 5.07 | (1268, 45, 1718, 1105) | 4.760 | 8.651 | 7.09% | 4.37% |
+| <a name="p-chatgpt"></a>[P-chatgpt](examples/P-chatgpt.png) | 10.18 | (1268, 45, 1718, 1105) | 4.422 | 7.217 | 5.76% | 3.32% |
+| <a name="p-claude"></a>[P-claude](examples/P-claude.png) | 12.53 | (1268, 45, 1718, 1105) | 3.967 | 5.415 | 3.82% | 2.07% |
+| <a name="p-google"></a>[P-google](examples/P-google.png) | 14.68 | (1268, 45, 1718, 1105) | 3.997 | 5.515 | 3.90% | 2.14% |
+| <a name="p-grok"></a>[P-grok](examples/P-grok.png) | 16.46 | (1268, 45, 1718, 1105) | 3.937 | 5.255 | 3.64% | 1.96% |
 | <a name="a-overview"></a>[A-overview](examples/A-overview.png) | 10.82 | (1275, 40, 1656, 1054) | 4.359 | 3.332 | 2.85% | 1.89% |
 | <a name="a-runs-on"></a>[A-runs-on](examples/A-runs-on.png) | 11.75 | (1275, 40, 1656, 1054) | 4.121 | 2.189 | 2.12% | 1.31% |
 | <a name="a-model"></a>[A-model](examples/A-model.png) | 14.15 | (672, 150, 1058, 935) | 3.461 | 7.067 | 6.05% | 3.33% |

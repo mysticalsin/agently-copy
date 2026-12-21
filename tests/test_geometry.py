@@ -106,3 +106,27 @@ class Geometry(BrowserCase):
         self.assertEqual((result["computer"], result["files"]), (1275, 1275))
         for alpha, code in zip(result["opacity"], observed):
             self.assertAlmostEqual(27 + alpha * (159 - 27), code, delta=3)
+
+    def test_provider_sheet_open_check_rows_and_disconnected_accounts(self):
+        p = self.p
+        self.server.act(self.wid, "settings", group="personal", values={"notch": True})
+        p.set_viewport_size({"width": 1728, "height": 1117})
+        p.goto(self.server.url + "#settings/plans")
+        expect(p.locator(".notch-trigger")).to_be_visible()
+        p.get_by_text("OpenCode free models, Ollama", exact=True).click()
+        expect(self.dialog.locator(".model-state")).to_have_attribute("aria-busy", "false")
+        p.locator("dialog").evaluate("d=>Promise.all(d.getAnimations().map(a=>a.finished))")
+        self.box(".provider-sheet", (1268, 45, 450, 1060))
+        self.box(".provider-scroll>.setting-box", (1289, 182, 398), 2)
+        self.box(".provider-scroll>.setting-box>.setting-row:first-child", (1308, 182, 360, 130), 2)
+        self.box(".provider-scroll .key-row", (1308, 452, 360, 70), 2)
+        self.assertEqual(self.dialog.locator(".key-row").count(), 10)
+        p.keyboard.press("Escape")
+        p.get_by_text("Your ChatGPT plan", exact=True).click()
+        expect(self.dialog.get_by_role("button", name="Disconnect")).to_be_disabled()
+        expect(self.dialog.get_by_role("button", name="Remove")).to_be_disabled()
+        p.locator("dialog").evaluate("d=>Promise.all(d.getAnimations().map(a=>a.finished))")
+        self.box(".host-setup", (1289, 434, 408), 2)
+        self.click("Account details", self.dialog)
+        expect(self.dialog.locator(".account-hint")).to_contain_text("secure account storage")
+        self.assertEqual(self.dialog.locator("input").count(), 0)

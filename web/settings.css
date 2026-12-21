@@ -106,7 +106,7 @@ button.setting-row {width:100%;border-radius:0}
 .setting-row>.symbol {width:36px;height:36px;border-radius:9px;flex:none}
 .settings-page:has(.jump) header {margin-bottom:22px}
 .settings-page[data-section=notifications] header p {max-width:540px}
-.jump {position:sticky;top:0;z-index:2;padding:8px 0;min-height:44px;margin:0 0 26px;gap:4px;overflow:auto;scrollbar-width:none;background:var(--base)}
+.jump {position:sticky;top:0;z-index:2;padding:8px 0;min-height:44px;margin:0 0 29px;gap:4px;overflow:auto;scrollbar-width:none;background:var(--base)}
 .jump button {height:28px;min-height:28px;flex-shrink:0;padding:4px 12px;border-radius:20px}
 .jump button.active {background:var(--hover);box-shadow:inset 0 0 0 1px var(--edge);color:var(--text)}
 .settings-page .setting-block {scroll-margin-top:56px}
@@ -140,7 +140,8 @@ button.setting-row {width:100%;border-radius:0}
   .notch-previews .screen {height:82px}
 }
 
-.provider-list .block-title {height:32px}
+.settings-page:has(.jump) .setting-row+.setting-row,.provider-scroll>.setting-box>.setting-row+.setting-row {border-top:none;box-shadow:inset 0 1px var(--line)}
+.provider-list .block-title {height:20px;margin-bottom:21px}
 .provider-list .setting-row {min-height:70px}
 .provider-list .provider-row:not(.local) {min-height:90px}
 .provider-list .provider-row {gap:16px}
@@ -150,30 +151,44 @@ button.setting-row {width:100%;border-radius:0}
 .provider-list .provider-row:nth-child(4) .symbol .ico {color:#aa8edd}
 .provider-sheet {margin-right:10px;max-height:calc(100dvh - 24px);overflow:hidden}
 #app:has(.notch)~.provider-sheet {margin-top:calc(12px + var(--notch-space));height:calc(100dvh - 24px - var(--notch-space))}
-.provider-sheet .dialog-body {height:100%;padding:11px 0 0;gap:10px}
+.provider-sheet .dialog-body {height:100%;padding:15px 0 0;gap:14px}
 .provider-sheet .dialog-title {margin:0 20px}
 .provider-scroll {display:flex;flex-direction:column;gap:16px;padding:2px 20px 22px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .provider-scroll>* {flex:none}
-.provider-scroll .setting-box {padding:0 20px}
+.provider-scroll .setting-box {padding:0 19px;box-shadow:inset 0 0 0 1px var(--line)}
+.provider-scroll[data-provider="OpenCode"] {padding-right:30px}
+.provider-scroll[data-provider="OpenCode"]>.setting-box>.setting-row:nth-child(2) {min-height:71px}
 .provider-scroll .setting-row {min-height:70px}
 .provider-scroll .setting-row h4 {font-size:1rem}
 .provider-scroll .setting-row p,.provider-scroll .dialog-hint,.model-state p {font-size:.93rem;color:var(--muted);line-height:20px}
 .provider-scroll .add-account {margin:4px 0 4px 40px}
-.provider-scroll .card {margin:14px 0 16px;padding:14px 16px}
+.provider-scroll .card {margin:12px 0 16px;padding:13px 16px 10px;background:color-mix(in srgb,var(--base),var(--card) 42%);border-color:var(--line)}
+.provider-scroll .host-setup .dot {background:var(--muted)}
+.host-setup[data-cli="Claude Code"] .symbol {color:#f18458}
+.host-setup[data-cli="Antigravity CLI"] .symbol {color:#aa8edd}
+.provider-scroll[data-provider="Grok Build"]>.dialog-hint:first-child {margin-bottom:16px}
+.plan-account {padding:10px 6px 13px 52px}
+.plan-account h4 {line-height:20px;font-weight:500}
+.plan-account p {margin:3px 0 12px}
+.plan-account>.flex {gap:6px}
+.plan-account .setting-value {color:var(--muted)}
+.plan-disconnect {border-top:1px solid var(--line)}
+.provider-scroll .host-setup .setting-row:first-child {gap:16px}
 .provider-scroll .card .setting-row {padding:0 0 12px;min-height:0}
-.provider-scroll .card>.setting-row:not(:first-child) {margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.provider-scroll .card>.setting-row:not(:first-child) {margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.provider-scroll .card>.setting-row.plan-signin {padding-bottom:4px}
 .provider-scroll .model-state p {margin:0}
 .model-state p {overflow-wrap:anywhere}
 .provider-scroll .setting-value {max-width:108px}
 .provider-scroll .key-row,.provider-scroll .key-row+.setting-row {border-top:1px solid var(--line)}
-.provider-scroll .key-row .setting-row {min-height:69px;padding:13px 0}
+.provider-scroll .key-row .setting-row {min-height:69px;padding:12px 0 14px}
 .key-controls {padding:0 0 16px}
-.key-controls .line {margin:8px 0}
+.key-controls .line {margin:7px 0 9px}
 .key-readonly {background:var(--card);box-shadow:inset 0 0 0 1px var(--edge);border-radius:8px;padding:8px 12px;line-height:20px;color:var(--muted)}
 .key-readonly:focus {outline:3px solid var(--line)}
 @media(max-width:760px){
   .provider-list .setting-row {flex-wrap:wrap}
-  .provider-scroll,.provider-scroll .setting-box {padding-inline:12px}
+  .provider-scroll,.provider-scroll[data-provider],.provider-scroll .setting-box {padding-inline:12px}
   .provider-scroll .setting-row {flex-wrap:wrap}
 }
 
