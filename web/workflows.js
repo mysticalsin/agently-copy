@@ -1,3 +1,4 @@
+import {signalDraft} from './companion.js'
 import {action,all,get,mine,mainThread,draft,navigate} from './state.js'
 import {face,icon} from './icons.js'
 import {$,h,row,button,on,fire,dialog,area,field,select,footer,checked,rev,date,clock,toast} from './ui.js'
@@ -119,6 +120,7 @@ on('flow-request',room=>{
     ${footer('Add to message')}`,{submit:({topic})=>{
       d.nonce=null
       d.text='/work '+topic
+      signalDraft(t.id)
       navigate('agents/'+room)
       requestAnimationFrame(()=>$('.conversation textarea')?.focus())
     }})

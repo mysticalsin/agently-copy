@@ -90,6 +90,11 @@ class HTTP(Case):
         self.assertEqual(a["id"], b["id"])
         self.assertEqual(len(self.items("job")), 1)
         self.join()
+        batch = dict(requests=["client-event-123", "never-delivered"])
+        for client, accepted in ((self.me, ["client-event-123"]), (self.other, [])):
+            res = client.post(self.api + "/confirmations", json=batch)
+            self.assertEqual(res.json(), {"accepted": accepted})
+        self.assertEqual(self.me.post(self.api + "/confirmations", json={"requests": ["bad"]}).status_code, 422)
         action = self.api + "/action/workspace.delete"
         revision = self.me.get(self.api).json()["revision"]
         body = dict(name="Studio", revision=revision)

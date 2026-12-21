@@ -1,3 +1,4 @@
+import {signalDraft} from './companion.js'
 import {observeRequests,requestCard} from './decisions.js'
 import {s,action,get,lead,mine,all,agents,draft,draw} from './state.js'
 import {icon,face} from './icons.js'
@@ -39,7 +40,7 @@ export function scheduleEditor({existing,thread,prompt,name,finish}={}) {
       const values={...data,agent:fixed?agent.id:data.agent,room:schedule.room,enabled:!!data.enabled,
         interval:+data.interval,days:new FormData(box).getAll('days').map(Number)}
       await action('schedule.save',{...values,...(existing?rev(existing):{})})
-      if (thread && !finish) {s.drafts.delete(thread);draw()}
+      if (thread && !finish) {s.drafts.delete(thread);signalDraft(thread);draw()}
       if(finish) await finish()
       toast(existing?'Schedule updated':'Schedule created')
     }

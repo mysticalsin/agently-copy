@@ -7,6 +7,7 @@ import {s,all,get,mine,needsAction,agents,current,action,refresh,mainThread,draf
 import {api} from './api.js'
 import {$,$$,on,h,ib,button,menu,row,dialog,dismiss,field,area,footer,date,disabled,rev,guard,toast,relative,selected,empty,confirmAction,fields,segment} from './ui.js'
 import {icon,face} from './icons.js'
+import {signalDraft} from './companion.js'
 import {targetAgent,messages,composer,focusComposer,syncComposers} from './conversation.js'
 
 const topTools={Browser:'Globe',Computer:'Monitor',Files:'Folder',Drafts:'Mail','Side chat':'MessageCircle'}
@@ -176,6 +177,7 @@ on('side-add',id=>{
   if(combined.length>32000)return toast('Space is limited to 32,000 characters. Copy the part you need.',true)
   d.nonce=null
   d.text=combined
+  signalDraft(parent)
   if(s.sub && s.sub!==parent)navigate('agents/'+get(parent).target)
   draw()
   focusComposer(parent)

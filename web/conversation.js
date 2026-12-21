@@ -177,7 +177,7 @@ export function composer(thread,kind='main'){
   const target=get(thread.target)
   const running=jobs(thread.id).find(j=>mine(j) && ['running','queued'].includes(j.status))
   const hint=running?`Queue a message for when ${running.agentName} finishes`:`Message ${target.name}`
-  const chips=[...d.attachments.map(id=>['file',id,get(id)?.name||'Unavailable']),['delegate',d.delegate,get(d.delegate)?.name],
+  const chips=[...d.attachments.map(id=>['file',id,get(id)?.name||'Unavailable']),['delegate',d.delegate,get(d.delegate)?.name||'Unavailable agent'],
     ['handoff',d.handoff,'Previous result'],['skill',d.skill,get(d.skill)?.name||d.skill]].filter(([,id])=>id)
   return `<div class="compose-wrap">
     <form class="composer ${kind==='main'?'':'mini'}" data-thread="${thread.id}" data-context="${kind}">
@@ -245,6 +245,7 @@ document.addEventListener('submit',guard(async e=>{
   const wid=s.ws.id
   d.sending=true
   const nonce=d.nonce ||= crypto.randomUUID()
+  signalDraft(id)
   $('.send',form).disabled=true
   try {
     await action('job.send',{thread:id,prompt:text,delegate:d.delegate,attachments:d.attachments,skill:d.skill,handoff:d.handoff},{nonce})
@@ -332,6 +333,8 @@ on('from-library',id=>{
 })
 function chip(encoded,remove=false) {
   const [id,kind,value,prior]=encoded.split('|'), d=draft(id)
+  if(kind==='file'&&!remove&&d.attachments.length>=20&&!d.attachments.includes(value))
+    return toast('Attach up to 20 files to one message.',true)
   if(kind==='file') d.attachments=remove?d.attachments.filter(x=>x!==value):[...new Set([...d.attachments,value])]
   else d[kind]=remove?'':value
   if(kind==='delegate'){
@@ -348,6 +351,7 @@ on('pick-chip',key=>chip(key))
 on('remove-chip',key=>chip(key,true))
 async function attach(id, files) {
   const t=get(id), wid=s.ws.id
+  if(files.length+draft(id).attachments.length>20)return toast('Attach up to 20 files to one message.',true)
   for(const file of files) {
     if(s.ws.id!==wid) break
     const record=await upload(wid,file,{purpose:'chat',scope:t.scope,room:t.room})

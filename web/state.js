@@ -1,3 +1,4 @@
+import {pruneDrafts,restoreDrafts,reconcileDrafts} from './session-drafts.js'
 import {useZone} from './time.js'
 import {api,root} from './api.js'
 import {$,$$,announce,dismiss,fail,on,toast} from './ui.js'
@@ -84,6 +85,8 @@ async function install(wid, reset=false) {
   s.ws=data
   useZone(data.personal.zone)
   s.objects=new Map(data.entries.map(o=>[o.id,o]))
+  if(!previous)restoreDrafts(s)
+  reconcileDrafts(s,draw)
   s.offline=false
   s.error=''
   if (previous && previous.id===wid) {
@@ -186,12 +189,15 @@ export async function switchWorkspace(wid, preserve=false) {
     const session=await api('session')
     if(generation!==epoch)return
     s.session=session
+    pruneDrafts(session)
     lastUser=session.user.revision
     if(companion && !s.session.workspaces.some(w=>w.id===companion.workspace))return companion.close()
-    const key=companion?.workspace || [wid,localStorage.getItem(localKey())].find(id=>s.session.workspaces.some(w=>w.id===id))
+    let selected
+    try{selected=localStorage.getItem(localKey())}catch{}
+    const key=companion?.workspace || [wid,selected].find(id=>s.session.workspaces.some(w=>w.id===id))
       ||s.session.workspaces[0]?.id
     if (key) {
-      if(!companion)localStorage.setItem(localKey(),key)
+      if(!companion)try{localStorage.setItem(localKey(),key)}catch{}
       await install(key,true)
     }
     if(generation===epoch)s.offline=false

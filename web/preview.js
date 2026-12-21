@@ -1,3 +1,4 @@
+import {signalDraft} from './companion.js'
 import {ValidationError} from './validation.js'
 import {s,all,get,mine,who,action,afterDraw,lead,mainThread,navigate,draft} from './state.js'
 import {scopeLabel,readRecord,readAudience,wireAudience,audience} from './records.js'
@@ -98,10 +99,13 @@ on('ask-file',key=>{
   const thread=mainThread(agent.id)
   if(!thread||thread.closed) throw new ValidationError('Open this agent’s main chat first.')
   const d=draft(thread.id)
+  if(!d.attachments.includes(key)&&d.attachments.length>=20)throw new ValidationError('Attach up to 20 files to one message.')
   if(!d.attachments.includes(key)) d.attachments.push(key)
   d.nonce=null
   d.delegate=''
   d.handoff=''
+  d.skill=''
+  signalDraft(thread.id)
   navigate('agents/'+agent.id)
   requestAnimationFrame(()=>focusComposer(thread.id))
 })

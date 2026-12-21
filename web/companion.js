@@ -1,6 +1,7 @@
 // A user-initiated, same-origin Document Picture-in-Picture window. Its app
 // client has its own DOM, focus, scroll and polling. The windows share drafts,
 // never a serialized copy of a workspace, and the child cannot change workspace.
+import {rememberDraft} from './session-drafts.js'
 import {s,lead,draw,refresh,navigate,afterDraw,get} from './state.js'
 import {on,fire,toast,guard,$,dismiss} from './ui.js'
 
@@ -15,6 +16,7 @@ function changed(thread) {
   if(!thread || [...document.querySelectorAll('.composer')].some(el=>el.dataset.thread===thread))draw()
 }
 export function signalDraft(thread) {
+  rememberDraft(s,thread)
   if(host)host.changed(thread)
   else if(child && !child.closed)peerChanged?.(thread)
 }
@@ -23,6 +25,7 @@ function closeChild(){
   child?.close()
 }
 window.addEventListener('workspace-changing',closeChild)
+window.addEventListener('draft-delivered',event=>signalDraft(event.detail))
 afterDraw(()=>{if(child && !s.ws?.personal.dock)closeChild()})
 if(host)host.connect(changed)
 
@@ -67,7 +70,7 @@ async function detach(id) {
     win.agentlyCompanion=Object.freeze({
       workspace:wid,agent:agent.id,drafts:s.drafts,
       connect(fn){if(valid())peerChanged=fn},
-      changed(thread){if(valid())changed(thread)},
+      changed(thread){if(valid()){rememberDraft(s,thread);changed(thread)}},
       close(){if(valid())win.close()},
       browse:guard(async(agent,url)=>{
         if(!valid())return

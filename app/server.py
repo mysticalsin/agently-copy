@@ -20,6 +20,10 @@ from .worker import Worker
 STATIC = ROOT.parent / "web"
 
 
+class Confirmations(Input):
+    requests: list[str] = Field(max_length=100)
+
+
 class NewWorkspace(Input):
     name: str = Field(min_length=1, max_length=80)
 
@@ -186,6 +190,24 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
             ctx = context(db, wid)
             user = ctx.one("SELECT revision FROM accounts WHERE address=?", actor)
             return dict(workspace=ctx.revision, user=user["revision"])
+
+    @app.post("/api/w/{wid}/confirmations")
+    def confirmations(wid: str, batch: Confirmations):
+        """Reconcile an ambiguous response without resubmitting any message."""
+        with store.connect(False) as db:
+            ctx = context(db, wid)
+            requested = set(batch.requests)
+            valid(all(re.fullmatch(r"[a-zA-Z0-9-]{10,80}", key) for key in requested),
+                  "Invalid request ID.")
+            matched = []
+            for key in requested:
+                row = ctx.one("SELECT result FROM submissions WHERE workspace=? AND actor=? "
+                              "AND request_id=?", wid, actor, key)
+                if row:
+                    job = ctx._load(row["result"])
+                    if ctx.visible(job) and job["kind"] == "job" and job["owner"] == actor:
+                        matched.append(key)
+            return dict(accepted=matched)
 
     @app.post("/api/w/{wid}/action/{op}")
     def dispatch(wid: str, op: str, payload: dict, request: Request):
