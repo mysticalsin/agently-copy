@@ -510,6 +510,39 @@ class Studio:
         expect(p.locator(".request")).to_contain_text("This promise changed")
         self.shot("U-followup-stale", "Source withdrawal removes the option to save the old draft")
 
+    def first_task(self):
+        self.wid = self.server.post("workspaces", name="My Workspace")["id"]
+        self.prefs(name="Test", setup=True, dock=False)
+        p = self.p
+        for template in ("Meeting prep", "Company writer"):
+            self.navigate("marketplace", ".market-toolbar")
+            self.click("Agents", ".market-toolbar")
+            p.get_by_role("searchbox").fill(template)
+            self.click("Add agent")
+            card = p.locator(".setup-card")
+            if template == "Meeting prep":
+                expect(card).to_contain_text("Disconnected")
+                self.shot("U-hire-providers", "Meeting prep with its suggested services disconnected")
+                self.click("Later")
+                expect(card).to_contain_text("When should I work?")
+                self.shot("U-hire-timing", "Choose when to work or continue without a schedule")
+            self.click("Not now")
+            expect(card).to_contain_text("What can I use?")
+            if template == "Meeting prep":
+                card.locator("input[value=Drafts]").uncheck()
+                self.shot("U-hire-checks", "Limit tools before starting a first task")
+            self.click("Finish setup")
+            expect(p.locator(".first-job")).to_be_visible()
+            expect(p.locator("#alerts .toast")).to_have_count(0)
+            field = p.locator(".conversation .composer textarea")
+            if template == "Meeting prep":
+                expect(field).to_have_value("")
+                self.shot("U-hire-missing", "Missing apps and an optional local task")
+            else:
+                expect(field).to_have_value("/draft First article")
+                self.shot("U-hire-ready", "Company writer first task in the editable composer")
+        assert not self.items("job")
+
     def catalogs(self):
         p = self.p
         self.navigate("brain", ".brain-map")
@@ -1847,7 +1880,7 @@ class Studio:
         self.esc()
 
 
-SCENES = ("reference", "catalogs", "creation", "room_roster", "composer", "room_tasks", "room_requests", "panels", "loading", "agent_settings", "settings", "profile", "sessions",
+SCENES = ("reference", "catalogs", "first_task", "creation", "room_roster", "composer", "room_tasks", "room_requests", "panels", "loading", "agent_settings", "settings", "profile", "sessions",
           "floating", "dock_activity", "notch_activity", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "account_removal", "queue", "attention", "todos", "schedules", "review", "corrections", "note_chat", "page_chat", "web_sources", "agent_browser", "onboarding", "find_agents", "documents", "text_reader", "folders", "folder_output")
 
 
@@ -1921,7 +1954,7 @@ def main():
             if website:
                 guide(website)
             studio = Studio(stack, args.native, not args.private_only, website=website,
-                            new=method in ("onboarding", "find_agents"),
+                            new=method in ("onboarding", "find_agents", "first_task"),
                             folder="save" if method == "folder_output" else method == "folders",
                             models=names if method == "agent_settings" else (),
                             directory=stack.enter_context(service()) if method == "local_tools" else None)

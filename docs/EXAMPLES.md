@@ -351,3 +351,8 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | T-notch-preview | [Display previews and active sliders with idle activity hidden](examples/T-notch-preview.png) | [T 7.35 s](FRAMES.md#t-notch-preview) | [NotchSettings](PARITY.md#notchsettings) |
 | T-notch-options | [Behaviour and Cards with the idle indicator off](examples/T-notch-options.png) | [T 8.55 s](FRAMES.md#t-notch-options) | [NotchSettings](PARITY.md#notchsettings) |
 | T-run-schedules | [Chat controls and a private calendar download in place of a subscription](examples/T-run-schedules.png) | [T 11.58 s](FRAMES.md#t-run-schedules) | [RunDefaults](PARITY.md#rundefaults) |
+| U-hire-providers | [Meeting prep with its suggested services disconnected](examples/U-hire-providers.png) | Local only | [HireSteps](PARITY.md#hiresteps) |
+| U-hire-timing | [Choose when to work or continue without a schedule](examples/U-hire-timing.png) | Local only | [HireSteps](PARITY.md#hiresteps) |
+| U-hire-checks | [Limit tools before starting a first task](examples/U-hire-checks.png) | Local only | [HireSteps](PARITY.md#hiresteps) |
+| U-hire-missing | [Missing apps and an optional local task](examples/U-hire-missing.png) | Local only | [StartDraft](PARITY.md#startdraft) |
+| U-hire-ready | [Company writer first task in the editable composer](examples/U-hire-ready.png) | Local only | [StartDraft](PARITY.md#startdraft) |

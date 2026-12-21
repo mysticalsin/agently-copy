@@ -283,5 +283,20 @@ def configure(ctx, p):
     if p.stage == "checks":
         valid(p.tools is not None and set(p.tools) <= set(agent["tools"]), "Choose from available tools.")
         agent["tools"] = list(dict.fromkeys(p.tools))
+        thread = main(ctx, agent)
+        if not any(j["thread"] == thread["id"] and not j.get("schedule") for j in ctx.all("job")):
+            # A starting request is just an offer. No jobs, approvals or
+            # messages are created until the user submits the composer.
+            thread["firstJob"] = agent["template"]
+            ctx.save(thread)
     agent["setup"] = {"apps": "schedule", "schedule": "checks", "checks": ""}[p.stage]
     return ctx.save(agent)
+
+
+@action("thread.dismiss-first-job", Edit)
+def dismiss_first_job(ctx, p):
+    thread = ctx.get(p.id, "thread", own=True, version=p.version)
+    valid(thread["type"] == "main" and not thread["room"] and thread.get("firstJob"),
+          "This offer is no longer available.")
+    thread.pop("firstJob")
+    return ctx.save(thread)

@@ -1,0 +1,88 @@
+import {mainThread,draft,s,get,action,mine} from './state.js'
+import {$,h,on,button,rev,toast,announce} from './ui.js'
+
+// Suggestions are original starting points for the available local tools.
+// No provider access is inferred from the name or role of a specialist.
+const examples={
+  'Meeting prep': ['summary','attendees meeting agenda deal status open questions','Attach your agenda and notes to pull out passages about the next meeting.'],
+  'Research partner':['search','current project decisions','Name the question or topic to look up in approved knowledge.'],
+  'Company writer':['draft','First article','Add your own text or attach a writing sample. You can review the draft here.'],
+  'Security review':['search','published policies and controls','Search approved company answers. Check each source before using it.'],
+  'Launch desk':['actions','launch milestones','Attach release notes to identify the steps still open.'],
+  'Pricing desk':['search','price list discounts','Find approved prices and discount rules.'],
+  'Collections':['summary','invoice due date balance','Attach an invoice summary to check the amounts and dates.'],
+  'Bookkeeper':['summary','month end payments payouts refunds','Attach a statement to find entries for the close.'],
+  'Ops runner':['actions','meeting actions owners due dates','Attach meeting notes to find action items.'],
+  'Recruiter':['actions','interview next steps','Attach interview notes to review follow-ups.'],
+  'Customer success':['summary','renewal risks questions','Attach an account update to look for renewal risks.'],
+  'Inbox triage':['actions','reply follow up','Attach a text copy of a message to identify requests.'],
+  'Weekly numbers':['summary','weekly revenue customers changes','Attach a report to find the relevant figures.'],
+  'Bug triage':['actions','issues next steps','Attach a list of issues to extract requested fixes.'],
+  'Social':['draft','Weekly posts','Add copy or attach a draft before reviewing it here.']
+}
+
+function starter(agent){
+  if(!agent||agent.archived||!mine(agent))return
+  const thread=mainThread(agent.id)
+  if(!thread?.firstJob||thread.closed||thread.firstJob!==agent.template||!mine(thread))return
+  const spec=s.catalog.agents.find(a=>a.name===thread.firstJob)
+  const example=examples[spec?.name]
+  if(!spec||!example)return
+  let [command,topic,detail]=example
+  const can=tool=>agent.tools.includes(tool)
+  if(command==='draft'&&(!can('Drafts')||agent.permission==='Read only')){
+    command='summary'
+    topic='voice examples'
+    detail='Drafts are off. Review passages from writing samples instead.'
+  }
+  if(command==='search'&&!can('Brain')){
+    command='summary'
+    detail='Brain access is off. Attach files to read relevant passages.'
+  }
+  if(!can('Attachments')&&!can('Brain')&&command!=='draft'){
+    command='help'
+    topic=''
+    detail='Brain and attachments are off. Review local commands or change the tools in agent settings.'
+  }
+  if(!can('Attachments')&&command==='draft')detail='Add your text after the title or send the title first to be asked for the text.'
+  if(!can('Attachments')&&['summary','actions'].includes(command))detail='Use keywords to find passages in approved knowledge.'
+  return {thread,spec,detail,request:('/'+command+' '+topic).trim()}
+}
+
+export function firstJobCard(agent){
+  const job=starter(agent)
+  if(!job)return ''
+  const {thread,spec,request,detail}=job
+  return `<section class="request first-job" aria-label="First task">
+    <div class="line"><h3>Try a first task</h3>${button('Dismiss','dismiss-first-job',thread.id,'quiet')}</div>
+    ${spec.apps.length?`<p>Disconnected · ${spec.apps.map(h).join(', ')}. You can work with local data.</p>`:''}
+    <p>${h(detail)}</p>
+    <div class="line"><code>${h(request)}</code>${button('Use prompt','first-job',agent.id,'btn')}</div>
+  </section>`
+}
+
+export function offerFirstJob(id,automatic=true){
+  const job=starter(get(id))
+  if(!job||(automatic&&job.spec.apps.length))return
+  const input=$(`.composer[data-thread="${job.thread.id}"][data-context="main"] textarea`)
+  if(!input)return
+  const d=draft(job.thread.id)
+  if(input.value||d.text||d.sending||d.delegate||d.handoff||(automatic&&d.attachments.length)||d.skill){
+    if(!automatic)toast('Your draft is still here. Clear it before using this prompt.')
+    input.focus()
+    return
+  }
+  input.value=job.request
+  input.dispatchEvent(new Event('input',{bubbles:true}))
+  input.focus()
+  input.setSelectionRange(job.request.length,job.request.length)
+  announce('First task added to your draft. Edit it before sending.')
+}
+
+on('first-job',id=>offerFirstJob(id,false))
+on('dismiss-first-job',async id=>{
+  const item=get(id)
+  if(!item?.firstJob)return
+  await action('thread.dismiss-first-job',rev(item))
+  $(`.composer[data-thread="${id}"] textarea`)?.focus()
+})

@@ -4,6 +4,7 @@ import {icon,face} from './icons.js'
 import {$,$$,h,on,button,field,select,area,checkbox,choices,dialog,dismiss,footer,toast,rev,disabled} from './ui.js'
 import {appMeta} from './apps.js'
 import {scheduleEditor} from './schedules.js'
+import {firstJobCard,offerFirstJob} from './first-job.js'
 
 const tools=['Brain','Attachments','Artifacts','Drafts','Memory','Delegation']
 export const existing=template=>agents().find(a=>a.template===template)
@@ -184,7 +185,8 @@ on('catalog-hire',async(name,el)=>{
   }finally{el.disabled=false}
 })
 export function setupCard(a){
-  if(!mine(a)||!a.setup||a.archived) return ''
+  if(a.kind!=='agent'||!mine(a)||a.archived)return ''
+  if(!a.setup)return firstJobCard(a)
   const agent=s.catalog.agents.find(t=>t.name===a.template)
   if(!agent) return ''
   const next=(label,cls='btn')=>button(label,'setup-next',a.id,cls)
@@ -218,6 +220,12 @@ document.addEventListener('change',e=>{
 on('setup-next',async(key,el)=>{
   const a=get(key)
   const values=a.setup==='checks'?{tools:$$('input:checked',el.closest('.setup-card')).map(i=>i.value)}:{}
-  await action('agent.setup',{...rev(a),stage:a.setup,...values})
-  if(s.filters.tools)delete s.filters.tools[key]
+  const wid=s.ws.id
+  el.disabled=true
+  try{
+    await action('agent.setup',{...rev(a),stage:a.setup,...values})
+    if(s.ws?.id!==wid)return
+    if(s.filters.tools)delete s.filters.tools[key]
+    if(a.setup==='checks'&&s.page==='agents'&&s.id===key)offerFirstJob(key)
+  }finally{el.disabled=false}
 })

@@ -96,6 +96,8 @@ FEATURES = {
     "Market": "M-browse",
     "AllTeams": "M-teams",
     "Hire": "M-agents M-specialists",
+    "HireSteps": "U-hire-providers U-hire-timing U-hire-checks",
+    "StartDraft": "U-hire-missing U-hire-ready",
     "SkillList": "M-skills",
     "AppList": "M-apps",
     "YourAgents": "M-yours",

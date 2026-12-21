@@ -155,6 +155,9 @@ def submit(ctx, p, *, retry="", schedule="", child_of=""):
         step(job, "Queued")
     if job["delegatedBy"]:
         step(job, f"{sender['name']} → {agent['name']}", "Delegate")
+    if thread.get("firstJob") and not (schedule or child_of):
+        thread.pop("firstJob")
+        ctx.save(thread)
     return ctx.create("job", job, thread["scope"])
 
 
