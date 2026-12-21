@@ -12,7 +12,7 @@
 .settings-menu>p {padding:16px 10px}
 .settings {overflow:hidden;border:0;box-shadow:inset 0 0 0 1px var(--line),var(--shadow)}
 .setting-scroll {overflow:auto;flex:1}
-.settings-page {width:min(680px,calc(100% - 64px));margin:0 auto;padding:56px 0 120px;container:preferences/inline-size}
+.settings-page {width:min(680px,calc(100% - 64px));margin:0 auto;padding:56px 0 80px;container:preferences/inline-size}
 .settings-page header {margin-bottom:40px}
 .settings-page header h1 {line-height:36px;letter-spacing:-.016em}
 .settings-page header p {font-size:1.07rem;color:var(--muted);margin-top:8px;line-height:20px;max-width:610px}
@@ -107,6 +107,12 @@ button.setting-row {width:100%;border-radius:0}
 .settings-page:has(.jump) header {margin-bottom:22px}
 .settings-page[data-section=notifications] header p {max-width:540px}
 .jump {position:sticky;top:0;z-index:2;padding:8px 0;min-height:44px;margin:0 0 29px;gap:4px;overflow:auto;scrollbar-width:none;background:var(--base)}
+.jump-title {display:none}
+.jump.pinned {padding:12px 0 8px;margin-bottom:25px;box-shadow:0 1px var(--line)}
+.jump.pinned .jump-title {display:inline-block;flex:none;font-size:1rem;color:var(--text);margin-right:8px}
+@container preferences (max-width:480px) {
+  .jump.pinned .jump-title {display:none}
+}
 .jump button {height:28px;min-height:28px;flex-shrink:0;padding:4px 12px;border-radius:20px}
 .jump button.active {background:var(--hover);box-shadow:inset 0 0 0 1px var(--edge);color:var(--text)}
 .settings-page .setting-block {scroll-margin-top:56px}
@@ -118,7 +124,10 @@ button.setting-row {width:100%;border-radius:0}
 .notch-adjust {margin:40px 0 0;padding:0;border:0;min-inline-size:0}
 .notch-adjust[disabled] {opacity:.47}
 .notch-adjust[disabled] button,.notch-adjust[disabled] input {cursor:default}
+.settings-page[data-section=notch] .setting-row p {line-height:1.43rem}
 .notch-size .setting-box {padding:16px}
+.notch-adjust .setting-block+.setting-block {margin-top:41px}
+.notch-adjust .setting-row+.setting-row {border-top:none;box-shadow:inset 0 1px var(--line)}
 .notch-previews {display:flex;text-align:center;gap:12px;border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:3px}
 .notch-previews>div {flex:1}
 .notch-previews small {display:block;margin-top:10px;line-height:18px}
@@ -128,7 +137,7 @@ button.setting-row {width:100%;border-radius:0}
 .notch-previews>div+div .capsule {top:26px;width:min(88%,150px * var(--width));height:calc(24px * var(--height));border-radius:24px}
 .notch-previews .capsule i {width:16px;height:16px;border-radius:50%;background:#f5f5f4;font-style:normal;font-size:10px;line-height:19px}
 .notch-size .setting-row {min-height:40px;padding:8px 0;border:0;gap:0}
-.notch-size .setting-row+.setting-row {border-top:0}
+.notch-size .setting-row+.setting-row {border-top:0;box-shadow:none}
 .notch-size .setting-row .fill {min-width:76px;flex:0}
 .notch-size .setting-row h4 {font-weight:400;color:var(--soft)}
 .notch-size .setting-row label {flex:1;min-width:110px;gap:12px}
@@ -141,7 +150,7 @@ button.setting-row {width:100%;border-radius:0}
 }
 
 .settings-page:has(.jump) .setting-row+.setting-row,.provider-scroll>.setting-box>.setting-row+.setting-row {border-top:none;box-shadow:inset 0 1px var(--line)}
-.provider-list .block-title {height:20px;margin-bottom:21px}
+.provider-list .block-title {height:20px;margin-bottom:22px}
 .provider-list .setting-row {min-height:70px}
 .provider-list .provider-row:not(.local) {min-height:90px}
 .provider-list .provider-row {gap:16px}
@@ -196,7 +205,7 @@ button.setting-row {width:100%;border-radius:0}
    users choose a larger size or the window is split. */
 .section-intro {color:var(--muted);font-size:.93rem;line-height:1.43rem;margin:-4px 0 12px}
 .settings-page header .primary {align-self:flex-start}
-.settings-page[data-section=connected] header p {max-width:580px}
+.settings-page[data-section=connected] header p {max-width:505px}
 .settings-page[data-section=dock] header {margin-bottom:41px}
 .dock-controls .setting-row {min-height:64px}
 .dock-controls .setting-row+.setting-row {border-top:none;box-shadow:inset 0 1px var(--line)}
@@ -212,6 +221,11 @@ button.setting-row {width:100%;border-radius:0}
 .dock-controls .dimmed button {opacity:1}
 .settings-page[data-section=run] .setting-row .fill p {max-width:478px}
 .settings-page[data-section=run] .setting-box select {height:32px}
+.settings-page[data-section=run] .setting-box a.quiet {padding:8px 10px;color:var(--text);font-size:.93rem;text-decoration:none;border-radius:7px}
+.settings-page[data-section=run] .setting-box a.quiet:hover {background:var(--hover)}
+.settings-page[data-section=run] .segment[aria-label="Send with"] button {min-width:31px;font-size:.95rem}
+.settings-page[data-section=notifications] select {field-sizing:content;height:32px;min-width:58px}
+.settings-page[data-section=notifications] [data-preference="personal|finishSound"] {min-width:68px}
 .settings-page[data-section=connections] .symbol,.settings-page[data-section=devices] .symbol,
 .settings-page[data-section=connected] .symbol,.settings-page[data-section=privacy] .symbol {width:36px;height:36px;border-radius:10px}
 .settings-page[data-section=connected] .setting-row .setting-value {max-width:120px}
@@ -226,9 +240,13 @@ button.setting-row {width:100%;border-radius:0}
   #app:has(.dock-assembly.right) .settings-page {position:relative;left:calc(var(--dock-space) / 2)}
   #app:has(.dock-assembly.left) .settings-page {position:relative;right:calc(var(--dock-space) / 2)}
 }
-.settings-page[data-section=connected] .setting-block:first-of-type .block-title {height:30px}
+.settings-page[data-section=connected] .setting-block:first-of-type .block-title {height:26px;margin-bottom:14px}
+.settings-page:is([data-section=plans],[data-section=connections]) .setting-block+.setting-block {margin-top:42px}
+.settings-page[data-section=connected] .setting-block+.setting-block {margin-top:39px}
+.settings-page:is([data-section=plans],[data-section=connections],[data-section=connected]) .setting-row {min-height:70px}
+.settings-page:is([data-section=plans],[data-section=connections],[data-section=connected]) .setting-row p {line-height:1.43rem}
 .settings-page[data-section=connected] header .primary,
-.settings-page[data-section=connections] header .primary {align-self:center}
+.settings-page[data-section=connections] header .primary {align-self:center;transform:translateY(3px)}
 .settings-page[data-section=dock] .dock-controls .setting-row:nth-child(3) .fill p {max-width:400px}
 .settings-page[data-section=dock] select {height:32px;min-width:86px}
 .settings-page[data-section=run] .setting-block+.setting-block {margin-top:39px}

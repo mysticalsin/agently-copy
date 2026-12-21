@@ -23,8 +23,9 @@ export function selectPref(key,label,opts,group='personal') {
 export const choicesPref=(key,label,opts,group='personal')=>{
   const v=s.ws[group][key]
   const buttons=opts.map(o=>{
-    const [val,text]=Array.isArray(o)?o:[o,o]
-    return button(h(text),'setting',group+'|'+key+'|'+val,val===v?'active':'',`aria-pressed="${val===v}"`)
+    const [val,text,glyph]=Array.isArray(o)?o:[o,o]
+    const labelAttr=glyph?`aria-label="${h(text)}" title="${h(text)}" `:''
+    return button(h(glyph||text),'setting',group+'|'+key+'|'+val,val===v?'active':'',`${labelAttr}aria-pressed="${val===v}" data-focus="choice-${group}-${key}-${h(val)}"`)
   })
   return `<div class="segment" role="group" aria-label="${h(label)}">${buttons.join('')}</div>`
 }

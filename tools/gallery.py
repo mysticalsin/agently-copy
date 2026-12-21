@@ -26,6 +26,7 @@ from tests.local_site import site, guide
 from tests.ui_base import CHROMIUM, Loopback, ROOT, block_outbound
 
 EXAMPLES = ROOT / "docs" / "examples"
+SYMBOLS = set(re.findall(r'<symbol id="(\w+)"', (ROOT / "web" / "symbols.svg").read_text()))
 WIDE = {"width": 1728, "height": 1084}
 MAC_BAR = dict(WIDE, height=1117)
 
@@ -134,6 +135,9 @@ class Studio:
         }""")
         assert re.fullmatch(r"[A-Za-z0-9-]+", key) and key not in dict(self.captures)
         assert not self.errors, self.errors
+        used = p.locator('use[href^="/symbols.svg#"]').evaluate_all(
+            "els=>[...new Set(els.map(el=>el.getAttribute('href').split('#')[1]))]")
+        assert not set(used) - SYMBOLS, (key, "Missing icons", set(used) - SYMBOLS)
         name = key + ".png"
         if self.native:
             p.screenshot(path=self.native / name, scale="device", caret="hide", clip=clip)
@@ -793,7 +797,12 @@ class Studio:
                 self.shot("T-pause", "Notification pause options in the profile time zone")
                 self.esc()
                 p.locator(".setting-scroll").evaluate("el=>el.scrollTop=el.scrollHeight")
-                self.shot("T-sounds", "Per-agent overrides and local sound controls")
+                expect(p.locator(".jump.pinned button.active")).to_have_text("Sounds")
+                self.shot("T-sounds", "Pinned notification sections, agent overrides and local sound controls")
+            elif title == "How agents run":
+                p.locator(".setting-scroll").evaluate("el=>el.scrollTop=el.scrollHeight")
+                expect(p.locator(".jump.pinned button.active")).to_have_text("Schedules")
+                self.shot("T-run-schedules", "Chat controls and a private calendar download in place of a subscription")
             elif title == "Devices":
                 self.click("Storage on this computer")
                 self.p.locator(".storage-list").wait_for()
@@ -807,6 +816,16 @@ class Studio:
                 self.shot("U-search-setting", "Search across accessible settings by control name")
                 self.esc()
             elif title == "Notch":
+                # The T recording excludes the Mac menu bar. Hide idle activity
+                # here to retain the 1084-point viewport without cropping.
+                self.prefs(notch=True, showIdle=False)
+                expect(p.get_by_role("slider", name="Width", exact=True)).to_be_enabled()
+                expect(p.locator(".notch-trigger")).to_have_count(0)
+                self.shot("T-notch-preview", "Display previews and active sliders with idle activity hidden")
+                p.locator(".setting-scroll").evaluate("el=>el.scrollTop=288")
+                self.shot("T-notch-options", "Behaviour and Cards with the idle indicator off")
+                p.locator(".setting-scroll").evaluate("el=>el.scrollTop=0")
+                self.prefs(showIdle=True)
                 self.bar(True)
                 expect(p.locator(".notch-trigger")).to_be_visible()
                 self.shot("T-notch-on", "Responsive notch previews and active size sliders")

@@ -92,7 +92,7 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | T-profile | [Settings · Profile](examples/T-profile.png) | Local only | [Profile](PARITY.md#profile) |
 | T-notifications | [Settings · Notifications](examples/T-notifications.png) | [T 2.40 s](FRAMES.md#t-notifications) | [Notify](PARITY.md#notify) |
 | T-pause | [Notification pause options in the profile time zone](examples/T-pause.png) | Local only | [NoticePause](PARITY.md#noticepause) |
-| T-sounds | [Per-agent overrides and local sound controls](examples/T-sounds.png) | T scroll | [Notify](PARITY.md#notify) |
+| T-sounds | [Pinned notification sections, agent overrides and local sound controls](examples/T-sounds.png) | [T 3.55 s](FRAMES.md#t-sounds) | [Notify](PARITY.md#notify) |
 | T-devices | [Settings · Devices](examples/T-devices.png) | [T 4.60 s](FRAMES.md#t-devices) | [Devices](PARITY.md#devices) |
 | T-privacy | [Settings · Privacy](examples/T-privacy.png) | [T 6.10 s](FRAMES.md#t-privacy) | [Privacy](PARITY.md#privacy) |
 | U-search-setting | [Search across accessible settings by control name](examples/U-search-setting.png) | Local only | [SettingList](PARITY.md#settinglist) |
@@ -348,3 +348,6 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | K-apps-last | [Source directory scrolled to Telegram](examples/K-apps-last.png) | [K 16.85 s](FRAMES.md#k-apps-last) | [SourceScroll](PARITY.md#sourcescroll) |
 | U-source-empty | [Source search with no matches](examples/U-source-empty.png) | Local only | [SourcePicker](PARITY.md#sourcepicker) |
 | U-source-gmail | [Opening a provider reports no local authorization](examples/U-source-gmail.png) | Local only | [SourcePicker](PARITY.md#sourcepicker) |
+| T-notch-preview | [Display previews and active sliders with idle activity hidden](examples/T-notch-preview.png) | [T 7.35 s](FRAMES.md#t-notch-preview) | [NotchSettings](PARITY.md#notchsettings) |
+| T-notch-options | [Behaviour and Cards with the idle indicator off](examples/T-notch-options.png) | [T 8.55 s](FRAMES.md#t-notch-options) | [NotchSettings](PARITY.md#notchsettings) |
+| T-run-schedules | [Chat controls and a private calendar download in place of a subscription](examples/T-run-schedules.png) | [T 11.58 s](FRAMES.md#t-run-schedules) | [RunDefaults](PARITY.md#rundefaults) |

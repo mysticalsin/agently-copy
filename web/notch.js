@@ -25,8 +25,8 @@ export function notchSettings(){
       setting('On displays without a notch',`Keep the capsule visible at rest. Off, it appears only when there is activity${hotkey?' or you press '+hotkey+' in this window':''}.`,toggle('showIdle','On displays without a notch'))+
       setting('Haptic feedback','Requires a Mac trackpad and a native host.',muted('Unavailable')))+
     block('Cards',setting('Cards in the notch','Open an activity card while this window is in the background.',
-      `<div class="flex">${open('Send a test','notch-preview')}${toggle('dropCards','Cards in the notch')}</div>`)+
-      setting('Hide details','Hide the count, names and content in the notch before you share your screen. This build can’t detect system screen sharing.',toggle('discreet','Hide details')),'while Agently isn’t in front')
+      `<div class="flex">${open('Send a test','notch-preview')}${toggle('dropCards','Cards in the notch')}</div>`),'while Agently isn’t in front')+
+    block('Screen sharing',setting('Hide details','Hide the count, names and content in the notch before you share your screen. This build can’t detect system screen sharing.',toggle('discreet','Hide details')))
   return block('',setting('Show the notch',`Within this window. Hover${hotkey?' or press '+hotkey:''} to see activity. With the notch off, requests still appear in chat and on Canvas.`,toggle('notch','Show the notch')))+
     `<fieldset class="notch-adjust" aria-label="Notch options" ${disabled(!p.notch)}>${settings}</fieldset>`
 }

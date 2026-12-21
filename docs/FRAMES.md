@@ -2,7 +2,7 @@
 
 [All examples](EXAMPLES.md) · [Source ledger](REFERENCE.md) · [Four full-window PNG comparisons and rail timing](COMPARISONS.md)
 
-The table pairs 88 native frames across all eleven user recordings with screenshots from the running build. Click a key to see the synthetic rendering. The original recordings, decoded frames, blends and difference maps stay private.
+The table pairs 92 native frames across all eleven user recordings with screenshots from the running build. Click a key to see the synthetic rendering. The original recordings, decoded frames, blends and difference maps stay private.
 
 ## Method and scope
 
@@ -11,6 +11,9 @@ The table pairs 88 native frames across all eleven user recordings with screensh
 - These scores include compression, color conversion, fonts, clock, cursor, text, dates and imagery. Large areas of solid fill lower the mean. A small error on a nearly empty panel says little about the correctness of a control. The frames do not establish end-to-end operation or a percentage of parity. The timestamps identify reference states. Reproduced states are triggered through local interactions, without replaying the original timeline.
 
 ## Findings
+
+- Four more Settings frames cover the pinned headers, idle notch controls, size sliders and calendar row. Pinned headers are included in the window score, above the regional bounds. The recorded menus show the Mac settings, while T-notch-preview and T-notch-options use the build’s idle-hidden display option. The calendar action downloads a file locally. Adjusting title width, header position and row spacing moved Connected agents from 7.469 to 6.833, Connections from 8.322 to 7.665 and Plans and keys from 8.070 to 7.810.
+- The two most common neutral fills in the reference S content column measure 26 and 32 in each RGB channel. Decoded T-notifications shows 24 and 29. The app retains the PNG values in Graphite. Scoring uses the decoded RGB without tone corrections.
 
 - Matching the recorded order of all 83 sources, arranging variable-height cards in pairs, adjusting gutters and reproducing the HubSpot hover moved K-source-dialog from 8.680 to 5.335. Regional error was 5.556–5.925 across the four later scroll positions. Badges use original symbols. Provider access remains disconnected.
 
@@ -70,14 +73,18 @@ python3 -m tools.frames --renders "$OUTPUT" --private-output "$OVERLAYS" \
 | <a name="n-card"></a>[N-card](examples/N-card.png) | 17.90 | (639, 205, 1089, 880) | 2.943 | 5.890 | 5.65% | 2.55% |
 | <a name="n-methods"></a>[N-methods](examples/N-methods.png) | 18.93 | (639, 602, 1089, 854) | 3.086 | 7.427 | 5.58% | 2.07% |
 | <a name="n-sign-in"></a>[N-sign-in](examples/N-sign-in.png) | 20.00 | (639, 205, 1089, 880) | 2.962 | 6.026 | 6.20% | 2.61% |
-| <a name="t-notifications"></a>[T-notifications](examples/T-notifications.png) | 2.40 | (668, 96, 1348, 1054) | 4.667 | 7.856 | 6.16% | 3.34% |
+| <a name="t-notifications"></a>[T-notifications](examples/T-notifications.png) | 2.40 | (668, 96, 1348, 1054) | 4.651 | 7.813 | 6.15% | 3.34% |
+| <a name="t-sounds"></a>[T-sounds](examples/T-sounds.png) | 3.55 | (668, 96, 1348, 1054) | 4.541 | 7.016 | 4.66% | 2.74% |
 | <a name="t-devices"></a>[T-devices](examples/T-devices.png) | 4.60 | (668, 96, 1348, 1054) | 4.964 | 8.706 | 7.34% | 4.20% |
 | <a name="t-privacy"></a>[T-privacy](examples/T-privacy.png) | 6.10 | (668, 96, 1348, 1054) | 4.827 | 7.883 | 6.32% | 3.75% |
-| <a name="t-plans-and-keys"></a>[T-plans-and-keys](examples/T-plans-and-keys.png) | 9.50 | (668, 96, 1348, 1054) | 4.743 | 8.070 | 5.93% | 3.70% |
-| <a name="t-how-agents-run"></a>[T-how-agents-run](examples/T-how-agents-run.png) | 10.60 | (668, 96, 1348, 1054) | 4.804 | 7.812 | 6.05% | 3.63% |
-| <a name="t-connected-agents"></a>[T-connected-agents](examples/T-connected-agents.png) | 12.18 | (668, 96, 1348, 1054) | 4.535 | 7.469 | 5.36% | 3.26% |
+| <a name="t-notch-preview"></a>[T-notch-preview](examples/T-notch-preview.png) | 7.35 | (668, 96, 1348, 1054) | 4.697 | 7.510 | 6.56% | 3.43% |
+| <a name="t-notch-options"></a>[T-notch-options](examples/T-notch-options.png) | 8.55 | (668, 96, 1348, 1054) | 4.737 | 7.293 | 6.03% | 3.22% |
+| <a name="t-plans-and-keys"></a>[T-plans-and-keys](examples/T-plans-and-keys.png) | 9.50 | (668, 96, 1348, 1054) | 4.804 | 7.810 | 5.25% | 3.61% |
+| <a name="t-how-agents-run"></a>[T-how-agents-run](examples/T-how-agents-run.png) | 10.60 | (668, 96, 1348, 1054) | 4.801 | 7.804 | 5.92% | 3.66% |
+| <a name="t-run-schedules"></a>[T-run-schedules](examples/T-run-schedules.png) | 11.58 | (668, 96, 1348, 1054) | 4.711 | 7.072 | 5.91% | 3.00% |
+| <a name="t-connected-agents"></a>[T-connected-agents](examples/T-connected-agents.png) | 12.18 | (668, 96, 1348, 1054) | 4.466 | 6.833 | 4.87% | 2.92% |
 | <a name="t-agent-dock"></a>[T-agent-dock](examples/T-agent-dock.png) | 13.00 | (668, 96, 1348, 1054) | 4.309 | 6.230 | 3.40% | 2.15% |
-| <a name="t-connections"></a>[T-connections](examples/T-connections.png) | 14.00 | (668, 96, 1348, 1054) | 4.830 | 8.322 | 6.88% | 3.98% |
+| <a name="t-connections"></a>[T-connections](examples/T-connections.png) | 14.00 | (668, 96, 1348, 1054) | 4.753 | 7.665 | 5.33% | 3.66% |
 | <a name="p-opencode"></a>[P-opencode](examples/P-opencode.png) | 2.78 | (1268, 45, 1718, 1105) | 4.857 | 8.984 | 7.22% | 4.56% |
 | <a name="p-key"></a>[P-key](examples/P-key.png) | 5.07 | (1268, 45, 1718, 1105) | 4.760 | 8.651 | 7.09% | 4.37% |
 | <a name="p-chatgpt"></a>[P-chatgpt](examples/P-chatgpt.png) | 10.18 | (1268, 45, 1718, 1105) | 4.422 | 7.217 | 5.76% | 3.32% |

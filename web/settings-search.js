@@ -54,12 +54,21 @@ function activate(){
   const bar=$('.settings-page .jump')
   if(!bar)return
   const labels=$$('.settings-page .setting-block')
-  const offset=bar.getBoundingClientRect().bottom+36
   const scroll=$('.setting-scroll')
+  const rect=bar.getBoundingClientRect()
+  const pinned=rect.top<=scroll.getBoundingClientRect().top+.5
+  bar.classList.toggle('pinned',pinned)
+  const offset=rect.bottom+36
   const all=$$('button',bar)
   let current=all.filter(el=>labels[el.dataset.key].getBoundingClientRect().top<=offset).at(-1)
+  // The final section is current when every section fits in view, too.
   if(scroll.scrollTop+scroll.clientHeight>=scroll.scrollHeight-1)current=all.at(-1)
   if(!current && all[0]?.dataset.key==='0')current=all[0]
+  if(current&&!current.classList.contains('active')){
+    const item=current.getBoundingClientRect()
+    if(item.left<rect.left||item.right>rect.right)
+      bar.scrollLeft+=item.left-rect.left-(rect.width-item.width)/2
+  }
   for(const b of all){
     b.classList.toggle('active',b===current)
     if(b===current)b.setAttribute('aria-current','location')

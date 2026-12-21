@@ -120,7 +120,7 @@ function runDefaults(){
   const w=s.ws.workspace, admin=s.ws.admin
   return block('Every new agent',
     setting('Thinks with','New agents start with this model. Change it for an individual agent in its own settings, or choose one just for a chat.',admin?selectPref('model','Thinks with',s.session.capabilities.models,'workspace'):muted(w.model))+
-    setting('Works','Where new agents run.',muted('Local'))+
+    setting('Works','New agents start on this computer. Hosted and Mac runners are unavailable.',muted('Local'))+
     setting('Effort','Auto uses the default limit. High considers more passages and allows longer local model replies.',admin?choicesPref('effort','Effort',['Auto','Low','Medium','High'],'workspace'):muted(w.effort)),
     'agents you have keep theirs')+
     block('How many at once',setting('In Agently’s cloud','No cloud runner is connected. Cloud run limits and controls require a hosted account.',muted('Disconnected'))+
@@ -128,11 +128,11 @@ function runDefaults(){
       (w.parallel<3?setting('Earlier workspace limit','This workspace uses at most '+w.parallel+' of those slots.',
         admin?button('Restore default','pref','workspace|parallel|3','btn'):muted(w.parallel)):''),
       '','','','Chats, schedules and work cards share these slots. Each local chat answers one message at a time. The oldest ready task starts when a slot opens.')+
-    block('In chats',setting('Send with','Shift-Return starts a new line.',choicesPref('send','Send with',[['Enter','Enter'],['Mod+Enter','⌘ Enter']]))+
+    block('In chats',setting('Send with',s.ws.personal.send==='Enter'?'Shift-Return starts a new line.':'Return starts a new line.',choicesPref('send','Send with',[['Enter','Enter','↵'],['Mod+Enter','⌘ Enter','⌘↵']]))+
       setting('Show steps','Open each answer’s steps by default.',toggle('steps','Show steps'))+
-      setting('Open links in','Only public addresses you choose.',choicesPref('links','Open links in',['Agently','Your browser'])))+
+      setting('Open links in','The agent’s reader beside the chat, or your browser.',choicesPref('links','Open links in',['Agently','Your browser'])))+
     block('Schedules',setting('In your calendar','Download a read-only copy of the next 60 days.',
-      `<a class="btn" href="/api/${path()}/schedules.ics" download>Export .ics</a>`))
+      `<a class="quiet" href="/api/${path()}/schedules.ics" download>Export .ics</a>`,'','Clock3'))
 }
 function browserSettings(){
   return [...agents(),...all('room')].map(item=>{
@@ -174,7 +174,7 @@ export function settingsPage(){
   const content=pages[id]()
   const matches=[...content.matchAll(/<section class="setting-block [^"]*">(?:<div class="block-title"><h3>(.*?)<\/h3>)?/g)]
   const anchors=(matches.length>=4 && id!=='notch') || ['connected','connections'].includes(id)?
-    `<nav aria-label="Sections" class="flex jump">${matches.map(([,heading],i)=>heading?button(heading,'jump',i,'quiet'):'').join('')}</nav>`:''
+    `<nav aria-label="Sections" class="flex jump"><strong class="jump-title" aria-hidden="true">${h(title)}</strong>${matches.map(([,heading],i)=>heading?button(heading,'jump',i,'quiet'):'').join('')}</nav>`:''
   const action=id==='connected'?button('Add an outside agent','outside-form','','primary'):
     id==='connections'?button('Add an app','go','marketplace/apps','primary'):''
   return frame(sidebar(id),`<div class="setting-scroll" data-scroll="settings-${id}"><article class="settings-page" data-section="${id}">

@@ -143,9 +143,9 @@ FEATURES = {
     "BrowserData": "U-browser-data U-browser-clear",
     "Privacy": "T-privacy",
     "Linus": "T-linus",
-    "NotchSettings": "T-notch T-notch-on U-notch-card",
+    "NotchSettings": "T-notch T-notch-preview T-notch-options T-notch-on U-notch-card",
     "Plans": "T-plans-and-keys",
-    "RunDefaults": "T-how-agents-run",
+    "RunDefaults": "T-how-agents-run T-run-schedules",
     "Connected": "T-connected-agents",
     "DockSettings": "T-agent-dock",
     "Billing": "T-billing",
@@ -216,8 +216,6 @@ def evidence(key):
         return "[Inline F](REFERENCE.md#follow-up-examples)"
     if key.startswith("W-"):
         return "[User report](REFERENCE.md#follow-up-examples)"
-    if key == "T-sounds":
-        return "T scroll"
     if key in {"T-notch", "T-notch-on"}:
         return "[T, different host](REFERENCE.md#settings-measurements)"
     return "Local only"
