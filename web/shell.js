@@ -1,3 +1,4 @@
+import {reading,discoveryStatus} from './discovery.js'
 import {api,download} from './api.js'
 import {s,action,all,runs,waiting,agents,lead,get,mainThread,navigate,switchWorkspace} from './state.js'
 import {$,$$,dialog,dismiss,footer,h,button,ib,field,area,row,menu,guard,on,fire,searchField,selected,empty} from './ui.js'
@@ -55,8 +56,8 @@ export function working() {
   return runs().filter(j=>['running','queued'].includes(j.status))
 }
 function statusBar() {
-  const work=working(), wait=waiting()
-  return `<footer class="statusbar">${button(`<i class="dot ${work.length?'busy':''}"></i>${work.length} working`,'status','','quiet')}${wait.length?button(wait.length+' need you','go','canvas','quiet'):''}<span class="fill"></span>${s.detached?button('Return dock','attach-dock','','quiet'):''}</footer>`
+  const work=working(), wait=waiting(), count=work.length+Number(!!reading())
+  return `<footer class="statusbar">${button(`<i class="dot ${count?'busy':''}"></i>${count} working`,'status','','quiet')}${wait.length?button(wait.length+' need you','go','canvas','quiet'):''}<span class="fill"></span>${s.detached?button('Return dock','attach-dock','','quiet'):''}</footer>`
 }
 export const frame=(list,main,cls='')=>`${list?`<aside class="side-list ${cls}-list">${list}</aside>`:''}<main class="frame ${cls}" tabindex="-1" id="page">${main}</main>`
 export function shell(page,dock='') {
@@ -100,7 +101,11 @@ on('respond-invite',async key=>{
   if(answer==='yes') await switchWorkspace(id)
   else await fire('invites')
 })
-on('status',(_,el)=>menu(el,working().length?working().map(j=>row('Activity',j.agentName+' · '+j.status,'job',j.id)).join(''):'<small>No agents working right now</small>'+row('LayoutDashboard','Open Canvas','go','canvas'),{above:true,width:250}))
+on('status',(_,el)=>{
+  const jobs=working().map(j=>row('Activity',j.agentName+' · '+j.status,'job',j.id)).join('')
+  const history=reading()?row('Search',discoveryStatus(),'find-agents'):''
+  menu(el,jobs+history||'<small>No agents working right now</small>'+row('LayoutDashboard','Open Canvas','go','canvas'),{above:true,width:250})
+})
 on('profile',(_,el)=>menu(el,`<small>${h(s.ws.actor)}</small>${row('UserRound','Profile','go','settings/profile')}${row('Palette','Appearance','go','settings/appearance')}${row('Laptop','Agent dock','go','settings/dock')}${row('CircleHelp','Keyboard shortcuts','shortcuts')}`,{above:true}))
 on('support',()=>{
   dialog('Report a bug',`<p class="dialog-hint">Support is disconnected. Download a local report for review. No files or diagnostics will be sent.</p>${field('subject','What went wrong?','','required')}${area('summary','Steps to reproduce','','required rows="5"')}${footer('Download report')}`,{submit:({subject,summary})=>download('local-report.txt',subject+'\n\n'+summary)})

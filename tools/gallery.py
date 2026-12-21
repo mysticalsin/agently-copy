@@ -7,6 +7,7 @@ saves the full raster out of tree for private comparison.
 
 import argparse
 import fcntl
+import json
 import re
 import tempfile
 from contextlib import ExitStack
@@ -129,6 +130,55 @@ class Studio:
             p.screenshot(path=EXAMPLES / name, scale="css", caret="hide", clip=clip)
         print(key, note, flush=True)
         self.captures.append((key, note))
+
+    def find_agents(self):
+        from app import discovery
+        def conversations(text, count=3):
+            return [{"messages": [{"role": "user", "content": text}]} for _ in range(count)]
+
+        self.wid = self.server.post("workspaces", name="My Workspace")["id"]
+        self.prefs(name="Test", setup=True, dock=False)
+        self.navigate("marketplace", ".market-card")
+        p = self.p
+        self.click("Find my agents")
+        self.shot("U-find", "Choose a chat export for local review")
+        picker = p.locator("dialog input[type=file]")
+
+        def upload(rows):
+            picker.set_input_files({"name": "conversations.json", "mimeType": "application/json",
+                                    "buffer": json.dumps(rows).encode()})
+            expect(p.locator("dialog select")).to_be_visible()
+
+        upload(conversations("Research a lake.", 2))
+        self.click("Read my chats")
+        expect(p.locator("dialog")).to_contain_text("Nothing kept coming up")
+        self.shot("U-find-minimum", "Fewer than three matching conversations")
+        self.click("Read again")
+        upload(conversations("Weekly, research trails. Cite your sources. Keep it short.", 6) +
+               conversations("Review weekly numbers then reconcile payments.", 5) +
+               conversations("Draft a letter. Use plain language.", 4) + conversations("Review invoice reminders."))
+        self.shot("U-find-choice", "Consent, newest chats or all and retention window")
+        self.click("Read my chats")
+        expect(p.locator(".found-role")).to_have_count(4)
+        self.shot("U-find-list", "Suggested agents and team from repeated topics")
+        self.click("Hire all")
+        expect(p.locator(".found-detail")).to_have_count(2)
+        p.locator('input[value=short]').uncheck()
+        p.locator("input[name=paused]").check()
+        self.shot("U-find-rules", "Review retained rules and choose a paused schedule before hiring")
+        self.click("Hire 2")
+        expect(p.locator(".found-list")).to_contain_text("Open chat")
+        self.shot("U-find-hired", "Open hired agents and review remaining suggestions")
+        self.esc()
+        record = self.items("discovery")[0]
+        with Database(self.server.db).connect(True) as db:
+            discovery.tick(db, record["readAt"] + discovery.WEEK)
+        self.navigate("agents", ".found-sidebar")
+        self.shot("U-find-reminder", "Linus suggests one remaining team after a week")
+        self.click("Details", ".request")
+        self.shot("U-find-team", "Review a private room and disconnected apps")
+        self.click("Hire team")
+        expect(p.locator(".found-list")).to_contain_text("Open room")
 
     def onboarding(self):
         p = self.p
@@ -1036,7 +1086,7 @@ class Studio:
 
 
 SCENES = ("reference", "catalogs", "creation", "panels", "loading", "agent_settings", "settings",
-          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "attention", "schedules", "review", "corrections", "note_chat", "page_chat", "web_sources", "onboarding")
+          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "attention", "schedules", "review", "corrections", "note_chat", "page_chat", "web_sources", "onboarding", "find_agents")
 
 
 def index(captures):
@@ -1106,7 +1156,8 @@ def main():
             website = site(stack) if method == "web_sources" else None
             if website:
                 guide(website)
-            studio = Studio(stack, args.native, not args.private_only, website=website, new=method == "onboarding",
+            studio = Studio(stack, args.native, not args.private_only, website=website,
+                            new=method in ("onboarding", "find_agents"),
                             models=names if method == "agent_settings" else (),
                             directory=stack.enter_context(service()) if method == "local_tools" else None)
             getattr(studio, method)()

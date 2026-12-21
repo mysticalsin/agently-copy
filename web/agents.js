@@ -1,3 +1,4 @@
+import {suggestion} from './discovery-view.js'
 import {paneThread} from './panes.js'
 import {icon,face} from './icons.js'
 import {s,all,agents,lead,needsAction,waiting,current,action,get,mine,jobs,active,mainThread,draw,preference,navigate,afterDraw} from './state.js'
@@ -32,6 +33,7 @@ function roster(){
     <div class="list-head">${button('Rooms','go','rooms')}${ib('Plus','New room','room-form','','',14)}</div>
     ${all('room').map(listRow).join('')}
     ${attention.length?button(icon('Inbox',15)+`<span class="fill">Needs you</span><small>${attention.length}</small>`,'attention-list','by-agent','quiet roster-needs'):''}
+    ${suggestion()}
     <div class="list-head"><span class="fill">Agents</span>${ib('ListFilter','Filter agents','agent-filter','','',14)}${ib('Plus','Hire an agent','hire','','',14)}</div>
     ${list.map(listRow).join('')}
     <div class="list-head outside">Outside agents ${ib('Plus','Add an outside agent','outside-menu','','',14)}</div>

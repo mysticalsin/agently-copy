@@ -226,3 +226,11 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-first-agents | [Choose private agents from app matches](examples/U-first-agents.png) | Local only | [SetupAgents](PARITY.md#setupagents) |
 | U-first-card | [Open the newly hired specialist from Linus’s chat](examples/U-first-card.png) | Local only | [SetupAgents](PARITY.md#setupagents) |
 | U-first-follow | [Revisit selected apps one at a time](examples/U-first-follow.png) | Local only | [SetupApps](PARITY.md#setupapps) |
+| U-find | [Choose a chat export for local review](examples/U-find.png) | Local only | [FindConsent](PARITY.md#findconsent) |
+| U-find-minimum | [Fewer than three matching conversations](examples/U-find-minimum.png) | Local only | [FindMinimum](PARITY.md#findminimum) |
+| U-find-choice | [Consent, newest chats or all and retention window](examples/U-find-choice.png) | Local only | [FindConsent](PARITY.md#findconsent) |
+| U-find-list | [Suggested agents and team from repeated topics](examples/U-find-list.png) | Local only | [FindReview](PARITY.md#findreview) |
+| U-find-rules | [Review retained rules and choose a paused schedule before hiring](examples/U-find-rules.png) | Local only | [FindReview](PARITY.md#findreview) |
+| U-find-hired | [Open hired agents and review remaining suggestions](examples/U-find-hired.png) | Local only | [FindHire](PARITY.md#findhire) |
+| U-find-reminder | [Linus suggests one remaining team after a week](examples/U-find-reminder.png) | Local only | [FindAgain](PARITY.md#findagain) |
+| U-find-team | [Review a private room and disconnected apps](examples/U-find-team.png) | Local only | [FindReview](PARITY.md#findreview) |

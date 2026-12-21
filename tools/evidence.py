@@ -6,6 +6,11 @@ from .frames import SAMPLES
 # Use stable feature identifiers instead of matching localized button text.
 FEATURES = {
     "Frame": "H",
+    "FindConsent": "U-find U-find-choice",
+    "FindMinimum": "U-find-minimum",
+    "FindReview": "U-find-list U-find-rules U-find-team",
+    "FindHire": "U-find-hired",
+    "FindAgain": "U-find-reminder",
     "FirstRun": "U-welcome U-create",
     "SetupModel": "U-first-model",
     "SetupWebsite": "U-first-site",

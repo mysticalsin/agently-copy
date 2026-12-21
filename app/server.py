@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import Field, ValidationError
 
-from . import (agent_imports, agents, brain, exports, first_run, library, local_tools, mail, model_status, note_checks, org, outside, rooms,
+from . import (agent_imports, agents, brain, discovery, exports, first_run, library, local_tools, mail, model_status, note_checks, org, outside, rooms,
                schedule_log, schedules, settings, shared_brain, tool_protocol, updates, web, workspaces)
 from .actions import Edit, Input, execute
 from .catalog import CATALOG

@@ -151,6 +151,8 @@ def remove_member(ctx, p):
     departing = Context(ctx.db, ctx.wid, p.address)
     for obj in departing.all():
         if obj["owner"] == p.address:
+            if obj["kind"] in {"discovery", "welcome"}:
+                departing.remove(obj)
             if obj["kind"] == "job":
                 interrupt(departing, departing.get(obj["id"]), "Membership ended.")
             if obj["kind"] == "import" and obj["status"] in ("queued", "paused", "failed"):

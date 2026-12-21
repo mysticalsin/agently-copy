@@ -79,3 +79,19 @@
 .import-record .check-lines {border-radius:8px;background:var(--hover);padding:12px}
 .import-record .check-lines p {margin-top:8px;line-height:1.6}
 .import-sheet .line>.field {width:calc(50% - 6px)}
+
+.discover-body {font-size:.96rem}
+.discover-body p,.discover-body .card small,.found-detail small {line-height:1.55}
+.found-list {overflow:auto;max-height:clamp(220px,50vh,542px);overscroll-behavior:contain}
+.found-role {background:var(--base);padding:14px 16px}
+.found-role+.found-role {margin-top:10px}
+.found-role small {display:block}
+.found-role p {margin:8px 0 12px;color:var(--soft)}
+.found-detail {padding-block:8px}
+.found-detail+.found-detail {border-top:1px solid var(--line);padding-top:18px}
+.found-detail .card,.found-detail fieldset {padding:12px 16px;border-radius:12px;min-width:0;border:1px solid var(--line);background:var(--base)}
+.found-detail fieldset p {margin:0 0 6px}
+.found-detail fieldset code {display:block;margin-top:8px;overflow-wrap:anywhere}
+.found-detail .card .flex {margin-top:10px}
+.found-detail .check {min-height:28px}
+.found-sidebar {gap:10px}

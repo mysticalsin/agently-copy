@@ -21,7 +21,7 @@ The import behavior is based on the public [import guide](https://agently.dev/he
 | Project array or object with projects | Choose one project with an instructions field or equivalent. Optional short text files from docs or files and optional instruction text from skills. |
 | Schedules in JSON | Explicit name, prompt, at (24-hour clock), zone and Daily, Weekdays, Monthly or Hourly frequency. Normal schedule validation also applies. |
 | Crew roles | Restricted named mappings with indented role, goal and optional backstory scalar values. No general YAML tags, nested task interpretation, variables or Python support. Up to twelve roles in one private room. |
-| Conversation-only export | A separate local history worker looks for repeated topics after consent. Only counts and catalog matches leave the worker. |
+| Conversation-only export | A separate [history reader](DISCOVERY.md) looks for repeated topics after consent. Only counts and fixed catalog, rule and cadence labels can be saved. |
 
 Use a regular ZIP with no archive comment. Only stored or deflated, non-encrypted, UTF-8 members are supported. Maximum archive size is 50 MB with 20,000 directory entries and a 5 MB directory. Normal selected entries are capped at 200 KB, projects.json at 4 MB, and the browser at 64 entries or 6 MB selected data. The API accepts up to 1.5 MB of reviewed records with up to 15 notes and ten optional schedules per role. Keep instruction and note bodies under 50,000 characters each.
 

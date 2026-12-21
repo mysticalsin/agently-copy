@@ -127,6 +127,7 @@ class Marketplace(BrowserCase):
         export = io.BytesIO()
         with ZipFile(export, "w", compression=ZIP_DEFLATED) as z:
             z.writestr("conversations.json", json.dumps([
+                {"chat_messages": [{"sender": "human", "text": "Research canal paths"}]},
                 {"chat_messages": [{"sender": "human", "text": "Research transport"}]},
                 {"mapping": {"node": {"message": {"author": {"role": "user"},
                                                    "content": {"parts": ["Research boats"]}}}}}

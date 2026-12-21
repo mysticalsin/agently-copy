@@ -112,5 +112,17 @@ with (ROOT.parent / "docs" / "connector-index.tsv").open(encoding="utf-8") as so
     APPS = [dict(name=r["App"], category=r["Category"], status=r["Listing"])
             for r in csv.DictReader(source, delimiter="\t")]
 
-CATALOG = dict(agents=SPECIALISTS, teams=TEAMS, skills=SKILLS, apps=APPS,
+# An export reader may send only these identifiers, never text from a chat.
+DISCOVERY_RULES = {
+    "short": "Keep the answer concise.",
+    "sources": "Cite the sources you use.",
+    "bullets": "Present key points as a list.",
+    "plain": "Use plain language.",
+    "summary": "Begin with a short summary.",
+    "table": "Present comparisons in a table.",
+    "draft": "Keep this work in draft form for review.",
+    "questions": "Ask for missing details before proceeding.",
+}
+
+CATALOG = dict(discoveryRules=DISCOVERY_RULES, agents=SPECIALISTS, teams=TEAMS, skills=SKILLS, apps=APPS,
                areas=AREAS, kinds=KINDS, faces=FACES)

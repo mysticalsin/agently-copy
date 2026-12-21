@@ -122,11 +122,12 @@ class ImportUI(BrowserCase):
 
     def test_history_routed_to_local_reader_with_consent(self):
         contents = archive({"conversations.json": json.dumps([
+            {"messages": [{"role": "user", "content": "Research a walk."}]},
             {"messages": [{"role": "user", "content": "Research nearby towns."}]},
             {"messages": [{"role": "user", "content": "Research a district."}]}])})
         self.choose_file("export.zip", contents)
         self.click("Find my agents", self.dialog)
-        expect(self.dialog).to_contain_text("2 conversations")
+        expect(self.dialog).to_contain_text("3 conversations")
         self.click("Read my chats")
         expect(self.dialog).to_contain_text("Research partner")
         self.assertEqual(len(self.entries("agent")), 1)
