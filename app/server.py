@@ -1,10 +1,8 @@
 """Same-origin web application. The trusted local process chooses the identity."""
 
-import json
-import os
+import httpx
 import re
 from contextlib import asynccontextmanager
-from pathlib import Path
 from urllib.parse import quote
 
 from fastapi import FastAPI, Form, HTTPException, Request, UploadFile
@@ -13,11 +11,11 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import Field, ValidationError
 
-from . import agents, brain, library, rooms, schedules, settings, web, workspaces
+from . import agents, brain, library, outside, rooms, schedules, settings, web, workspaces
 from .actions import Input, execute
 from .catalog import CATALOG
 from .extract import inspect
-from .store import Context, Database, ROOT, now, require, valid
+from .store import Context, Database, ROOT, require, valid
 from .worker import Worker
 
 STATIC = ROOT.parent / "web"
@@ -45,9 +43,10 @@ class Upload(library.Audience):
     description: str = Field("", max_length=1200)
 
 
-def configuration(models=(), sites=()):
+def configuration(models=(), sites=(), agent_origins=()):
     return dict(models=["Local tools"] + [f"Ollama · {m}" for m in dict.fromkeys(models) if m],
-                sites=[web.validate_address(url) for url in sites])
+                sites=[web.validate_address(url) for url in sites],
+                agents=[web.validate_address(url) for url in agent_origins])
 
 
 def snapshot(ctx):
@@ -151,8 +150,22 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
     def session():
         with store.connect(False) as db:
             result = workspaces.session(db, actor)
-            result["capabilities"] = config
+            result["capabilities"] = {k: config[k] for k in ("models", "sites")}
             return result
+
+    @app.get("/api/models")
+    def models():
+        wanted = config["models"][1:]
+        if not wanted:
+            return dict(enabled=False, available=[])
+        try:
+            with httpx.Client(trust_env=False, timeout=4) as client:
+                raw = client.get("http://127.0.0.1:11434/api/tags")
+                raw.raise_for_status()
+                names = [m["name"] for m in raw.json()["models"]]
+                return dict(enabled=True, available=[m for m in names if f"Ollama · {m}" in wanted])
+        except (httpx.HTTPError, TypeError, ValueError, KeyError):
+            return dict(enabled=True, available=[])
 
     @app.get("/api/catalog")
     def catalog():
@@ -234,6 +247,26 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
             record = ctx.get(key, "artifact")
             name, mime, raw = library.export(ctx, record, fmt)
             return binary_response(request, record, name, mime, raw, inline)
+
+    @app.post("/api/w/{wid}/outside")
+    def add_outside(wid: str, p: outside.Card):
+        with store.connect(False) as db:
+            context(db, wid)
+        spec = outside.load_card(config, p)
+        with store.connect(True) as db:
+            ctx = context(db, wid)
+            valid(not any(a["url"] == p.url for a in ctx.all("outside")), "Already connected.")
+            return ctx.create("outside", spec)
+
+    @app.post("/api/w/{wid}/outside/{key}")
+    def ask_outside(wid: str, key: str, p: outside.Message):
+        with store.connect(False) as db:
+            agent = context(db, wid).get(key, "outside", own=True)
+        result = outside.ask(config, agent, p)
+        with store.connect(True) as db:
+            ctx = context(db, wid)
+            ctx.get(key, "outside", own=True, version=agent["version"])
+            return ctx.create("outsideTurn", dict(agent=key, prompt=p.prompt, result=result))
 
     @app.post("/api/w/{wid}/read-page")
     def read(wid: str, p: Browse):

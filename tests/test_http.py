@@ -97,3 +97,45 @@ class HTTP(Case):
         checks = enabled.post(self.api + "/audit", json={}).json()["checks"]
         self.assertFalse(checks["Image alternatives"])
         self.assertTrue(checks["Language"])
+
+    def test_outside_agent_in_memory_no_credentials_or_history(self):
+        import httpx
+        origin = "https://fixture.invalid"
+        seen = []
+
+        def handler(request):
+            self.assertNotIn("authorization", request.headers)
+            self.assertNotIn("cookie", request.headers)
+            if request.method == "GET":
+                return httpx.Response(200, json={"name": "Test agent", "url": origin + "/a2a"})
+            body = json.loads(request.content)
+            seen.append(body["params"])
+            return httpx.Response(200, json={"id": body["id"], "result": {
+                "kind": "message", "role": "agent", "parts": [{"kind": "text", "text": "Fixture reply"}]}})
+
+        config = configuration(agent_origins=[origin])
+        config["fixture"] = httpx.MockTransport(handler)
+        client = self.client(config=config)
+        card = {"url": origin + "/.well-known/agent-card.json"}
+        url = self.api + "/outside"
+        self.assertEqual(self.me.post(url, json=card).status_code, 403)
+        item = client.post(url, json=card).json()
+        endpoint = url + "/" + item["id"]
+        self.join()
+        self.assertEqual(self.other.post(endpoint, json=dict(prompt="Denied")).status_code, 404)
+        self.assertEqual(client.post(endpoint, json=dict(prompt="Review")).json()["result"], "Fixture reply")
+        self.assertEqual(len(seen), 1)
+        self.assertEqual(list(seen[0]), ["message"])
+        self.assertEqual(seen[0]["message"]["parts"], [{"kind": "text", "text": "Review"}])
+        self.act("outside.remove", id=item["id"], version=item["version"])
+        self.assertFalse(self.items("outsideTurn"))
+
+    def test_calendar_snapshot_and_read_only_reader(self):
+        self.act("schedule.save", name="Review, work", prompt="/today", agent=self.lead["id"])
+        response = self.me.get(self.api + "/schedules.ics")
+        self.assertIn("SUMMARY:Review\\, work", response.text)
+        self.assertGreaterEqual(response.text.count("BEGIN:VEVENT"), 59)
+        self.assertNotIn("prompt", response.text)
+        self.assertEqual(self.me.get("/api/models").json(), {"enabled": False, "available": []})
+        self.assertEqual(self.me.post(self.api + "/read-page", json=dict(
+            agent=self.lead["id"], url="https://fixture.invalid/")).status_code, 403)

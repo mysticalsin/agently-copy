@@ -47,6 +47,7 @@ class Personal(Input):
     dots: bool = True
     transient: bool = True
     setup: bool = False
+    quitWarning: bool = True
 
 
 EFFORTS = Literal["Auto", "Low", "Medium", "High"]
@@ -54,7 +55,7 @@ PERMISSIONS = Literal["Read only", "Ask me first", "Just do it"]
 
 
 class WorkspaceOptions(Input):
-    parallel: int = Field(3, ge=1, le=5)
+    parallel: int = Field(3, ge=1, le=3)
     effort: EFFORTS = "Auto"
     model: str = "Local tools"
     logo: str = Field("", max_length=300000)
