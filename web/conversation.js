@@ -1,3 +1,4 @@
+import {requestCard} from './decisions.js'
 import {dayKey} from './time.js'
 import {chatLink} from './reader.js'
 import {signalDraft} from './companion.js'
@@ -5,9 +6,9 @@ import {workCards} from './workflows.js'
 import {proposalCard,setupCard} from './teams.js'
 import {activeSkill} from './skills.js'
 import {icon,face} from './icons.js'
-import {s,all,agents,action,get,mine,jobs,active,mainThread,draft,draw,afterDraw,navigate,path,refresh,preference} from './state.js'
+import {s,all,agents,action,get,mine,jobs,draft,draw,afterDraw,navigate,refresh} from './state.js'
 import {api,upload} from './api.js'
-import {$,$$,on,fire,h,ib,button,menu,row,dialog,dismiss,field,area,footer,date,clock,checked,disabled,rev,guard,toast} from './ui.js'
+import {$,$$,on,fire,h,ib,button,menu,row,dialog,dismiss,field,date,clock,disabled,rev,guard,toast} from './ui.js'
 
 export function targetAgent(target) {
   return target?.kind==='room'?get(target.lead):target
@@ -83,23 +84,6 @@ function steps(j) {
   return `<div class="steps">${button(`${j.steps.length} ${j.steps.length===1?'step':'steps'} ${icon('ChevronRight',14)}`,'steps',j.id,'quiet',`aria-expanded="${open}"`)}
     ${open?`<ol>${j.steps.map(st=>`<li><small>${clock(st.at)}</small> ${st.tool?'· '+h(st.tool)+' · ':''}${h(st.text)}</li>`).join('')}</ol>`:''}</div>`
 }
-function requestCard(j){
-  const c=j.proposal
-  if(j.wait==='room')return `<section class="request" aria-label="Room approval required">
-    <div class="flex">${icon('Shield',18)}<strong>${h(j.question)}</strong></div>
-    <p>${h(j.owner)} · ${h(j.agentName)} · ${h(j.model)}. This allows one run. Any proposed write still requires its own decision.</p>
-    ${j.roomApprover===s.ws.actor?`<div class="flex end">${button('No','deny',j.id,'quiet')}${button('Run once','approve',j.id,'primary')}</div>`:'<small>Waiting for the room owner</small>'}
-  </section>`
-  const can=mine(j)
-  return `<section class="request" aria-label="${c?'Approval required':'Question'}">
-    <div class="flex">${icon(c?'Shield':'MessageCircle',18)}<strong>${h(j.question)}</strong></div>
-    ${c?`<p class="muted">${h(j.agentName)} · ${j.room?'Room':'Private'} · Local ${h(c.tool)}</p>
-    <pre>${h(c.text)}</pre>`:''}
-    ${can?`<div class="flex end">${button('No','deny',j.id,'quiet')}
-      ${c?button('Edit','edit-request',j.id,'btn')+button(c.tool==='remember'?'Submit for review':'Save '+h(c.tool),'approve',j.id,'primary')
-      :button('Answer','answer',j.id,'primary')}</div>`:`<small>Waiting for ${h(j.owner)}</small>`}
-  </section>`
-}
 function planLink(j,compact){
   if(!mine(j))return ''
   if(j.filePlan){
@@ -158,7 +142,8 @@ export function runCard(j,compact=false) {
       ${canReply?button('Thread','job-thread',j.id,'quiet'):''}
       ${j.status==='completed' && canReply && j.proposal?.tool!=='remember'?button('Hand off','handoff',j.id,'quiet'):''}
       ${j.status==='waiting' && mine(j)?button('Stop','stop',j.id,'quiet'):''}
-      ${['failed','denied','cancelled'].includes(j.status) && mine(j)?button(icon('RefreshCw',13)+' Retry','retry-job',j.id,'btn'):''}
+      ${!j.replacedBy && ['failed','denied','cancelled'].includes(j.status) && mine(j)?button(icon('RefreshCw',13)+' Retry','retry-job',j.id,'btn'):''}
+      ${j.replacedBy && get(j.replacedBy)?button('Replacement request','job',j.replacedBy,'btn'):''}
       ${j.room && mine(j) && j.decision==='denied' && !j.lesson?button('Tell the room why','room-lesson',j.id,'quiet'):''}
       ${get(j.lesson)?button('Room feedback','knowledge',j.lesson,'quiet'):''}
       ${j.result?ib('Copy','Copy response','copy-reply',j.id,'',13):''}
@@ -293,6 +278,8 @@ on('receipt',id=>{
     ${workCards(j)}<div>${prose(j.result)}</div>${outputLink(j)}${links(j)}
     ${j.handoff && get(j.handoff)?button('Handed-off result','receipt',j.handoff,'btn'):''}
     ${j.historyIds?.length?`<details><summary>Earlier messages · ${j.historyIds.length}</summary>${j.historyIds.filter(get).map(key=>row('MessageCircle',get(key).prompt.slice(0,90),'receipt',key)).join('')}</details>`:''}
+    ${j.replacedBy && get(j.replacedBy)?button('Replacement request','job',j.replacedBy,'btn'):''}
+    ${(j.revises||j.supersedes) && get(j.revises||j.supersedes)?button('Previous request','receipt',j.revises||j.supersedes,'btn'):''}
     ${j.retryOf && get(j.retryOf)?button('Original attempt','receipt',j.retryOf,'btn'):''}
     ${button('Open conversation','job',id,'btn')}</div>`,{form:false,width:520})
 })
@@ -305,20 +292,6 @@ on('copy-reply',async id=>{await navigator.clipboard.writeText(get(id).result);t
 on('voice',()=>toast('Voice input is disconnected. You can use system dictation in the message field.'))
 on('stop',id=>action('job.stop',rev(get(id))))
 on('retry-job',id=>action('job.retry',{id}))
-on('approve',(id,el)=>{
-  const j=get(id)
-  el.disabled=true
-  return action('job.respond',{...rev(j),choice:'approve'}).then(()=>document.dispatchEvent(new CustomEvent('sent'))).catch(err=>{el.disabled=false;throw err})
-})
-on('deny',id=>action('job.respond',{...rev(get(id)),choice:'deny'}))
-on('edit-request',id=>{
-  const j=get(id)
-  dialog('Edit proposal',field('name','Title',j.proposal.name,'required maxlength="180"')+area('text','Contents',j.proposal.text,'rows="8" required')+footer('Save edits'),{submit:values=>action('job.respond',{...rev(j),choice:'edit',...values})})
-})
-on('answer',id=>{
-  const j=get(id)
-  dialog('Answer '+j.agentName,area('text',j.question,'','autofocus required rows="5"')+footer('Continue'),{submit:values=>action('job.respond',{...rev(j),choice:'answer',...values})})
-})
 function threadHasWorkflow(id){
   const room=get(id)?.room
   return room && all('workflow').some(f=>f.room===room&&!f.paused)

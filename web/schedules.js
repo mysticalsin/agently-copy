@@ -1,7 +1,8 @@
-import {s,action,get,lead,mine,all,agents,draft,draw,mainThread,path} from './state.js'
+import {observeRequests,requestCard} from './decisions.js'
+import {s,action,get,lead,mine,all,agents,draft,draw} from './state.js'
 import {icon,face} from './icons.js'
 import {focusComposer,targetAgent} from './conversation.js'
-import {$,$$,on,fire,h,ib,button,menu,row,dialog,dismiss,field,area,footer,date,clock,disabled,rev,guard,toast,checkbox,select,confirmAction} from './ui.js'
+import {$,$$,on,fire,h,ib,button,row,dialog,field,area,footer,date,clock,disabled,rev,toast,checkbox,select,confirmAction} from './ui.js'
 
 export const when=stamp=>stamp?date(stamp,{month:'short',day:'numeric'})+' · '+clock(stamp):'—'
 const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']
@@ -62,19 +63,23 @@ on('schedule-edit',id=>scheduleEditor({existing:get(id)}))
 on('schedule',id=>{
   const item=get(id), agent=get(item.agent)
   const runs=all('job').filter(j=>j.schedule===id).reverse()
-  dialog(item.name,`<div class="line"><span class="flex">${face(agent,24)}${h(agent?.name||'Unavailable agent')}</span><span class="pill">${scheduleState(item)}</span></div>
+  const pending=runs.filter(j=>j.status==='waiting')
+  const panel=dialog(item.name,`<div class="line"><span class="flex">${face(agent,24)}${h(agent?.name||'Unavailable agent')}</span><span class="pill">${scheduleState(item)}</span></div>
     <p class="prewrap">${h(item.prompt)}</p>
     <div class="stack">
       <div class="line">When <span>${h(item.frequency)} · ${item.at} · ${h(item.zone)}</span></div>
       <div class="line">Next run <span>${item.enabled?when(item.next):'Paused'}</span></div>
       <div class="line">Owner <span>${h(item.owner)}</span></div>
+      <div class="line">Who sees it <span>${item.room?'Room participants':'Only you'}</span></div>
       ${item.reason?`<p class="dialog-hint">${h(item.reason)}</p>`:''}
     </div>
-    ${mine(item)?`<div class="flex wrap">${button(icon('Play')+' Run now','schedule-run',id,'primary')}
+    ${pending.map(j=>requestCard(j)).join('')}
+    ${mine(item)?`<div class="flex wrap">${button(icon('Play')+' Run now','schedule-run',id,'primary',disabled(['queued','running','waiting'].includes(get(item.last)?.status)))}
       ${button(item.enabled?'Pause':'Resume','schedule-toggle',id,'btn')}
       ${button('Edit','schedule-edit',id,'btn')}<span class="fill"></span>${ib('Trash2','Delete schedule','schedule-delete',id,'danger')}</div>`:''}
     <hr><h3>Recent runs</h3>
-    <div>${runs.slice(0,30).map(j=>row('ReceiptText',when(j.created),j.status==='waiting'?'job':'receipt',j.id,`<small>${j.status}</small>`)).join('')||'<small>No runs yet</small>'}</div>`,{width:490,form:false})
+    <div>${runs.slice(0,30).map(j=>row('ReceiptText',when(j.created),j.status==='waiting'?'review-scheduled':'receipt',j.id,`<small>${j.status}</small>`)).join('')||'<small>No runs yet</small>'}</div>`,{width:490,form:false})
+  observeRequests(panel)
 })
 on('schedule-run',async id=>{
   const record=await action('schedule.run',rev(get(id)))

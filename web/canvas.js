@@ -30,8 +30,14 @@ function title(name,extra=''){
 function ticket(j) {
   if(j.kind==='workflowProposal')return button(face(get(j.lead),24)+`<span class="fill"><strong>${h(get(j.room)?.name)} · Workflows</strong>
     <span class="clip">${h(j.intent)} · ${h(j.spec.name)}</span></span>`+icon('ChevronRight',14),'flow-plan',j.id,'ticket')
+  const review=!!j.schedule&&j.status==='waiting'
   return button(`${face(get(j.agent),24)}<span class="fill"><strong class="clip">${h(j.agentName)} · ${h(j.wait||j.status)}</strong><span class="clip">${h(j.question&&j.status==='waiting'?j.question:j.prompt)}</span></span>
-     <small>${clock(j.updated)}</small>${icon('ChevronRight',14)}`,active(j)?'job':'receipt',j.id,'ticket')
+     <small>${review?'Review':clock(j.updated)}</small>${icon('ChevronRight',14)}`,review?'review-scheduled':active(j)?'job':'receipt',j.id,'ticket')
+}
+function rankedDecisions(){
+  const since=Date.now()-86400000
+  const urgent=j=>!j.schedule&&j.created>=since?1:0
+  return waiting().sort((a,b)=>urgent(b)-urgent(a)||b.updated-a.updated)
 }
 function jobWidget(name,list,glyph,label,body) {
   return title(name,list.length?`<small>${list.length}</small>`:'')+(list.length?
@@ -85,7 +91,7 @@ function brain(){
 }
 function widgetContent(name){
   switch(name) {
-    case 'Needs you': return jobWidget(name,waiting(),'Inbox','Nothing needs you yet','When an agent wants a yes from you, it lands here first.')
+    case 'Needs you': return jobWidget(name,rankedDecisions(),'Inbox','Nothing needs you yet','When an agent wants a yes from you, it lands here first.')
     case 'Working now': return jobWidget(name,working(),'Sparkles','Nobody is working right now','When an agent starts on something, it shows here with what it’s doing.')
     case 'Handled': return jobWidget(name,handled(),'ListChecks','Nothing handled yet','Finished work lands here, with receipts.')
     case 'Site health': return site()

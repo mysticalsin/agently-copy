@@ -165,3 +165,17 @@
   .conversation:not(.compact) .file-plan:hover .run-actions,
   .conversation:not(.compact) .file-plan:focus-within .run-actions {opacity:1}
 }
+
+.request {overflow-wrap:anywhere}
+.request .line>div>svg,.request .ib {flex:none}
+.request .line>div {align-items:flex-start}
+.request .line>div>svg {margin-top:1px}
+.request pre {max-height:min(32vh,320px);tab-size:4}
+.request.shortened pre {overflow:hidden;mask-image:linear-gradient(black 86%,transparent)}
+.request.full-request pre {max-height:min(48vh,520px);overscroll-behavior:contain}
+.request [data-answers] {column-gap:7px;row-gap:6px}
+.request [data-answers] button {white-space:normal}
+.request .new-request {padding-top:12px;border-top:1px solid var(--line)}
+.float-chat .request,.side-chat .request {padding:10px;gap:8px}
+.float-chat .request pre {max-height:120px}
+.float-chat .request button {font-size:.9rem}

@@ -124,7 +124,7 @@ on('support',()=>{
   dialog('Report a bug',`<p class="dialog-hint">Support is disconnected. Download a local report for review. No files or diagnostics will be sent.</p>${field('subject','What went wrong?','','required')}${area('summary','Steps to reproduce','','required rows="5"')}${footer('Download report')}`,{submit:({subject,summary})=>download('local-report.txt',subject+'\n\n'+summary)})
 })
 on('shortcuts',()=>{
-  const keys=[['Search or ask Linus','⌘ K'],['Hire an agent','⌘ N'],['Linus','⌘ 1'],['Specialists','⌘ 2 – 9'],['Hide or show sidebar','⌘ \\'],['Settings','⌘ ,'],['Shortcuts','⌘ /'],['Notch','⌥ Space'],['New line','⇧ Enter'],['Close','Esc']]
+  const keys=[['Search or ask Linus','⌘ K'],['Hire an agent','⌘ N'],['Linus','⌘ 1'],['Specialists','⌘ 2 – 9'],['Hide or show sidebar','⌘ \\'],['Settings','⌘ ,'],['Shortcuts','⌘ /'],['Notch','⌥ Space'],['New line','⇧ Enter'],['Confirm a focused proposal','⌘ Enter'],['Decline a focused request','Esc'],['Close','Esc']]
   dialog('Keyboard shortcuts',`<div class="stack">${keys.map(([label,key])=>`<div class="line">${h(label)}<kbd>${h(key)}</kbd></div>`).join('')}</div><small>Use Ctrl for ⌘ outside macOS. Some shortcuts are reserved by browsers.</small>`,{form:false})
 })
 function searchable() {
