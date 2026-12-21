@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import Field, ValidationError
 
 from . import (agent_imports, agents, brain, discovery, exports, first_run, library, local_tools, mail, model_status, note_checks, org, outside, previews, rooms,
-               schedule_log, schedules, settings, shared_brain, tool_protocol, updates, web, workspaces)
+               schedule_log, schedules, settings, shared_brain, tool_protocol, transcription, updates, web, workspaces)
 from .actions import Edit, Input, execute
 from .catalog import CATALOG
 from .extract import inspect
@@ -306,6 +306,15 @@ def app_for(path, actor="local@example.invalid", *, config=None, background=True
             record = ctx.get(key, "artifact")
             name, mime, raw = library.export(ctx, record, fmt)
             return binary_response(request, record, name, mime, raw, inline)
+
+    @app.post("/api/w/{wid}/read-text")
+    def read_text(wid: str, p: transcription.Request):
+        with store.connect(False) as db:
+            kind, raw = transcription.original(context(db, wid), p)
+        suggestion = transcription.suggest(kind, raw, p.index)
+        with store.connect(False) as db:
+            transcription.inputs(context(db, wid), p)
+        return suggestion
 
     @app.get("/api/w/{wid}/preview/{key}")
     def document_preview(wid: str, key: str, version: int, index: int = 0):

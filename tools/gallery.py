@@ -131,6 +131,43 @@ class Studio:
         print(key, note, flush=True)
         self.captures.append((key, note))
 
+    def text_reader(self):
+        from tests.sample_documents import sign, scan
+        p = self.p
+
+        def upload(name, category, mime, content):
+            self.navigate("brain/business", ".brain-nav")
+            self.click("Add it")
+            self.click(category, "dialog")
+            p.locator(f"dialog [data-type={category}] input").set_input_files({
+                "name": name, "mimeType": mime, "buffer": content
+            })
+            p.locator("dialog [name=access]").select_option("private")
+            p.locator("dialog [type=submit]").click()
+            p.wait_for_selector(".review-card")
+
+        upload("Trail sign.png", "Image", "image/png", sign())
+        self.shot("U-image-review", "New image waiting for a description")
+        self.click("Read text…")
+        p.wait_for_selector(".scan-source img:visible")
+        self.shot("U-reading", "Correct English text beside the original image")
+        p.locator("dialog textarea").fill("Pine Ridge. Meet at the East Gate.")
+        self.click("Save for review")
+        expect(p.locator(".review-card")).to_contain_text("Meet at the East Gate")
+        p.locator(".review-card [data-cmd=source]").click()
+        p.locator("dialog summary").click()
+        self.shot("U-transcription", "Source with the submitted transcription")
+        self.esc()
+        self.click("Keep it")
+        expect(p.locator(".review-card")).to_have_count(0)
+        upload("Notice boards.pdf", "Document", "application/pdf", scan())
+        self.click("Read text…")
+        self.click("Next page", "dialog")
+        expect(p.locator(".scan-count")).to_have_text("2 of 2")
+        expect(p.locator("dialog [type=submit]")).to_be_enabled()
+        p.locator(".scan-source img").evaluate("i=>i.decode()")
+        self.shot("U-scanned", "Second PDF scan and the number of pages prepared")
+
     def documents(self):
         from tests.sample_documents import upload
         p = self.p
@@ -1122,7 +1159,7 @@ class Studio:
 
 
 SCENES = ("reference", "catalogs", "creation", "panels", "loading", "agent_settings", "settings",
-          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "attention", "schedules", "review", "corrections", "note_chat", "page_chat", "web_sources", "onboarding", "find_agents", "documents")
+          "floating", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "attention", "schedules", "review", "corrections", "note_chat", "page_chat", "web_sources", "onboarding", "find_agents", "documents", "text_reader")
 
 
 def index(captures):

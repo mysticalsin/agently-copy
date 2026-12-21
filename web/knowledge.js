@@ -1,3 +1,4 @@
+import {readingButton,byline} from './transcription.js'
 import {ValidationError} from './validation.js'
 import {s,get,mine,action,all,who,afterDraw} from './state.js'
 import {refreshControls} from './websites.js'
@@ -27,6 +28,7 @@ function reason(k){
       ${src?.attempts?`<small>Checked ${date(src.checked)} · ${clock(src.checked)} · ${src.attempts} ${src.attempts===1?'retry':'retries'}</small>`:''}
       <small>Add a description or readable text before keeping this item.</small>
       <div class="flex wrap">${retry?button('Retry','retry-brain-file',k.id+'|'+k.version,'btn'):''}
+      ${mayManage(k)?readingButton(k,file):''}
       ${file?button('Open original','preview',file.id,'quiet'):''}</div></div>`
   }
   return ''
@@ -73,7 +75,7 @@ on('knowledge',key=>{
     <div class="line">${button(icon(areas[k.area].icon)+h(category),'go','brain/'+k.area.toLowerCase(),'link')}<span class="pill">${h(status(k))}</span></div>
     ${k.description?`<p class="muted">${h(k.description)}</p>`:''}
     <p class="knowledge-copy">${h(k.text)}</p>
-    ${reason(k)}${reviewTag(k)}
+    ${reason(k)}${reviewTag(k)}${src?byline(src):''}
     ${metadata(k)}
     ${src?line(sourceIcons[src.type],src.title,'Source · '+src.type,'source',src.id,icon('ChevronRight')):''}
     ${reviewButtons(k)}
@@ -124,12 +126,12 @@ on('source',key=>readRecord(key,src=>{
     <div class="line"><span class="pill">${icon(sourceIcons[src.type],14)}${h(src.type)}</span><small>${src.enabled?'Enabled':'Disabled'}</small></div>
     ${metadata(src)}
     ${src.url?`<p class="source-url">${h(src.url)}</p>`:''}
-    ${refreshControls(src,children)}
+    ${refreshControls(src,children)}${byline(src)}
     ${src.notice?`<p class="dialog-hint">${h(src.notice)}</p>`:''}
     ${get(src.artifact)?button(icon('File')+'Open file','preview',src.artifact,'btn'):''}
     ${get(src.job)?button('Open original conversation','job',src.job,'btn'):''}
     <div class="stack"><h3>Knowledge from this source</h3>${children.map(knowledgeLine).join('')}</div>
-    <details class="original"><summary>Original text</summary><pre>${h(src.original||'No readable text.')}</pre></details>
+    <details class="original"><summary>${src.transcribed?'Submitted transcription':'Original text'}</summary><pre>${h(src.original||'No readable text.')}</pre></details>
     ${admin?`<div class="flex wrap">
       ${mine(src)&&!src.room&&!src.site?button('Change access','source-access',src.id,'btn'):''}
       ${button(src.enabled?'Disable':'Enable','source-enable',src.id,'btn')}

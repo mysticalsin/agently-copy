@@ -113,3 +113,27 @@ def upload(name):
     data = {"xlsx": workbook, "pdf": pdf, "pptx": presentation, "docx": word,
             "csv": lambda: b'Header,Sample\n<b>Trail</b>,46\n'}[name.rpartition(".")[2]]
     return {"name": name, "mimeType": "application/octet-stream", "buffer": data()}
+
+
+def sign(line="PINE RIDGE", detail="Meet at the East Gate"):
+    from PIL import Image, ImageDraw, ImageFont
+    page = Image.new("RGB", (1100, 480), "#18473e")
+    draw = ImageDraw.Draw(page)
+    draw.rounded_rectangle((14, 14, 1086, 466), 22, outline="#f4f1eb", width=6)
+    draw.text((550, 170), line, font=ImageFont.load_default(108), fill="#f4f1eb", anchor="mm")
+    draw.text((550, 315), detail, font=ImageFont.load_default(59), fill="#f4f1eb", anchor="mm")
+    out = BytesIO()
+    page.save(out, "PNG")
+    return out.getvalue()
+
+
+def scan():
+    from reportlab.lib.utils import ImageReader
+    from reportlab.pdfgen.canvas import Canvas
+    out = BytesIO()
+    pdf = Canvas(out, pagesize=(660, 288), invariant=True)
+    for raw in [sign(), sign("LAKE VIEW", "Meet at the West Pier")]:
+        pdf.drawImage(ImageReader(BytesIO(raw)), 0, 0, 660, 288)
+        pdf.showPage()
+    pdf.save()
+    return out.getvalue()

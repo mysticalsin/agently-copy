@@ -69,3 +69,17 @@ Run from the project root with the prerequisites in [the README](../README.md).
 python3 -m unittest tests.test_review tests.test_brain_ui tests.test_note_checks tests.test_note_checks_ui tests.test_note_requests tests.test_note_requests_ui
 python3 -m unittest tests.test_web_ui tests.test_updates tests.test_sites tests.test_sites_ui
 ```
+
+## Read text from an image or a scan
+
+Agently's [guide](https://agently.dev/guides/fill-your-company-memory) describes searchable image descriptions. This build has manual descriptions and optional local **English text recognition**. It cannot identify objects or explain the scene. No image leaves the computer for recognition.
+
+1. Upload an image without a description, or a PDF that has no readable text. Under **To review**, choose [Read text…](examples/U-image-review.png). The API checks the file, the source, knowledge, access and all three versions both before and after reading. It saves nothing at this stage.
+2. [Compare the suggestion](examples/U-reading.png) to the source. Click or use the keyboard to enlarge the original. Correct the text or write a description. Only the first frame of an animated image is read. In a [PDF scan](examples/U-scanned.png), open each page you want included. Clear the text for any page you wish to omit. Cancel discards unsaved suggestions and edits.
+3. Save for review keeps your nonempty text in page order up to 250,000 characters. The [source](examples/U-transcription.png) shows the submitted transcription and who supplied it. This leaves the uploaded bytes unchanged. **Keep it** is a separate decision before the Brain can retrieve this text.
+
+Reading requires a pre-existing local Tesseract executable with English support. PDF scans also need the local PDF reader described under [documents](PAGES.md). Transcriptions can contain mistakes. If the image cannot be read, add the text manually. Use trusted local files only. The process runs with the local user's privileges. Recognition tests rely on synthetic signs and rasterized PDFs.
+
+```sh
+python3 -m unittest tests.test_transcription tests.test_transcription_ui tests.test_review tests.test_brain_ui
+```

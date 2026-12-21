@@ -242,3 +242,7 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-deck | [Reader for a PowerPoint title slide](examples/U-deck.png) | Local only | [PreviewDeck](PARITY.md#previewdeck) |
 | U-placed | [Read the text boxes in their slide positions](examples/U-placed.png) | Local only | [PreviewDeck](PARITY.md#previewdeck) |
 | U-speaker | [Deck tables and speaker notes](examples/U-speaker.png) | Local only | [DeckNotes](PARITY.md#decknotes) |
+| U-image-review | [New image waiting for a description](examples/U-image-review.png) | Local only | [ReadImage](PARITY.md#readimage) |
+| U-reading | [Correct English text beside the original image](examples/U-reading.png) | Local only | [ReadImage](PARITY.md#readimage) |
+| U-transcription | [Source with the submitted transcription](examples/U-transcription.png) | Local only | [ReviewImage](PARITY.md#reviewimage) |
+| U-scanned | [Second PDF scan and the number of pages prepared](examples/U-scanned.png) | Local only | [ReadScan](PARITY.md#readscan) |
