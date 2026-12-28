@@ -286,15 +286,13 @@ function syncComposer(el) {
     send.setAttribute('aria-label',running&&!d.text?'Stop':'Send')
   }
 }
-export function focusComposer(id,kind='main',text=null,{reveal=true}={}) {
+export function focusComposer(id,kind='main',text=null) {
   const selector='.composer[data-thread="'+id+'"][data-context="'+kind+'"] textarea'
   let el=$(selector)
   if(!el) return
   // New schedule and Add reply to main chat both put text in the main
   // composer. A narrow panel covers it, so dismiss that overlay first.
-  const panel=kind==='main' && $('.chat>.panel')
-  if(panel && getComputedStyle(panel).position==='absolute'){
-    if(!reveal)return
+  if(el.closest('.panes[inert]')){
     fire('toggle-panel')
     el=$(selector)
     if(!el)return
@@ -317,7 +315,7 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('submit',guard(async e=>{
   const form=e.target
   if(!form.matches('.composer')) return
-  const {thread:id,context}=form.dataset, d=draft(id)
+  const {thread:id}=form.dataset, d=draft(id)
   if(d.sending) return
   if(!d.text.trim()){
     const j=jobs(id).find(j=>mine(j)&&['running','queued'].includes(j.status))
@@ -334,6 +332,9 @@ document.addEventListener('submit',guard(async e=>{
   d.sending=true
   const nonce=d.nonce ||= crypto.randomUUID()
   signalDraft(id)
+  // Return focus before disabling Send. The user may switch to another
+  // conversation or field while the request is in flight.
+  if(document.activeElement===$('.send',form))$('textarea',form).focus()
   $('.send',form).disabled=true
   try {
     const pageVersion=get(get(id)?.page)?.version
@@ -344,8 +345,6 @@ document.addEventListener('submit',guard(async e=>{
     signalDraft(id)
     document.dispatchEvent(new CustomEvent('sent'))
     draw()
-    // A slow send must not dismiss a panel opened while it was in flight.
-    focusComposer(id,context,null,{reveal:false})
     for(const log of $$('.transcript[data-scroll$="'+id+'"]')) log.scrollTop=log.scrollHeight
   } finally {
     if(d.sending && wid===s.ws?.id) {

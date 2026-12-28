@@ -180,6 +180,75 @@ class Panels(BrowserCase):
         expect(side.locator(".response")).to_contain_text("No matching")
         self.assertEqual(len(self.entries("job")), 1)
 
+    def test_late_send_preserves_address_focus_and_selection(self):
+        self.seed()
+        p = self.p
+        field = p.locator(".conversation textarea")
+        for index, width in enumerate((1440, 800)):
+            p.set_viewport_size({"width": width, "height": 760})
+            held = []
+            p.route("**/action/job.send", lambda route: held.append(route), times=1)
+            field.fill("/today")
+            with p.expect_request("**/action/job.send"):
+                if index:
+                    field.press("Enter")
+                else:
+                    self.click("Send", p.locator(".conversation"))
+            expect(field).to_be_focused()
+            self.panel("Browser")
+            address = p.get_by_label("Website address")
+            address.fill("new draft")
+            address.press("Home")
+            with p.expect_response("**/action/job.send"):
+                held.pop().continue_()
+            replies = p.locator(".conversation .response")
+            expect(replies).to_have_count(index + 1)
+            expect(replies.last).to_contain_text("Today")
+            expect(address).to_be_focused()
+            p.keyboard.type("my ")
+            expect(address).to_have_value("my new draft")
+            self.click("Close panel")
+            expect(field).to_have_value("")
+
+    def test_narrow_files_keeps_tab_out_of_hidden_chat_and_restores_draft(self):
+        self.seed()
+        p = self.p
+        field = p.locator(".conversation textarea")
+        field.fill("Unsent")
+        self.panel("Files")
+        field.focus()
+        p.set_viewport_size({"width": 800, "height": 760})
+        files = p.locator(".tool-rail").get_by_role("button", name="Files")
+        expect(files).to_be_focused()
+        p.get_by_role("separator", name="Resize panel").press("Shift+Tab")
+        self.assertFalse(p.evaluate("()=>!!document.activeElement.closest('.panes')"))
+        # Check Chromium's actual accessibility tree. A selector can still
+        # match the underlying textarea inside an inert subtree.
+        session = p.context.new_cdp_session(p)
+
+        def composer_visible():
+            nodes = session.send("Accessibility.getFullAXTree")["nodes"]
+            return any(not node["ignored"] and node.get("role", {}).get("value") == "textbox"
+                       and node.get("name", {}).get("value") == "Message Linus" for node in nodes)
+
+        self.assertFalse(composer_visible())
+        p.set_viewport_size({"width": 1440, "height": 940})
+        expect(p.locator(".panes")).to_have_js_property("inert", False)
+        self.assertTrue(composer_visible())
+        expect(field).to_have_value("Unsent")
+        field.focus()
+        expect(field).to_be_focused()
+        # At intermediate sizes part of chat remains visible beside Files.
+        # Click that area to return to chat without activating a covered button.
+        p.set_viewport_size({"width": 1060, "height": 760})
+        expect(files).to_be_focused()
+        page = p.locator("#page")
+        self.assertGreater(p.locator(".panel").bounding_box()["x"] - page.bounding_box()["x"], 24)
+        page.click(position={"x": 12, "y": 50})
+        expect(p.locator(".panel")).to_have_count(0)
+        expect(field).to_have_value("Unsent")
+        self.assertFalse(self.entries("job"))
+
     def test_keyboard_resize_escape_and_reduced_motion(self):
         self.seed()
         p = self.p

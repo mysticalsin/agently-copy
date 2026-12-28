@@ -7,7 +7,7 @@ import {scheduleRow} from './schedule-details.js'
 import {draftRail} from './mail.js'
 import {toolRail} from './local-tools.js'
 import {skillRail} from './skills.js'
-import {s,all,get,mine,needsAction,agents,current,action,refresh,mainThread,draft,draw,navigate,path} from './state.js'
+import {s,all,get,mine,needsAction,agents,current,action,refresh,mainThread,draft,draw,afterDraw,navigate,path} from './state.js'
 import {api} from './api.js'
 import {$,$$,on,h,ib,button,menu,row,dialog,dismiss,field,area,footer,date,disabled,rev,guard,toast,relative,selected,empty,confirmAction,fields,segment} from './ui.js'
 import {icon,face} from './icons.js'
@@ -20,6 +20,24 @@ const footTools={Usage:'Gauge','Agent settings':'SlidersHorizontal'}
 const glyphs={...topTools,...lowerTools,...footTools}
 let checkSequence=0
 const dynamicPanels=new Set(['Side chat','Computer','Drafts','Memory','Skills','Apps','Files','Schedules','Usage'])
+// On narrow windows the tool panel overlays chat. Keep covered controls
+// out of keyboard navigation, including when resizing an open panel.
+function syncOverlay(){
+  const panes=$('.chat>.panes')
+  if(!panes)return
+  const panel=$('.chat>.panel')
+  const overlay=!!panel && getComputedStyle(panel).position==='absolute'
+  if(overlay && panes.contains(document.activeElement)){
+    $('.tool-rail .active')?.focus()
+  }
+  panes.inert=overlay
+}
+afterDraw(syncOverlay)
+window.addEventListener('resize',syncOverlay)
+document.addEventListener('click',e=>{
+  // Click the portion of the chat still visible beside a narrow panel.
+  if(e.target.matches('.chat:has(>.panes[inert])'))openPanel('')
+})
 function toolButtons(list){
   return Object.keys(list).map(label=>ib(glyphs[label],label,'panel',label,'tool'+selected(s.rail===label),20,
     `aria-pressed="${s.rail===label}"`)).join('')

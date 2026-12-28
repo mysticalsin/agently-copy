@@ -34,14 +34,15 @@ function visibleReplies(){
     const a=get(thread.target)
     const reply=a&&unread(a)
     if(!reply || !log.clientHeight || getComputedStyle(log).visibility==='hidden')continue
-    const turn=$('[data-job="'+reply.id+'"]',log)
-    if(!turn)continue
-    const viewport=log.getBoundingClientRect(),item=turn.getBoundingClientRect()
-    // A narrow tool panel or a floating chat can cover the newest status
-    // without changing the transcript's dimensions or computed visibility.
+    // Test the actual response or decision. The wider turn's Receipt row can
+    // remain exposed while a floating chat covers the entire reply.
+    const answer=$('[data-job="'+reply.id+'"] > :is(.response,.request)',log)
+    if(!answer)continue
+    const viewport=log.getBoundingClientRect(),item=answer.getBoundingClientRect()
+    // A tall answer may only fit a few lines at a time. Its end must be in view.
     if(item.bottom<=viewport.top || item.bottom>viewport.bottom+8)continue
     const x=item.left+item.width/2, y=Math.min(item.bottom,viewport.bottom)-1
-    if(turn.contains(document.elementFromPoint(x,y)))seen.set(reply.id,rev(reply))
+    if(answer.contains(document.elementFromPoint(x,y)))seen.set(reply.id,rev(reply))
   }
   return [...seen.values()].slice(0,12)
 }
