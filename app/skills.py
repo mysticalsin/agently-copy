@@ -64,6 +64,10 @@ def select(ctx, agent, prompt, selected, model):
     prompt = directed(prompt, agent)
     if not selected and prompt.startswith("/"):
         command = prompt.split()[0][1:].lower()
+        # A same-named instruction skill must not send a local brief to a model.
+        # An explicit choice in Use a skill still selects that skill.
+        if command == "meeting-prep" and agent.get("template") == "Meeting prep":
+            return "", {}
         matches = [key for key in agent["skills"] if slug(resolve(ctx, key)["name"]) == command]
         valid(len(matches) <= 1, "Choose one of the matching skills from the + menu.")
         selected = next(iter(matches), "")

@@ -9,7 +9,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from . import attention, brain, browsing, folder_output, history, note_requests, page_chats, page_edits, plans, revenue, room_requests, schedule_review, skills, todos, workflows
-from . import invoices, statements
+from . import invoices, meeting_brief, statements
 from .catalog import TEAMS
 from .extract import filename
 from .jobs import finish, step, validate_job
@@ -176,6 +176,8 @@ def prepare(ctx, job):
             tool, arg = report
     if tool == "collections":
         return invoices.run(ctx, job, agent, files, arg)
+    if tool == "meeting-prep":
+        return meeting_brief.run(ctx, job, agent, files, arg)
     if tool in statements.ROLES:
         return statements.run(ctx, job, agent, files, tool, arg)
     if tool == "chat" and not job["skill"]:
@@ -235,6 +237,7 @@ def prepare(ctx, job):
                       "/save Folder | name.txt | contents (requires an enabled destination)\n"
                       "/browse public-page-url another-url | phrase (requires Browser and an enabled site)\n"
                       "/collections over 30 days (Collections or Ledger)\n"
+                      "/meeting-prep topic | participants | goal (Meeting prep, private chat)\n"
                       "/month-close YYYY-MM (Bookkeeper)\n/weekly-numbers YYYY-MM-DD (Weekly numbers)\n"
                       "/check-file new.txt | contents\n/room name (Linus)\n/work card (room)\n"
                       "/room name | Linus, Analyst | first request\n/open-room name\n"
