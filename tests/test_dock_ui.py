@@ -161,8 +161,11 @@ class Dock(BrowserCase):
         p = self.p
         self.lead.click()
         expect(self.float).to_be_visible()
-        # Read the face geometry in one task, even if a hire refresh redraws it.
-        rect = self.lead.evaluate("el => el.getBoundingClientRect().toJSON()")
+        # Resolve and measure in one browser task. A locator handle acquired
+        # before a hire refresh can point at a detached face with a zero rect.
+        rect = p.evaluate("() => document.querySelector('.agent-dock .dock-face.active').getBoundingClientRect().toJSON()")
+        self.assertGreater(rect["width"], 0)
+        self.assertGreater(rect["height"], 0)
         x, y = rect["x"] + 15, rect["y"] + 17
         p.mouse.move(x, y)
         p.mouse.down()
