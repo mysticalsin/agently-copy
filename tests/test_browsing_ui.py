@@ -79,6 +79,23 @@ class ReadPanel(BrowserCase):
         expect(self.reading).to_have_count(0)
         self.assertNotIn("grove", str(self.site.requests))
 
+    def test_take_over_keeps_keyboard_focus_when_the_next_page_loads(self):
+        self.prepare()
+        self.message.fill(f"/browse {self.base}/slow {self.base}/page {self.base}/fern")
+        self.message.press("Enter")
+        self.click("Open Browser")
+        self.assertTrue(self.site.entered.wait(6))
+        take = self.reading.get_by_role("button", name="Take over")
+        take.focus()
+        expect(take).to_be_focused()
+        self.site.release.set()
+        expect(self.p.locator(".browser-working")).to_contain_text("1 of 3 pages")
+        # Use the physical keyboard. Locator.press would refocus a replaced button.
+        self.assertTrue(take.evaluate("button => document.activeElement === button"))
+        self.p.keyboard.press("Enter")
+        expect(self.reading).to_contain_text("You have control")
+        expect(self.address).to_be_focused()
+
     def test_access_refusal_waits_on_canvas_and_survives_restart(self):
         self.prepare()
         p = self.p

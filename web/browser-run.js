@@ -9,7 +9,10 @@ import {focusComposer} from './conversation.js'
 export const usingBrowser=target=>runs().find(j=>active(j)&&j.browser?.target===target)
 const address=j=>j.browser.urls[j.browser.pages.length]
 const key=(j,cmd)=>[j.id,j.version,j.browser.generation,cmd].join('|')
-const controls=(j,cmd,label,cls='btn')=>button(label,'reader-control',key(j,cmd),cls)
+// A new page changes the action version while Take over stays available.
+// Keep its focus identity only for this uninterrupted period of agent control.
+const controls=(j,cmd,label,cls='btn')=>button(label,'reader-control',key(j,cmd),cls,
+  cmd==='take'?`data-focus="take-${h(j.id)}-${j.browser.generation}"`:'')
 const next=j=>`<span class="source-url">${h(address(j))}</span>`
 const open=j=>button(icon('Globe',14)+'Open Browser','run-browser',j.id,'btn')
 const send=(id,version,generation,command,url='')=>action('browser.control',
