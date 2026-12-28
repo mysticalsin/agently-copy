@@ -33,6 +33,7 @@ class Dock(BrowserCase):
         expect(self.float.locator("textarea")).to_be_focused()
         expect(self.float.locator(".request")).to_contain_text("Read this first")
         expect(self.dock.locator(".new-dot")).to_have_count(0)
+        expect(self.float).to_have_css("animation-name", "none")
         expect(p.locator(".ticket")).to_contain_text("Aster")
         self.click("Conversation menu")
         self.choose("Keep on the dock")
@@ -62,6 +63,70 @@ class Dock(BrowserCase):
         expect(self.second).to_have_count(0)
         expect(self.first.locator(".new-dot")).to_be_visible()
         expect(self.dock.locator(".new-dot")).to_have_count(1)
+
+    def test_outside_click_retires_only_the_read_temporary_face(self):
+        self.submit_for(self.a)
+        self.submit_for(self.b)
+        expect(self.dock.locator(".new-dot")).to_have_count(2)
+        self.first.press("Space")
+        expect(self.float.locator(".response")).to_contain_text("Today")
+        expect(self.first.locator(".new-dot")).to_have_count(0)
+        self.p.locator(".workspace").click()
+        expect(self.p.get_by_role("menu")).to_be_visible()
+        expect(self.float).to_have_count(0)
+        expect(self.first).to_have_count(0)
+        expect(self.second.locator(".new-dot")).to_be_visible()
+
+    def test_keyboard_menu_pin_reorder_and_remove_restore_focus(self):
+        self.p.reload()  # Load both hires before opening the menu.
+        add = self.dock.get_by_role("button", name="Pin an agent")
+
+        def choose(name):
+            self.p.get_by_role("menuitem", name=name, exact=True).press("Enter")
+
+        for name, face in (("Aster", self.first), ("Cedar", self.second)):
+            add.press("Space")
+            choose(name)
+            expect(face).to_be_focused()
+        self.second.press("Shift+F10")
+        choose("Move up")
+        expect(self.dock.locator(".dock-face").nth(1)).to_have_accessible_name("Chat with Cedar")
+        expect(self.second).to_be_focused()
+        self.second.press("Enter")
+        expect(self.float.locator("textarea")).to_be_focused()
+        self.float.get_by_role("button", name="Conversation menu").press("Space")
+        choose("Remove from dock")
+        expect(self.float).to_have_count(0)
+        expect(self.second).to_have_count(0)
+        expect(add).to_be_focused()
+
+    def test_short_window_keeps_active_face_transcript_and_long_draft_visible(self):
+        self.server.act(self.wid, "settings", group="personal", values={"dockSize": 160})
+        self.server.act(self.wid, "settings", group="member", values={"pins": [self.a["id"], self.b["id"]]})
+        p = self.p
+        p.reload()
+        self.second.press("Enter")
+        field = self.float.locator("textarea")
+        draft = "Unsent line\n" * 20
+        field.fill(draft)
+        p.set_viewport_size({"width": 600, "height": 220})
+        expect(self.second).to_be_in_viewport(ratio=1)
+        expect(self.float.locator(".transcript")).to_be_visible()
+        expect(field).to_be_in_viewport(ratio=1)
+        expect(field).to_be_focused()
+        expect(self.float.get_by_role("button", name="Send")).to_be_in_viewport(ratio=1)
+        self.dock.evaluate("dock => dock.scrollTop = 0")
+        p.keyboard.press("Escape")
+        expect(self.second).to_be_focused()
+        expect(self.second).to_be_in_viewport(ratio=1)
+        p.keyboard.press("Space")
+        expect(field).to_have_value(draft)
+        p.set_viewport_size({"width": 1440, "height": 940})
+        expect(self.float).to_have_css("height", "540px")
+        expect(field).to_have_css("height", "172px")
+        self.float.get_by_role("button", name="Close floating chat").press("Enter")
+        expect(self.second).to_be_focused()
+        self.assertFalse(self.entries("job"))
 
     def test_focus_navigation_reorder_and_rapid_position_updates_are_durable(self):
         p = self.p
@@ -96,7 +161,8 @@ class Dock(BrowserCase):
         p = self.p
         self.lead.click()
         expect(self.float).to_be_visible()
-        rect = self.lead.bounding_box()
+        # Read the face geometry in one task, even if a hire refresh redraws it.
+        rect = self.lead.evaluate("el => el.getBoundingClientRect().toJSON()")
         x, y = rect["x"] + 15, rect["y"] + 17
         p.mouse.move(x, y)
         p.mouse.down()

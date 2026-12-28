@@ -7,7 +7,10 @@ import {$,$$,h,announce} from './ui.js'
 
 export function localCommands(a,thread){
   if(!a)return []
+  const d=thread&&draft(thread.id)
   return [
+    ...(a.template==='Meeting prep'&&thread&&!thread.room&&thread.type!=='page'&&!d.handoff&&!d.skill?
+      [['CalendarDays','Prepare a meeting brief','meeting-prep']]:[]),
     ...(a.tools.includes('Attachments')&&['Collections','Ledger'].includes(a.template)&&a.owner===s.ws.actor&&thread?.target===a.id?
       [['ReceiptText','Review overdue invoices from a private CSV','collections']]:[]),
     ...(a.tools.includes('Attachments')&&a.template==='Bookkeeper'?[['Calculator','Close a month from a ledger CSV','month-close']]:[]),
@@ -55,7 +58,10 @@ function options(input) {
   }
   const a=get(d.delegate||get(thread.room)?.lead||thread.target)
   if(!a||a.archived||d.skill||/\s/.test(q))return []
-  const items=a.skills.filter(activeSkill).map(selectedSkill).filter(x=>x?.name)
+  // The Meeting prep agent reserves this slash command for the local brief.
+  // A similarly named custom skill stays available under Add to message.
+  const items=a.skills.filter(activeSkill).map(selectedSkill).filter(x=>x?.name&&
+    !(a.template==='Meeting prep'&&slug(x.name)==='meeting-prep'))
   const skills=items.filter(x=>match(slug(x.name))).map(x=>({
     id:x.id,name:x.name,info:'/'+slug(x.name),type:'skill',symbol:icon('WandSparkles',17)
   }))

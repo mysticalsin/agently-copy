@@ -1,7 +1,9 @@
 """Reference-derived tolerances in logical points, Chromium at device scale 2."""
 
 import struct
+from io import BytesIO
 
+from PIL import Image
 from playwright.sync_api import expect
 
 from tests.ui_base import BrowserCase
@@ -136,6 +138,25 @@ class Geometry(BrowserCase):
         expect(self.p.locator("[data-section=privacy]")).to_be_visible()
         self.box(".settings-page .setting-block:nth-of-type(2) .setting-box", (668, 490, 680, 140), 2)
         self.box(".settings-page .setting-block:nth-of-type(3) .setting-box", (668, 704, 680, 230), 2)
+
+    def test_rail_marker_raster_and_no_replay_on_refresh(self):
+        p = self.p
+        self.click("Browser")
+        rail = p.locator(".tool-rail")
+        expect(rail.locator('[aria-pressed=true]')).to_have_accessible_name("Browser")
+        clip = {"x": 1652, "y": 120, "width": 10, "height": 24}
+        with Image.open(BytesIO(p.screenshot(clip=clip, animations="disabled"))) as image:
+            # Four bright columns and 36 rows at 2×, centred on the separator.
+            mark = image.convert("L").point(lambda value: 255 if value > 160 else 0)
+            self.assertEqual(mark.getbbox(), (7, 6, 11, 42))
+        self.server.act(self.wid, "agent.hire", name="Reader", purpose="Read notes.")
+        expect(p.locator(".roster-row")).to_have_count(2)
+        self.assertEqual(rail.locator(".active").evaluate(
+            "el=>[getComputedStyle(el).animationName, getComputedStyle(el,'::before').animationName]"),
+            ["none", "none"])
+        self.click("Computer")
+        self.assertEqual(rail.locator(".active").evaluate(
+            "el=>getComputedStyle(el,'::before').animationName"), "indicator")
 
     def test_v_transition_samples_and_first_frame_geometry(self):
         # Sample the computed browser animation at V's actual relative timestamps.

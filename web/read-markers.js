@@ -37,10 +37,11 @@ function visibleReplies(){
     const turn=$('[data-job="'+reply.id+'"]',log)
     if(!turn)continue
     const viewport=log.getBoundingClientRect(),item=turn.getBoundingClientRect()
-    // Seeing the newest status at the foot counts. Keep the marker if the
-    // operator is scrolled back or the chat is behind the narrow browser.
-    if(item.bottom>viewport.top && item.bottom<=viewport.bottom+8 &&
-       item.right>0 && item.left<innerWidth)seen.set(reply.id,rev(reply))
+    // A narrow tool panel or a floating chat can cover the newest status
+    // without changing the transcript's dimensions or computed visibility.
+    if(item.bottom<=viewport.top || item.bottom>viewport.bottom+8)continue
+    const x=item.left+item.width/2, y=Math.min(item.bottom,viewport.bottom)-1
+    if(turn.contains(document.elementFromPoint(x,y)))seen.set(reply.id,rev(reply))
   }
   return [...seen.values()].slice(0,12)
 }
@@ -69,7 +70,10 @@ on('dock-read',async key=>{
   const back=$('.dock-face[data-key="'+target+'"]')||$('.agent-dock [data-cmd=dock-add]')
   back?.focus({preventScroll:true})
 })
-document.addEventListener('scroll',e=>{if(e.target.matches?.('.transcript'))schedule()},true)
+document.addEventListener('scroll',e=>{if(e.target.matches?.('.transcript,.panes'))schedule()},true)
+window.addEventListener('resize',schedule)
+// Clicking outside the floating conversation removes it without a redraw.
+document.addEventListener('pointerdown',()=>{if(s.float)schedule()},true)
 document.addEventListener('visibilitychange',schedule)
 document.addEventListener('close',schedule,true)
 window.addEventListener('workspace-changing',()=>{

@@ -5,7 +5,7 @@ import {$,h,on,button,rev,toast,announce} from './ui.js'
 // Suggestions are original starting points for the available local tools.
 // No provider access is inferred from the name or role of a specialist.
 const examples={
-  'Meeting prep': ['summary','attendees meeting agenda deal status open questions','Attach your agenda and notes to pull out passages about the next meeting.'],
+  'Meeting prep':['meeting-prep','','Add a topic for a read-only brief. Participants and a goal are optional.'],
   'Research partner':['search','current project decisions','Name the question or topic to look up in approved knowledge.'],
   'Company writer':['draft','First article','Add your own text or attach a writing sample. You can review the draft here.'],
   'Security review':['search','published policies and controls','Search approved company answers. Check each source before using it.'],
@@ -45,7 +45,7 @@ function starter(agent){
     topic='financial reports'
     detail='Attachments are off. Find approved notes or enable Attachments to read a ledger.'
   }
-  if(!can('Attachments')&&!can('Brain')&&command!=='draft'){
+  if(!can('Attachments')&&!can('Brain')&&!['draft','meeting-prep'].includes(command)){
     command='help'
     topic=''
     detail='Brain and attachments are off. Review local commands or change the tools in agent settings.'
@@ -55,7 +55,15 @@ function starter(agent){
   return {thread,spec,detail,request:('/'+command+' '+topic).trim()}
 }
 
-function commandDetails(request){
+function commandDetails(request,agent){
+  if(request==='/meeting-prep'){
+    const sources=[]
+    if(agent.tools.includes('Brain'))sources.push('matching approved notes')
+    if(agent.tools.includes('Attachments'))sources.push('text files you attach')
+    return `<details><summary>Example and sources</summary>
+      <p><code>/meeting-prep Juniper | Ada and Bo | Agree on a renewal date</code></p>
+      <p>${sources.length?'The brief uses '+sources.join(' and ')+'.':'Only your message is available. Brain and attachments are off.'}</p></details>`
+  }
   if(request!=='/collections')return ''
   return `<details><summary>Invoice columns</summary><p>id, account, email, due, amount, currency, status</p>
     <p>Use a unique ID, a due date in YYYY-MM-DD, the outstanding amount and one of open, paid, void or disputed. New reports withdraw pending reminders from the previous snapshot.</p></details>`
@@ -75,7 +83,7 @@ export function firstJobCard(agent){
     <div class="first-job-body" id="first-${thread.id}" ${expanded?'':'hidden'}>
     ${spec.apps.length?`<p>Disconnected · ${spec.apps.map(h).join(', ')}. You can work with local data.</p>`:''}
     <p>${h(detail)}</p>
-    ${commandDetails(request)}
+    ${commandDetails(request,agent)}
     ${['Bookkeeper','Weekly numbers'].includes(agent.template)&&agent.tools.includes('Attachments')?
       `<details><summary>Ledger columns</summary><p>id, date, type, status, amount, currency, account, category</p>
         <p>Use a unique ID and YYYY-MM-DD for each payment, payout or refund. Set status to settled, pending or failed.</p></details>`:''}

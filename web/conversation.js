@@ -151,6 +151,14 @@ function responseText(j){
     return '<p>'+h(j.result).replace(h(name),()=>'<strong>'+h(j.filePlan.name)+'</strong>')+'</p>'
   }
   if(j.toolCall)return `<span class="prewrap">${h(j.result)}</span>`
+  if(j.meetingBrief){
+    // Quote notes literally. Only the first line in each section is a heading.
+    const sections=j.result.split('\n\n').map(section=>{
+      const [heading,...lines]=section.split('\n')
+      return `<p class="prewrap"><strong>${h(heading)}</strong>\n${h(lines.join('\n'))}</p>`
+    }).join('')
+    return `<div class="stack">${sections}</div>`
+  }
   if(c?.tool==='email'&&['replaced','denied','deferred'].includes(j.decision)){
     return `<details class="closed-draft"><summary>${h(c.name)} · ${h(j.result)}</summary>
       <p>To · ${h(c.to.join(', '))}</p>${c.cc.length?`<p>Cc · ${h(c.cc.join(', '))}</p>`:''}
@@ -278,9 +286,19 @@ function syncComposer(el) {
     send.setAttribute('aria-label',running&&!d.text?'Stop':'Send')
   }
 }
-export function focusComposer(id,kind='main',text=null) {
-  const el=$('.composer[data-thread="'+id+'"][data-context="'+kind+'"] textarea')
+export function focusComposer(id,kind='main',text=null,{reveal=true}={}) {
+  const selector='.composer[data-thread="'+id+'"][data-context="'+kind+'"] textarea'
+  let el=$(selector)
   if(!el) return
+  // New schedule and Add reply to main chat both put text in the main
+  // composer. A narrow panel covers it, so dismiss that overlay first.
+  const panel=kind==='main' && $('.chat>.panel')
+  if(panel && getComputedStyle(panel).position==='absolute'){
+    if(!reveal)return
+    fire('toggle-panel')
+    el=$(selector)
+    if(!el)return
+  }
   if(text!==null){el.value=text;syncComposer(el)}
   el.focus()
   el.setSelectionRange(el.value.length,el.value.length)
@@ -326,7 +344,8 @@ document.addEventListener('submit',guard(async e=>{
     signalDraft(id)
     document.dispatchEvent(new CustomEvent('sent'))
     draw()
-    focusComposer(id,context)
+    // A slow send must not dismiss a panel opened while it was in flight.
+    focusComposer(id,context,null,{reveal:false})
     for(const log of $$('.transcript[data-scroll$="'+id+'"]')) log.scrollTop=log.scrollHeight
   } finally {
     if(d.sending && wid===s.ws?.id) {

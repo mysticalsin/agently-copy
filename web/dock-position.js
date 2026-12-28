@@ -5,7 +5,7 @@ import {$,clamp,guard} from './ui.js'
 
 let drag,pending,consumed
 const position=()=>pending?.value??s.ws.personal.dockY
-function paint(){
+export function paint(){
   const box=$('.dock-assembly')
   if(!box||!s.ws)return
   const margin=Math.min(innerHeight/2,box.clientHeight/2+10)
@@ -55,7 +55,18 @@ function cancel(){
   paint()
 }
 afterDraw(paint)
-window.addEventListener('resize',paint)
+// Focus can be restored with preventScroll after a redraw. Scroll the dock
+// itself if a pinned face moved outside its bounds, including after a resize.
+function reveal(button){
+  button?.scrollIntoView({block:'nearest',inline:'nearest'})
+}
+document.addEventListener('focusin',e=>{
+  if(e.target.matches('.agent-dock button'))reveal(e.target)
+})
+window.addEventListener('resize',()=>{
+  reveal($('.agent-dock button:focus')||$('.dock-face.active'))
+  paint()
+})
 window.addEventListener('blur',cancel)
 window.addEventListener('workspace-changing',()=>{
   pending=null

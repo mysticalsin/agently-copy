@@ -1,11 +1,17 @@
 .tool-rail {width:65px;display:flex;align-items:center;flex-direction:column;flex:none;border-left:1px solid var(--line);gap:4px;padding:9px 0 12px;z-index:2;overflow:auto;scrollbar-width:none}
 .panel+.tool-rail {width:64px}
-.tool-rail .tool {width:34px;height:34px;min-height:34px;position:relative;border-radius:10px}
+.tool-rail .tool {width:34px;height:34px;min-height:34px;position:relative;border-radius:10px;scroll-margin-block:4px}
 .tool-rail hr {width:20px;flex-shrink:0;margin:10px 0;border-color:var(--edge)}
-.tool-rail hr:first-of-type {margin:12px 0 10px}
-.tool.active:before {content:"";position:absolute;width:2px;height:18px;border-radius:2px;background:var(--text);left:-16px;animation:indicator .115s ease-out}
-.tool.active {animation:reduce-fade .11s}
+.tool-rail hr:first-of-type {margin:13px 0 10px}
+.tool.active:before {content:"";position:absolute;width:2px;height:18px;border-radius:2px;background:var(--text);left:-14px}
+.panel.entering+.tool-rail .tool.active:before {animation:indicator .115s cubic-bezier(.1,.7,.5,1)}
+.panel.entering+.tool-rail .tool.active {animation:reduce-fade .06s ease-out}
 @keyframes indicator {from{transform:scaleY(.15)}}
+/* Straddle the divider at full size. Scrollable rails keep both points inside. */
+@media (min-width:1101px) and (min-height:656px) {
+  .panel+.tool-rail {overflow:visible}
+  .tool.active:before {left:-16px;translate:-.5px}
+}
 .panel {position:relative;flex:none;width:min(var(--width),calc(100% - 380px));display:flex;flex-direction:column;border-left:1px solid var(--line);background:var(--base)}
 .panel.browser-panel {background:var(--panel)}
 .resize-panel {left:-4px;right:auto;width:8px}
@@ -14,7 +20,7 @@
 .panel-body {flex:1;overflow:auto;padding:0 20px 20px}
 /* V, full browser opening. Geometry changes at once, then content fades in. */
 @keyframes browser-enter {from{opacity:.16}}
-.browser-panel .panel-body.entering {animation:browser-enter .225s cubic-bezier(.26,.82,.19,.92)}
+.browser-panel.entering .panel-body {animation:browser-enter .225s cubic-bezier(.26,.82,.19,.92)}
 .panel-body .empty {padding:40px 24px 32px;gap:7px}
 .panel-body .symbol {width:48px;height:48px;border-radius:14px;background:var(--raised);box-shadow:none;color:var(--muted)}
 .panel-body .empty strong {margin-top:0;font-size:.99rem;font-weight:550}
@@ -120,8 +126,8 @@
 .loading-side {margin-inline:-20px}
 .loading-schedules {--top:13px;--bottom:11px;margin-bottom:12px}
 @media(max-width:1100px){.panel{position:absolute;top:0;right:63px;bottom:0;width:min(var(--width),calc(100% - 63px));z-index:4;box-shadow:-16px 0 24px #0002}.tool-rail{background:var(--base)}}
-@media(max-width:850px){.tool-rail,.panel+.tool-rail{width:46px}.panel{right:45px;width:min(var(--width),calc(100% - 45px))}.tool.active:before{left:-7px}}
-@media(max-height:655px){.tool-rail{gap:1px}.tool {height:30px;min-height:30px}.tool-rail hr{margin:5px 0!important}}
+@media(max-width:850px){.tool-rail,.panel+.tool-rail{width:46px}.panel{right:45px;width:min(var(--width),calc(100% - 45px))}.tool.active:before{left:-5px}}
+@media(max-height:655px){.tool-rail{gap:1px}.tool-rail .tool {height:30px;min-height:30px}.tool-rail hr{margin:5px 0!important}}
 
 .back-chat {display:none}
 .reader-links {margin-top:20px;padding-top:12px;border-top:1px solid var(--line)}

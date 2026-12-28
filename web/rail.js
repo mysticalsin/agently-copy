@@ -18,7 +18,7 @@ const topTools={Browser:'Globe',Computer:'Monitor',Files:'Folder',Drafts:'Mail',
 const lowerTools={Schedules:'Repeat',Memory:'Brain',Skills:'WandSparkles',Apps:'LayoutGrid'}
 const footTools={Usage:'Gauge','Agent settings':'SlidersHorizontal'}
 const glyphs={...topTools,...lowerTools,...footTools}
-let changed=0, checkSequence=0
+let checkSequence=0
 const dynamicPanels=new Set(['Side chat','Computer','Drafts','Memory','Skills','Apps','Files','Schedules','Usage'])
 function toolButtons(list){
   return Object.keys(list).map(label=>ib(glyphs[label],label,'panel',label,'tool'+selected(s.rail===label),20,
@@ -31,20 +31,27 @@ export function rail(target,thread) {
   const body=s.rail?`<aside class="panel ${s.rail==='Browser'?'browser-panel':''}" aria-label="${s.rail}" style="--width:${s.ws.member[key]}px">
     <div class="resize-panel" data-focus="resize-${key}" data-resize="${key}" tabindex="0" role="separator" aria-label="Resize panel" aria-orientation="vertical" aria-valuemin="280" aria-valuemax="1200" aria-valuenow="${s.ws.member[key]}"></div>
     <div class="panel-heading">${s.rail==='Browser'?button(icon('ChevronLeft',14)+'Back to chat'+(all('job').some(j=>j.thread===thread.id && needsAction(j))?' ('+all('job').filter(j=>j.thread===thread.id && needsAction(j)).length+')':''),'panel','','back-chat quiet'):''}<h3>${s.rail}</h3>${ib('X','Close panel','panel','')}</div>
-    <div data-panel-target="${h(target.id)}" data-panel-thread="${h(thread.id)}" class="panel-body ${performance.now()-changed<150?'entering':''}" data-scroll="panel-${s.rail}-${s.pane||''}">${panelBody(target,thread,a)}</div></aside>`:''
-  return body+`<nav class="tool-rail" aria-label="Agent tools">
+    <div data-panel-target="${h(target.id)}" data-panel-thread="${h(thread.id)}" class="panel-body" data-scroll="panel-${s.rail}-${s.pane||''}">${panelBody(target,thread,a)}</div></aside>`:''
+  return body+`<nav class="tool-rail" data-scroll="tool-rail" aria-label="Agent tools">
     ${button(face(a,18),'panel','Agent','tool'+selected(s.rail==='Agent'),`data-tip="Agent" aria-label="Agent" aria-pressed="${s.rail==='Agent'}"`)}
     <hr>${toolButtons(topTools)}<hr>${toolButtons(lowerTools)}
     <div class="fill"></div>${toolButtons(footTools)}</nav>`
 }
 export function openPanel(panel,sub=null,loading=false) {
+  const previous=s.rail
+  const fromPanel=document.activeElement.closest('.panel')
   if(panel) s.previousPanel=panel
   s.rail=panel
   s.pane=sub
   s.panelCheck=loading?{loading:true}:null
   checkSequence++
-  changed=performance.now()
   draw()
+  if(panel===previous)return
+  // Animate only the actual switch. Refreshing jobs also rebuilds the rail.
+  $('.panel')?.classList.add('entering')
+  const tool=$('.tool-rail [data-key="'+(panel||previous)+'"]')
+  if(fromPanel)tool?.focus({preventScroll:true})
+  tool?.scrollIntoView({block:'nearest'})
 }
 async function inspectPanel(panel){
   const check=dynamicPanels.has(panel)
@@ -77,7 +84,13 @@ async function inspectPanel(panel){
 on('panel',panel=>inspectPanel(s.rail===panel?'':panel))
 on('retry-panel',()=>inspectPanel(s.rail))
 on('toggle-panel',()=>inspectPanel(s.rail?'':s.previousPanel))
-on('subpanel',key=>openPanel(s.rail,key||null))
+on('subpanel',key=>{
+  const prior=s.pane
+  openPanel(s.rail,key||null)
+  const backButton=$('.panel-back')
+  if(backButton)backButton.focus()
+  else $$('.panel [data-cmd="subpanel"]').find(el=>el.dataset.key===(key||prior))?.focus()
+})
 function back(name) {
   return button(icon('ChevronLeft',14)+h(name),'subpanel','','panel-back')
 }

@@ -9,6 +9,7 @@
 .right .agent-dock {border-radius:16px 0 0 16px}
 .left .agent-dock {border-radius:0 16px 16px 0}
 .agent-dock button {height:calc(40px * var(--mag));width:calc(40px * var(--mag));border-radius:12px;flex-shrink:0;color:#aaa;position:relative}
+.agent-dock button:focus-visible {outline-color:white;scroll-margin-block:4px}
 .agent-dock .face,.agent-dock .ico {transform:scale(var(--mag))}
 .agent-dock button:hover,.agent-dock button.active {background:#222}
 .new-dot {position:absolute;right:2px;top:3px;width:6px;height:6px;background:#70c785;border-radius:50%}
@@ -18,7 +19,8 @@
 .auto-hide.left:not(:hover):not(:focus-within) {translate:calc(-100% + 3px) 0}
 .auto-hide.strip.right:not(:hover):not(:focus-within){translate:calc(100% - 8px) 0}
 .auto-hide.strip.left:not(:hover):not(:focus-within){translate:calc(-100% + 8px) 0}
-.float-chat {user-select:text;position:absolute;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;width:min(380px,calc(100vw - var(--dock-width) - 20px));height:min(540px,calc(100dvh - 20px));background:var(--base);box-shadow:0 0 0 1px #000b,0 18px 38px #0009;border:1px solid var(--border);overflow:hidden;border-radius:20px;animation:reduce-fade .15s ease-out}
+.float-chat {user-select:text;position:absolute;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;width:min(380px,calc(100vw - var(--dock-width) - 20px));height:min(540px,calc(100dvh - 20px));background:var(--base);box-shadow:0 0 0 1px #000b,0 18px 38px #0009;border:1px solid var(--border);overflow:hidden;border-radius:20px}
+.float-chat.entering {animation:reduce-fade .15s ease-out}
 .right .float-chat {right:calc(100% + 10px)}
 .left .float-chat {left:calc(100% + 10px)}
 .float-chat header {height:50px;display:flex;align-items:center;padding:0 9px 0 17px;gap:10px;flex-shrink:0}
@@ -30,7 +32,8 @@
 .float-chat .turn .sent+.steps {margin-top:24px}
 .float-chat .steps button {font-size:.92rem;gap:4px}
 .float-chat .mini:focus-within {box-shadow:0 0 0 3px var(--hover)}
-.float-chat .mini textarea {font-size:.975rem;padding-left:4px}
+.float-chat .mini textarea {font-size:.975rem;padding-left:4px;max-height:clamp(32px,100dvh - 172px,172px)}
+.float-chat .mini .chips {max-height:clamp(30px,100dvh - 310px,96px);overflow:auto}
 .float-chat .send:disabled {color:var(--quiet);background:var(--raised)}
 .float-chat .send:disabled .ico {opacity:.63}
 .notch {position:fixed;top:0;left:50%;transform:translateX(-50%);width:var(--nw);background:#050505;color:white;z-index:28;border-radius:0 0 14px 14px;transition:width .16s}

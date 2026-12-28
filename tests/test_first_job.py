@@ -82,7 +82,7 @@ class StarterUI(BrowserCase):
         expect(self.card).to_contain_text("Google Calendar")
         expect(self.chat).to_have_value("")
         self.click("Use prompt")
-        expect(self.chat).to_have_value("/summary attendees meeting agenda deal status open questions")
+        expect(self.chat).to_have_value("/meeting-prep")
         self.chat.fill("Keep these notes")
         self.click("Use prompt")
         expect(self.chat).to_have_value("Keep these notes")

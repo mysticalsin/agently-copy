@@ -107,6 +107,79 @@ class Panels(BrowserCase):
         p.locator(".usage .control-row").first.click()
         expect(self.dialog).to_contain_text("/search maple")
 
+    def test_short_rail_keeps_keyboard_selection_visible_through_refresh_and_close(self):
+        self.seed()
+        p = self.p
+        p.set_viewport_size({"width": 800, "height": 384})
+        p.emulate_media(reduced_motion="reduce")
+        rail = p.get_by_role("navigation", name="Agent tools")
+        tools = rail.get_by_role("button")
+        expect(tools).to_have_count(12)
+        self.assertGreater(rail.evaluate("n=>n.scrollHeight - n.clientHeight"), 0)
+
+        def check_focus(button):
+            expect(button).to_be_focused()
+            expect(button).to_be_in_viewport(ratio=1)
+
+        tools.first.focus()
+        for i in range(1, 12):
+            p.keyboard.press("Tab")
+            check_focus(tools.nth(i))
+        settings = tools.last
+        expect(settings).to_have_accessible_name("Agent settings")
+        p.keyboard.press("Enter")
+        expect(settings).to_have_attribute("aria-pressed", "true")
+        check_focus(settings)
+        self.server.act(self.wid, "agent.hire", name="Reader", purpose="Read notes.")
+        expect(p.locator(".roster-row")).to_contain_text("Reader")
+        check_focus(settings)
+        p.keyboard.press("Escape")
+        check_focus(settings)
+        p.keyboard.press("Shift+Tab")
+        p.keyboard.press("Space")
+        expect(p.locator(".panel")).to_have_accessible_name("Usage")
+        check_focus(tools.nth(10))
+        p.get_by_role("button", name="Close panel").press("Enter")
+        expect(p.locator(".panel")).to_have_count(0)
+        check_focus(tools.nth(10))
+
+        # Indirect navigation from the top of the rail to the bottom.
+        tools.first.press("Enter")
+        p.locator(".panel").get_by_role("button", name="Agent settings").press("Enter")
+        check_focus(settings)
+        thinking = p.locator(".agent-setting").filter(has_text="Thinking")
+        thinking.press("Space")
+        check_focus(p.locator(".panel-back"))
+        p.keyboard.press("Enter")
+        check_focus(thinking)
+
+    def test_narrow_prefill_and_side_reply_reveal_main_composer(self):
+        self.seed()
+        p = self.p
+        p.set_viewport_size({"width": 800, "height": 760})
+        field = p.locator(".conversation textarea")
+        self.panel("Schedules")
+        p.get_by_role("button", name="New schedule").press("Enter")
+        expect(p.locator(".panel")).to_have_count(0)
+        expect(field).to_be_focused()
+        expect(field).to_have_value("Set up a schedule to ")
+        self.assertFalse(self.entries("job") or self.entries("schedule"))
+        field.fill("Remember this draft")
+        self.panel("Side chat")
+        self.click("Start a side chat")
+        side = p.locator(".side-branch")
+        side.locator("textarea").fill("/search nonexistent")
+        side.locator("textarea").press("Enter")
+        expect(side.locator(".response")).to_contain_text("No matching")
+        self.click("Side chat menu")
+        self.choose("Add reply to main chat")
+        expect(p.locator(".panel")).to_have_count(0)
+        expect(field).to_be_focused()
+        expect(field).to_have_value("Remember this draft\nNo matching approved knowledge.")
+        self.click("Toggle panel")
+        expect(side.locator(".response")).to_contain_text("No matching")
+        self.assertEqual(len(self.entries("job")), 1)
+
     def test_keyboard_resize_escape_and_reduced_motion(self):
         self.seed()
         p = self.p

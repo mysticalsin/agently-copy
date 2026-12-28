@@ -1,4 +1,4 @@
-import './dock-position.js'
+import {paint as positionDock} from './dock-position.js'
 import {unread} from './read-markers.js'
 import {notch} from './notch.js'
 import {s,all,waiting as needsYou,agents,lead,get,mainThread,action,draw,preference} from './state.js'
@@ -46,14 +46,18 @@ on('float',async id=>{
   s.float=id
   s.notch=false
   draw()
+  $('.float-chat')?.classList.add('entering')
   focusComposer(mainThread(id).id,'float')
 })
+function focusDock(id){
+  const back=$('.dock-face[data-key="'+id+'"]')||$('.agent-dock [data-cmd=dock-add]')
+  back?.focus({preventScroll:true})
+}
 on('float-close',id=>{
   if(host)return host.close()
   s.float=''
   draw()
-  const back=$('.dock-face[data-key="'+id+'"]')||$('.agent-dock [data-cmd=dock-add]')
-  back?.focus({preventScroll:true})
+  focusDock(id)
 })
 on('dock-add',(_,el)=>{
   const choices=agents().filter(a=>!a.lead && !pins().includes(a.id))
@@ -77,24 +81,31 @@ on('dock-menu',(id,el)=>{
   const anchor=el?.isConnected?el:$('.dock-face[data-key="'+id+'"]')||$('.workspace')
   menu(anchor,html,{side:true,width:216})
 })
-on('dock-pin',id=>{
+async function savePins(list,id,source){
+  const wid=s.ws.id
+  await preference('member',{pins:list})
+  // The menu disappeared when its item was activated. Leave settings controls
+  // and any focus moved elsewhere while the change was saving alone.
+  if(source?.matches('[role=menuitem]') && s.ws?.id===wid && document.activeElement===document.body)focusDock(id)
+}
+on('dock-pin',(id,source)=>{
   const list=pins()
   const pinned=list.includes(id)
   if (pinned) {
     if(s.float===id)s.float=''
   }
-  return preference('member',{pins:pinned?list.filter(k=>k!==id):[...list,id]})
+  return savePins(pinned?list.filter(k=>k!==id):[...list,id],id,source)
 })
-function move(id,by){
+function move(id,by,source){
   const list=pins(), i=list.indexOf(id)
   const to=clamp(i+by,0,list.length-1)
   if(i<0 || i===to) return
   list.splice(i,1)
   list.splice(to,0,id)
-  return preference('member',{pins:list})
+  return savePins(list,id,source)
 }
-on('dock-up',id=>move(id,-1))
-on('dock-down',id=>move(id,1))
+on('dock-up',(id,source)=>move(id,-1,source))
+on('dock-down',(id,source)=>move(id,1,source))
 document.addEventListener('contextmenu',e=>{
   const el=e.target.closest('.dock-face')
   if(!el)return
@@ -103,10 +114,16 @@ document.addEventListener('contextmenu',e=>{
 })
 document.addEventListener('pointerdown',e=>{
   if(!host&&s.float&&!e.target.closest('.dock-assembly,#popover,dialog')) {
+    const agent=get(s.float)
     s.float=''
     // Retain the rest of the DOM so the intended outside click still lands.
     $('.float-chat')?.remove()
     $('.dock-assembly')?.classList.toggle('auto-hide',s.ws.personal.hideDock)
+    const temporary=$('.dock-face.temporary.active')
+    if(temporary && agent && !unread(agent)){
+      temporary.remove()
+      positionDock()
+    }
     for(const btn of $$('.dock-face')){btn.classList.remove('active');btn.setAttribute('aria-pressed','false')}
   }
 })
