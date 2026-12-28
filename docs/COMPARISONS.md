@@ -9,7 +9,9 @@
 
 See also the [92 measured recording frames](FRAMES.md), including transient panels and model search.
 
-## Results
+## Original still comparison
+
+These measurements predate the rail correction below. The private PNGs and clips were unavailable in the resumed workspace. The refreshed gallery reflects the current build. The original whole-window scores have not been recomputed.
 
 | Key | Region | Pixels | Mean absolute channel error | Max channel error ≥ 16 | ≥ 64 |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -51,12 +53,27 @@ The welcome and Browser copy are intentionally different to describe available c
 - F has an inline-only reference. The [local crop](examples/F-detail.png) uses 621 × 785 at CSS scale, outer card 380 × 540, 20-point side inset, 340 × 48 focusable composer, 56 × 104 dock and 10-point gap. Dock tests exercise both edges and top clamping. No F pixel comparison or OS overlay is implied.
 - Video walkthroughs other than V support control observations and approximate positions. See [reference ledger](REFERENCE.md). The gallery recreates keyframes using local states and synthetic prompts. There is no full-video equivalence test.
 
+### Watch the local runs
+
+| Example | Playback | What the check demonstrates |
+| --- | --- | --- |
+| [Switching the right rail](motion/rail.webp) | 5.892 seconds, 1728 × 1084 | One running task. Browser closes at 1.037 s and reopens at 3.220 s, then Computer at 4.237 s and Files at 5.020 s. See [open](examples/V-open.png), [closed](examples/V-closed.png), [Computer](examples/V-computer.png) and [Files](examples/V-files.png). |
+| [A floating Linus conversation](motion/floating.webp) | 9.750 seconds, 621 × 785 | Open, type a prompt, submit, see four questions, inspect four steps, close and reopen the same turn. Only the [resting layout](examples/F-detail.png) has a reference. All timing for this example is a local choice. |
+
+Both examples use an isolated database, the real composer and worker, and synthetic text. The recorder seeks CSS animations and holds selected states. This controls sampling even when screenshot capture takes longer than the transition. Playback speed and frame delivery on a Mac remain unverified.
+
+The original two-point selection mark was clipped to one point. The new full-window raster check finds the four bright columns starting at x = 1655.5 points, with the Browser mark at y = 123 through 140.5. At 2× this covers 4 × 36 physical pixels. The recorder checks that the mark is visible at the first positive sample after each switch and that it settles at the measured height. On short windows the mark sits inside the scrolling rail. An ordinary job refresh no longer replays the entry animation.
+
+The recorder also checks the rendered Browser globe against the eleven levels preserved in [the measurement ledger](REFERENCE.md#measurements). It samples a 20 × 13 point region starting at (1400, 513), averages each 2 × 2 block of grayscale pixels and takes the peak. Over the first 208 ms, the measured mean absolute difference was **1.55** and the maximum was **3** on a 0–255 scale. The five-level tolerance is a local regression threshold. This result describes the globe sample alone.
+
 ## Reproduce
 
 Run from the repository root. Supply an existing Chromium binary with the CHROMIUM environment variable if needed. These paths are placeholders for authorized private images and directories outside the repository.
 
 ```sh
-python3 -m unittest -v tests.test_geometry tests.test_panels_ui
+python3 -m unittest -v tests.test_geometry tests.test_panels_ui tests.test_examples
+python3 -m tools.motion
+# The commands below require the original private PNGs.
 python3 -m tools.gallery --private-only --native "$OUTPUT" reference
 python3 -m tools.compare --renders "$OUTPUT" --private-output "$OVERLAYS" \
   --H "$CHAT_PNG" --B "$BROWSER_PNG" --C "$CANVAS_PNG" --S "$APPEARANCE_PNG"

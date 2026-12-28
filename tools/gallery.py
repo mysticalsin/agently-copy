@@ -571,6 +571,27 @@ class Studio:
         expect(self.p.locator("dialog")).to_contain_text("Grouped settled rows")
         self.shot("U-weekly-receipt", "Weekly numbers receipt with the local tool steps and source")
 
+    def meeting(self):
+        agent = self.act("agent.hire", template="Meeting prep", name="Meeting prep", face="calendar",
+                         title="Meeting planner", purpose="Prepare for the next conversation.", permission="Read only")
+        self.act("brain.add", title="Juniper agreement", area="Customers", text="Juniper has 12 seats through March.")
+        self.act("artifact.create", type="Text and code", name="agenda.txt",
+                 text="Status: trial complete.\nRisk: budget review pending.")
+        self.navigate("agents/" + agent["id"], ".conversation .composer")
+        self.click("Add to message", ".conversation")
+        self.p.get_by_role("menuitem", name="From Artifacts").click()
+        self.click("agenda.txt", "dialog")
+        expect(self.p.locator(".chips")).to_contain_text("agenda.txt")
+        job = self.run("/meeting-prep Juniper | Ada and Bo | Agree on a renewal date")
+        assert job["status"] == "completed" and len(job["citations"]) == 1
+        assert not job["output"] and len(self.items("artifact")) == 1
+        expect(self.p.locator(".response")).to_contain_text("budget review pending")
+        expect(self.p.locator(".source-link")).to_contain_text("Juniper agreement")
+        self.shot("U-meeting", "Private meeting brief with a quoted agenda and an approved Brain note")
+        self.click("Receipt", ".conversation")
+        expect(self.p.locator("dialog")).to_contain_text("Prepared a read-only meeting brief")
+        self.shot("U-meeting-receipt", "Source, tool steps and unanswered questions in the meeting receipt")
+
     def first_task(self):
         self.wid = self.server.post("workspaces", name="My Workspace")["id"]
         self.prefs(name="Test", setup=True, dock=False)
@@ -1955,7 +1976,7 @@ class Studio:
         self.esc()
 
 
-SCENES = ("reference", "catalogs", "first_task", "creation", "room_roster", "composer", "room_tasks", "room_requests", "statements", "collections", "panels", "loading", "agent_settings", "settings", "profile", "sessions",
+SCENES = ("reference", "catalogs", "first_task", "creation", "room_roster", "composer", "room_tasks", "room_requests", "statements", "collections", "meeting", "panels", "loading", "agent_settings", "settings", "profile", "sessions",
           "floating", "dock_activity", "notch_activity", "transition", "conversation", "workflows", "companion", "decisions", "agent_import", "split_chats", "shared_brain", "local_tools", "email_drafts", "exports", "account_removal", "queue", "attention", "todos", "schedules", "review", "corrections", "note_chat", "page_chat", "web_sources", "agent_browser", "onboarding", "find_agents", "documents", "text_reader", "folders", "folder_output")
 
 
@@ -1983,6 +2004,10 @@ def index(captures):
         "[Chat](examples/H.png) · [Browser](examples/B.png) · [Canvas](examples/C.png) · "
         "[Appearance](examples/S.png) · [Floating Linus](examples/F-detail.png) · "
         "[Thinking](examples/X-thinking.png)",
+        "",
+        "Watch the [right rail switch panels](motion/rail.webp) or "
+        "[open, use and reopen a floating chat](motion/floating.webp). "
+        "See the [motion checks](COMPARISONS.md#motion-and-dimensions) for timing and limits.",
         "",
         "![Floating Linus with a local room checklist](examples/F-detail.png)",
         "",

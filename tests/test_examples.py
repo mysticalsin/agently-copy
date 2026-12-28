@@ -5,12 +5,41 @@ import struct
 import unittest
 from pathlib import Path
 
+from PIL import Image
+
 from tools.evidence import BY_KEY, FEATURES, evidence
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 
 
 class GitExamples(unittest.TestCase):
+    def test_motion_examples_decode_at_their_documented_sizes_and_times(self):
+        gallery = (DOCS / "EXAMPLES.md").read_text()
+        scenes = {
+            "rail": ((1728, 1084), 5892, {0, 1037, 3220, 4237, 5020}),
+            "floating": ((621, 785), 9750, {0, 700, 3630, 5510, 6930, 7650}),
+        }
+        for name, (size, duration, states) in scenes.items():
+            with self.subTest(name=name):
+                path = f"motion/{name}.webp"
+                self.assertIn(f"]({path})", gallery)
+                with Image.open(DOCS / path) as movie:
+                    self.assertEqual(movie.format, "WEBP")
+                    self.assertEqual(movie.size, size)
+                    self.assertEqual(movie.info["loop"], 1)
+                    self.assertFalse({"exif", "xmp", "icc_profile"}.intersection(movie.info))
+                    timeline = set()
+                    elapsed = 0
+                    for index in range(movie.n_frames):
+                        movie.seek(index)
+                        movie.load()
+                        self.assertEqual(movie.info["timestamp"], elapsed)
+                        timeline.add(elapsed)
+                        self.assertGreater(movie.info["duration"], 0)
+                        elapsed += movie.info["duration"]
+                    self.assertTrue(states.issubset(timeline), timeline)
+                    self.assertEqual(elapsed, duration)
+
     def test_reference_scenes_are_listed_with_original_build_images(self):
         md = (DOCS / "EXAMPLES.md").read_text()
         rows = re.findall(r"^\| ([\w-]+) \| \[.+?\]\(examples/([\w-]+)\.png\) \|", md, re.M)

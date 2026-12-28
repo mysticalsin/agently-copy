@@ -17,13 +17,17 @@ Open **Settings → Agent dock** and turn the dock on. Linus stays first. Use **
 
 Open the main conversation, type a draft, and open its dock face. The draft follows the thread. A separate side chat or job branch has its own draft. The 380 × 540 point floating window aligns to its active face and stays inside the available viewport.
 
+Watch [Linus open, respond and reopen](motion/floating.webp). The example runs a single local task. In a short window the draft field scrolls so the transcript stays visible. Keyboard pinning and reordering return focus to the affected face. Removing the last visible copy of a face returns focus to **Pin an agent**.
+
 ## Reading and deciding
 
 An ended run or a wait for input can make the agent appear temporarily on the dock. Showing dots and showing temporary agents are separate preferences. With the dock enabled, a visible main transcript near the latest reply or **Mark as read** advances a per-person, per-workspace read marker. Hidden documents, open dialogs, room threads and scrolled-back transcripts don't automatically clear the main thread. A transaction skips stale versions. A reply received while an older version was open can still raise a dot. Read state never grants approval.
 
 See a [running task](examples/U-notch-run.png), its [new reply](examples/U-dock-unread.png), the [decision after viewing](examples/U-dock-reviewed.png), and the [left dock](examples/U-dock-left.png). The gallery declines that request and verifies no artifact exists.
 
-Run `python3 -m unittest tests.test_read_markers tests.test_dock_ui tests.test_panels_ui tests.test_companion tests.test_chat_ui -v` to exercise these paths against temporary SQLite files.
+If Files or a floating chat covers the bottom centre of a reply, its dot stays until the reply is exposed. Resizing the window triggers a fresh visibility check. Clicking outside the floating chat removes its temporary face once the reply has been read. Unread agents stay on the dock.
+
+Run `python3 -m unittest tests.test_read_markers tests.test_read_markers_ui tests.test_dock_ui tests.test_panels_ui tests.test_companion tests.test_chat_ui -v` to exercise these paths against temporary SQLite files.
 
 ## Notch requests
 

@@ -8,6 +8,8 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 
 [Chat](examples/H.png) · [Browser](examples/B.png) · [Canvas](examples/C.png) · [Appearance](examples/S.png) · [Floating Linus](examples/F-detail.png) · [Thinking](examples/X-thinking.png)
 
+Watch the [right rail switch panels](motion/rail.webp) or [open, use and reopen a floating chat](motion/floating.webp). See the [motion checks](COMPARISONS.md#motion-and-dimensions) for timing and limits.
+
 ![Floating Linus with a local room checklist](examples/F-detail.png)
 
 | Key | Local example | Evidence | Feature |
@@ -365,3 +367,5 @@ Regenerate from a temporary database with `python3 -m tools.gallery`. This exerc
 | U-dispute | [A later dispute withdraws the waiting reminder without saving or sending](examples/U-dispute.png) | Local only | [CollectInvoices](PARITY.md#collectinvoices) |
 | U-hire-panes | [First tasks collapse in split chats to preserve each agent introduction](examples/U-hire-panes.png) | Local only | [StartDraft](PARITY.md#startdraft) |
 | U-hire-open | [A single first-task offer expanded by keyboard](examples/U-hire-open.png) | Local only | [StartDraft](PARITY.md#startdraft) |
+| U-meeting | [Private meeting brief with a quoted agenda and an approved Brain note](examples/U-meeting.png) | Local only | [MeetBrief](PARITY.md#meetbrief) |
+| U-meeting-receipt | [Source, tool steps and unanswered questions in the meeting receipt](examples/U-meeting-receipt.png) | Local only | [MeetBrief](PARITY.md#meetbrief) |

@@ -101,6 +101,7 @@ FEATURES = {
     "MonthClose": "U-book-close",
     "CollectInvoices": "U-invoices U-invoice-skips U-reminder-review U-dispute",
     "WeekReport": "U-weekly U-weekly-receipt",
+    "MeetBrief": "U-meeting U-meeting-receipt",
     "SkillList": "M-skills",
     "AppList": "M-apps",
     "YourAgents": "M-yours",
