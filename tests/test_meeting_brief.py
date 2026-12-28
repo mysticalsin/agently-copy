@@ -94,18 +94,30 @@ class MeetingBrief(RunCase):
         self.assertEqual(failed["status"], "failed")
         self.assertIn("settings changed", failed["result"])
 
-    def test_malformed_inputs_rooms_handoffs_and_named_impostor(self):
+    def test_room_rejects_private_command_before_saving_goal_or_job(self):
+        self.join()
+        planner = self.act("agent.change", **rev(self.agent), changes={"scope": "workspace"})
+        lead = self.hire("Host", scope="workspace")
+        room = self.act("room.save", name="Sales", agents=[lead["id"], planner["id"]], members=[OTHER])
+        chat = next(t for t in self.items("thread") if t["room"] == room["id"])
+        prompt = "/meeting-prep Juniper | Ada | Discuss the budget"
+        for text, delegate in ((prompt, ""), ("@Planner: " + prompt, ""), (prompt.upper(), planner["id"])):
+            with self.subTest(prompt=text, delegate=delegate), self.denied(422):
+                self.send(text, thread=chat["id"], delegate=delegate)
+        self.assertEqual(self.get(room, OTHER)["goal"], "")
+        self.assertEqual(self.get(room)["version"], room["version"])
+        self.assertFalse(self.items("job"))
+        self.assertFalse(self.items("job", OTHER))
+
+    def test_malformed_inputs_handoffs_and_named_impostor(self):
         fake = self.hire("Meeting prep")
         rejected = self.advance(self.send("/meeting-prep Juniper", delegate=fake["id"]))
         self.assertEqual(rejected["status"], "failed")
         self.assertIn("Choose Meeting prep", rejected["result"])
-        room = self.act("room.save", name="Sales", agents=[self.agent["id"]])
-        room_chat = next(t for t in self.items("thread") if t["room"] == room["id"])
         prior = self.advance(self.send("/today", thread=self.thread))
-        for options in (dict(thread=room_chat["id"]), dict(thread=self.thread, handoff=prior["id"])):
-            rejected = self.advance(self.send("/meeting-prep Juniper", **options))
-            self.assertEqual(rejected["status"], "failed")
-            self.assertIn("private chat", rejected["result"])
+        rejected = self.advance(self.send("/meeting-prep Juniper", thread=self.thread, handoff=prior["id"]))
+        self.assertEqual(rejected["status"], "failed")
+        self.assertIn("private chat", rejected["result"])
         for arg in ("| Ada | Goal", "Name | Ada | Goal | extra", "x" * 161, "Name || " + "y" * 401):
             rejected = self.advance(self.send("/meeting-prep " + arg, thread=self.thread))
             self.assertEqual(rejected["status"], "failed")
@@ -118,7 +130,18 @@ class MeetingBrief(RunCase):
         self.act("agent.change", **rev(self.agent), changes={"model": "Ollama · fixture", "skills": [skill["id"]]})
         local = self.advance(self.send("/meeting-prep Juniper", thread=self.thread))
         self.assertEqual((local["status"], local["skill"], local["model"]), ("completed", "", "Local tools"))
+        other = self.hire("Notes", model="Ollama · fixture", skills=[skill["id"]])
+        rejected = self.advance(self.send("/meeting-prep Juniper", delegate=other["id"]))
+        self.assertEqual(rejected["status"], "failed")
+        self.assertIn("Choose Meeting prep", rejected["result"])
         self.worker.model.assert_not_called()
         explicit = self.send("Help me plan", skill=skill["id"], thread=self.thread)
+        self.assertEqual(explicit["skill"], skill["id"])
+        self.act("job.stop", **rev(explicit))
+        room = self.act("room.save", name="Planning", agents=[self.agent["id"]])
+        chat = next(t for t in self.items("thread") if t["room"] == room["id"])
+        with self.denied(422):
+            self.send("/meeting-prep Juniper", thread=chat["id"])
+        explicit = self.send("/meeting-prep Example", skill=skill["id"], thread=chat["id"])
         self.assertEqual(explicit["skill"], skill["id"])
         self.act("job.stop", **rev(explicit))

@@ -27,7 +27,9 @@ Meeting prep builds a private brief from a topic, optional participants and a go
 - With Brain enabled, the specialist cites up to three approved notes it can access. Each significant topic word must appear in the title or excerpt. Search ignores common words, punctuation and single letters. A topic with no searchable words returns no notes.
 - With Attachments enabled, the brief selects up to three lines per file using topic words and cues such as budget, risk and next steps. It keeps their original order and line numbers. If nothing matches, it quotes opening lines. Long lines are shortened to 300 characters. Use files with readable text.
 - With both tools off, the brief uses only your message. Check missing names, dates and deal status yourself. The command uses local rules and never queries a calendar, CRM, inbox or model.
-- Use a private chat with the specialist, or delegate a new request to it from another private chat. Rooms, schedules, delegated to-dos and previous results supplied via **Hand off** are unsupported. A custom skill with the same name remains available through **Add to message → Use a skill**.
+- Use a private chat with the specialist, or delegate a new request to it from another private chat. Rooms reject the local command before saving a job or setting the room goal, including when you mention or delegate to the specialist. The text stays in the draft.
+- All agents reserve `/meeting-prep` for local use. Only the Meeting prep specialist runs it. To use a custom skill with the same name, choose **Add to message → Use a skill** and enter a plain message.
+- Schedules, delegated to-dos and previous results supplied via **Hand off** are unsupported.
 
 The chat retains the request, reply and receipt across restarts. The command creates no output file, invitation or message to participants.
 

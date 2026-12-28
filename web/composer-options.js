@@ -58,10 +58,9 @@ function options(input) {
   }
   const a=get(d.delegate||get(thread.room)?.lead||thread.target)
   if(!a||a.archived||d.skill||/\s/.test(q))return []
-  // The Meeting prep agent reserves this slash command for the local brief.
+  // Reserve this slash command for the private local brief in every chat.
   // A similarly named custom skill stays available under Add to message.
-  const items=a.skills.filter(activeSkill).map(selectedSkill).filter(x=>x?.name&&
-    !(a.template==='Meeting prep'&&slug(x.name)==='meeting-prep'))
+  const items=a.skills.filter(activeSkill).map(selectedSkill).filter(x=>x?.name&&slug(x.name)!=='meeting-prep')
   const skills=items.filter(x=>match(slug(x.name))).map(x=>({
     id:x.id,name:x.name,info:'/'+slug(x.name),type:'skill',symbol:icon('WandSparkles',17)
   }))

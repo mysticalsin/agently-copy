@@ -59,14 +59,17 @@ def directed(prompt, agent):
     return re.sub("^@" + re.escape(agent["name"]) + r"[:,\s]*", "", prompt, flags=re.I).strip()
 
 
-def select(ctx, agent, prompt, selected, model):
+def select(ctx, agent, prompt, selected, model, *, room):
     """Route explicit choices and one documented read-only local question."""
     prompt = directed(prompt, agent)
     if not selected and prompt.startswith("/"):
         command = prompt.split()[0][1:].lower()
         # A same-named instruction skill must not send a local brief to a model.
         # An explicit choice in Use a skill still selects that skill.
-        if command == "meeting-prep" and agent.get("template") == "Meeting prep":
+        if command == "meeting-prep":
+            # A worker rejection would be too late. The first prompt in a
+            # room can become its goal when the job is saved.
+            valid(not room, "Use a private chat with the Meeting prep specialist.")
             return "", {}
         matches = [key for key in agent["skills"] if slug(resolve(ctx, key)["name"]) == command]
         valid(len(matches) <= 1, "Choose one of the matching skills from the + menu.")

@@ -140,6 +140,16 @@ class MeetingBriefUI(BrowserCase):
         expect(self.p.locator(".conversation")).to_have_accessible_name("Planning")
         box.fill("/meeting")
         expect(self.p.get_by_role("listbox")).to_have_count(0)
+        prompt = "/meeting-prep Cedar | Ada | Budget"
+        box.fill(prompt)
+        with self.p.expect_response("**/action/job.send") as rejection:
+            box.press("Enter")
+        self.assertEqual(rejection.value.status, 422)
+        expect(self.p.get_by_role("alert")).to_contain_text("Use a private chat")
+        expect(box).to_have_value(prompt)
+        expect(self.p.locator(".conversation .turn")).to_have_count(0)
+        self.assertEqual(self.entries("room")[0]["goal"], "")
+        box.fill("Help me prepare")
         self.click("Add to message")
         expect(self.p.locator("#popover")).not_to_contain_text("Prepare a meeting brief")
         self.choose("Use a skill")
